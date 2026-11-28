@@ -162,6 +162,7 @@ document.addEventListener('touchend', function(e){
       <div class="form-group"><label class="form-label">Ваш телефон (не обов'язково)</label><input type="tel" class="form-input" name="phone" pattern="^(\+380[0-9]{9})?$|^\+380$" value="+380" placeholder="+380971234567" oninput="formatUAPhone(this)"></div>
       <div class="form-group captcha-group"><label class="form-label captcha-label">🤖 Анти-спам: скільки буде <b class="captcha-expression captcha-expr"></b> ?</label><input type="tel" class="form-input captcha-input" required placeholder="Введіть відповідь" oninput="this.value = this.value.replace(/[^0-9]/g, '')"><input type="hidden" class="captcha-answer"></div>
       <button type="submit" class="form-submit-btn lost" id="lost-submit-btn">Опублікувати</button>
+      <p class="form-note">📣 Після перевірки оголошення разом із фото й телефоном (якщо ви їх додали) з'явиться в Telegram-чаті <a href="https://t.me/vilnohirsk_live/97405" target="_blank" rel="noopener">@vilnohirsk_live</a> (тема «Знахідки») і буде там 30 днів. Видалите його в кабінеті — пост зникне й з чату.</p>
     </form>
   </div>
 </div>
