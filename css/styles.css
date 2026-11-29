@@ -1270,3 +1270,80 @@ textarea.sup-input{resize:vertical;min-height:96px;line-height:1.45}
 .th-tile.th-maint{opacity:0.8}
 .th-tile .th-pill.th-pill-maint{background:#ffcc00;color:#061631;font-size:10px}
 .tab-btn.maint .map-new-badge{display:none}
+
+/* Вікно «Графік відключень» — компактне: менші відступи й шрифти, черги постачальників в один рядок,
+   вкладки днів і підсумки — в один рядок кожна. Інформація та сама. Лише в цьому вікні (#svitlo-modal). */
+#svitlo-modal .custom-modal-box{padding:16px 14px 14px}
+#svitlo-modal .close-modal-btn{top:12px;right:12px}
+#svitlo-modal .sv-head{color:#ffcc00;font-size:16px;margin:4px 0 0;padding:0 40px}
+#svitlo-modal .sv-meta{font-size:12px;margin-bottom:4px}
+#svitlo-modal .sv-rev{font-size:12px;margin-bottom:4px}
+#svitlo-modal .sv-upd{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:6px;row-gap:1px;padding:6px 10px;margin:6px 0 0;border-radius:12px}
+#svitlo-modal .sv-upd b{font-size:13.5px}
+#svitlo-modal .sv-upd span{font-size:11.5px}
+#svitlo-modal .sv-pick{margin:10px 0}
+#svitlo-modal .sv-pick-head{font-size:10.5px;margin-bottom:6px}
+#svitlo-modal .sv-pick-rows{display:flex;flex-wrap:wrap;gap:6px 12px}
+#svitlo-modal .sv-pick-row{margin-bottom:0;gap:5px}
+#svitlo-modal .sv-prov{font-size:10.5px;padding:5px 8px;border-radius:8px}
+#svitlo-modal .sv-q{font-size:14px;min-width:46px;padding:6px 9px;border-radius:10px}
+#svitlo-modal .sv-hint{margin-top:6px}
+#svitlo-modal .sv2-tabs{gap:6px;margin:0 0 8px}
+#svitlo-modal .sv2-tab{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:6px;row-gap:0;padding:7px 6px;border-radius:10px}
+#svitlo-modal .sv2-tab b{font-size:13px}
+#svitlo-modal .sv2-tab span{font-size:11.5px}
+#svitlo-modal .sv2-note{font-size:12px;padding:6px 9px;margin-bottom:8px;border-radius:10px}
+#svitlo-modal .sv2-card{padding:9px 10px 5px;border-radius:14px;margin-bottom:8px}
+#svitlo-modal .sv2-card-head{margin-bottom:2px;gap:4px 8px}
+#svitlo-modal .sv2-title{font-size:13px;gap:5px}
+#svitlo-modal .sv2-title svg{width:16px;height:16px}
+#svitlo-modal .sv2-legend{font-size:10.5px}
+#svitlo-modal .sv2-legend i{width:10px;height:10px;border-radius:3px;margin:0 4px 0 7px;vertical-align:-1px}
+#svitlo-modal .sv2-legend i:first-child{margin-left:0}
+#svitlo-modal .sv2-track-now{padding-top:28px}
+#svitlo-modal .sv2-bar{height:18px;border-radius:9px}
+#svitlo-modal .sv2-now{height:37px}
+#svitlo-modal .sv2-now::after{width:11px;height:11px;margin-left:-5.5px;bottom:-5.5px}
+#svitlo-modal .sv2-now-pill{font-size:11px;padding:3px 8px;border-radius:8px}
+#svitlo-modal .sv2-labels{height:18px;margin-top:3px}
+#svitlo-modal .sv2-labels-2{height:32px}
+#svitlo-modal .sv2-lb{top:5px;font-size:10.5px}
+#svitlo-modal .sv2-lb-2{top:19px}
+#svitlo-modal .sv2-sum{gap:6px;margin-bottom:10px}
+#svitlo-modal .sv2-sumc{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:8px;row-gap:1px;padding:7px 10px;border-radius:12px}
+#svitlo-modal .sv2-sumc-top{display:contents;font-size:11px}
+#svitlo-modal .sv2-sumc-top>span:last-child{grid-column:2;grid-row:1;font-size:11px;font-weight:800;color:rgba(255,255,255,0.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#svitlo-modal .sv2-ico{grid-column:1;grid-row:1 / 3;width:30px;height:30px;border-radius:9px}
+#svitlo-modal .sv2-ico svg{width:18px;height:18px}
+#svitlo-modal .sv2-sumc b{grid-column:2;grid-row:2;font-size:15.5px}
+#svitlo-modal .sv2-list-head{font-size:13px;gap:6px;margin:0 0 6px}
+#svitlo-modal .sv2-list-head svg{width:16px;height:16px}
+#svitlo-modal .sv2-list{gap:5px;margin-bottom:10px}
+#svitlo-modal .sv2-p{grid-template-columns:30px minmax(0,1fr) auto;gap:8px;padding:6px 9px;border-radius:12px}
+#svitlo-modal .sv2-p-ico{width:30px;height:30px;border-radius:9px}
+#svitlo-modal .sv2-p-ico svg{width:18px;height:18px}
+#svitlo-modal .sv2-p-main{gap:1px}
+#svitlo-modal .sv2-p-main b{font-size:14.5px}
+#svitlo-modal .sv2-p-main span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#svitlo-modal .sv2-p-side{gap:2px}
+#svitlo-modal .sv2-p-dur{font-size:11.5px}
+#svitlo-modal .sv2-p-pill{font-size:10.5px;padding:2px 8px;border-radius:8px}
+#svitlo-modal .sv2-p-left{font-size:10.5px}
+#svitlo-modal .sv-was{font-size:12px;padding-top:6px}
+#svitlo-modal .sv-all>summary{padding:6px 2px 8px}
+#svitlo-modal .svitlo-op{margin-bottom:10px}
+#svitlo-modal .svitlo-oq{padding:7px 2px}
+#svitlo-modal .sv2-mini{margin-top:6px;height:7px}
+/* Вузькі телефони (до 374 px): у підсумках — без значків (місце для «13 год 30 хв»),
+   у поточному періоді «Зараз · увімкнуть через …» — під часом, а не збоку */
+@media (max-width:374px){
+  #svitlo-modal .sv2-sumc{grid-template-columns:minmax(0,1fr);padding:7px 9px}
+  #svitlo-modal .sv2-ico{display:none}
+  #svitlo-modal .sv2-sumc-top>span:last-child{grid-column:1}
+  #svitlo-modal .sv2-sumc b{grid-column:1;font-size:15px}
+  #svitlo-modal .sv2-p{gap:7px;padding:6px 8px}
+  #svitlo-modal .sv2-p-main b{font-size:14px}
+  #svitlo-modal .sv2-p-now{grid-template-columns:30px minmax(0,1fr)}
+  #svitlo-modal .sv2-p-now .sv2-p-side{grid-column:2;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 6px;text-align:left}
+  #svitlo-modal .sv2-tab{flex-direction:column;align-items:center;row-gap:1px}
+}
