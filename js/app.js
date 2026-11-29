@@ -19,6 +19,39 @@ let allEstateItems = []; let estateRenderLimit = 20; let currentEstateSort = 'ne
 let allPromoItems = [];
 let phonebookRawData = [];
 let isPageVisible = true;
+
+// === РОЗДІЛИ НА ТЕХНІЧНОМУ ОБСЛУГОВУВАННІ ===
+// Тимчасово вимкнені розділи: замість змісту — картка «🛠 Технічне обслуговування», на плитці — значок 🛠.
+// Такий розділ і не вантажиться (карта — без Leaflet, довідник — без запиту на сервер).
+// Щоб повернути розділ, приберіть його рядок звідси (і оновіть версію app.js в index.html).
+const MAINTENANCE_TABS = {
+  'map-tab': '«Карта міста» тимчасово недоступна: оновлюємо карту.',
+  'city-guide-tab': '«Міський довідник» тимчасово недоступний: оновлюємо номери й служби.'
+};
+// Поки довідник на обслуговуванні, екстрені номери лишаються під рукою
+const MAINT_SOS = [['101', 'пожежна'], ['102', 'поліція'], ['103', 'швидка'], ['104', 'газова'], ['112', 'екстрена']];
+function maintCardHtml(tabId) {
+  const sos = tabId === 'city-guide-tab'
+    ? '<div class="maint-sos">Екстрені служби працюють як завжди:<div class="maint-sos-list">'
+      + MAINT_SOS.map(([n, t]) => `<a href="tel:${n}"><b>${n}</b> ${t}</a>`).join('') + '</div></div>'
+    : '';
+  return '<div class="maint-card" role="status"><div class="maint-ico" aria-hidden="true">🛠</div>'
+    + '<div class="maint-title">Технічне обслуговування</div>'
+    + `<div class="maint-text">${escapeHTML(MAINTENANCE_TABS[tabId])} Незабаром повернемося!</div>${sos}</div>`;
+}
+function applyMaintenance() {
+  Object.keys(MAINTENANCE_TABS).forEach(tabId => {
+    const sec = document.getElementById(tabId);
+    if (sec && !sec.querySelector(':scope > .maint-card')) { sec.classList.add('maint'); sec.insertAdjacentHTML('afterbegin', maintCardHtml(tabId)); }
+    document.querySelectorAll(`.tab-btn[onclick*="'${tabId}'"]`).forEach(b => b.classList.add('maint'));
+    const tile = document.querySelector(`#tile-home .th-tile[data-tab="${tabId}"]`);
+    if (tile) {
+      tile.classList.add('th-maint');
+      const d = tile.querySelector('.th-d');
+      if (d) d.textContent = 'На обслуговуванні';
+    }
+  });
+}
 let phonebookSearchTimer = null;
 
 // СУПЕРБЫСТРЫЙ КЭШ В ОПЕРАТИВНОЙ ПАМЯТИ (НЕ ТОРМОЗИТ ТЕЛЕФОН)
@@ -724,6 +757,7 @@ function recalcDropdownHeight(imgEl) {
 let cityMapInstance = null;
 let cityMapTries = 0;
 function initCityMap() {
+  if (MAINTENANCE_TABS['map-tab']) return; // карта на технічному обслуговуванні — не вантажимо
   const el = document.getElementById('city-map');
   if (!el) return;
   if (typeof L === 'undefined') { // Leaflet ще не завантажився — почекаємо, але не вічно
@@ -1036,6 +1070,7 @@ function tileBadge(inner, label, cls) {
   return `<span class="th-pill${cls ? ' ' + cls : ''}" role="img" aria-label="${escapeHTML(label)}" title="${escapeHTML(label)}">${inner}</span>`;
 }
 function tileBadgesHtml(tabId, tile) {
+  if (MAINTENANCE_TABS[tabId]) return tileBadge('🛠', 'Розділ на технічному обслуговуванні', 'th-pill-maint');
   const tab = tileSourceTab(tabId);
   if (!tab) return '';
   const wide = !!tile && tile.matches('.th-w2, .th-w3, .th-w4, .th-board');
@@ -3695,6 +3730,7 @@ async function loadEventsData() {
 async function loadPhonebookData() {
   const container = document.getElementById('city-guide-list-content');
   if (!container) return; // розділ тимчасово вимкнено — блока може не бути в розмітці
+  if (MAINTENANCE_TABS['city-guide-tab']) return; // довідник на технічному обслуговуванні — не вантажимо
   try {
     const data = await fetchCachedJson('https://vilnohirsk-phonebook-production.up.railway.app/api/phonebook', 'phonebook_api', 30);
     const categoriesData = data.categories || data; if (!categoriesData || !Array.isArray(categoriesData)) throw new Error('Invalid format');
@@ -6364,6 +6400,7 @@ function showIOSInstructions() {
 // =========================================================================
 
 const initApp = () => {
+  applyMaintenance();
   initTileHome();
   // Стара головна (дата й час, погода, курси валют, ціни на пальне) у новому дизайні схована — їх не вантажимо
   loadAlerts(); loadDelaysData(); loadSvitloData();
