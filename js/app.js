@@ -1961,6 +1961,12 @@ function rideEndsAtKyiv(x) {
   if (end < mins[0]) end += 24 * 60; // кінець — уже після півночі
   return day + end * 60000 + 3600000;
 }
+// Дата поїздки для людей: «2026-12-07» → «7 грудня» (спершу день, потім місяць; рік не пишемо — поїздки завжди
+// найближчі). Розуміє й «07.12.2026». Не вдалося розібрати — показуємо як є.
+function rideDateText(v) {
+  const p = parseScheduleDate(v);
+  return p ? p.text.replace(/\s+\d{4}$/, '') : String(v == null ? '' : v).trim();
+}
 function kyivWallNow() { const n = getKyivNow(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes()); }
 function rideExpired(x, nowWall) { const end = rideEndsAtKyiv(x); return end !== null && (nowWall === undefined ? kyivWallNow() : nowWall) >= end; }
 function cabRideActive(x) { return !rideExpired(x); }
@@ -1982,8 +1988,7 @@ function cabRidesCardHtml() {
   else if (!cabAds.rides.length) list = `<p class="cab-empty">Поки немає жодної поїздки. Подайте її кнопкою нижче — і вона з'явиться тут. Поїздки, подані без входу в кабінет, сюди не потрапляють.</p>`;
   else list = cabAds.rides.map(x => {
     const id = String(x._id || ''), active = cabRideActive(x), drv = x.type !== 'passenger';
-    const d = String(x.date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    const meta = [d ? `${d[3]}.${d[2]}` : escapeHTML(String(x.date || '')), x.time ? escapeHTML(String(x.time)) : '', x.seats ? `${escapeHTML(String(x.seats))} ${drv ? 'місц.' : 'потр. місц.'}` : '', drv ? (x.price > 0 ? `${escapeHTML(String(x.price))} грн` : 'ціна договірна') : ''].filter(Boolean).join(' · ');
+    const meta = [escapeHTML(rideDateText(x.date)), x.time ? escapeHTML(String(x.time)) : '', x.seats ? `${escapeHTML(String(x.seats))} ${drv ? 'місц.' : 'потр. місц.'}` : '', drv ? (x.price > 0 ? `${escapeHTML(String(x.price))} грн` : 'ціна договірна') : ''].filter(Boolean).join(' · ');
     const act = cabAds.confirm === id
       ? `<div class="cab-confirm"><b>Видалити поїздку?</b><span>Її більше не буде видно в «Попутниках».</span><div class="cab-row"><button type="button" class="cab-btn cab-btn-sm cab-btn-danger" data-act="ride-del-yes" data-id="${escapeHTML(id)}">Так, видалити</button><button type="button" class="cab-btn cab-btn-sm cab-btn-ghost" data-act="ride-del-no">Скасувати</button></div></div>`
       : `<div class="cab-ad-actions"><button type="button" class="cab-btn cab-btn-sm cab-btn-ghost" data-act="ride-del" data-id="${escapeHTML(id)}">Видалити</button></div>`;
@@ -4831,8 +4836,8 @@ async function loadBlaBlaCarData() {
     updateBlaBlaToggleCounts(dr.length, ps.length);
 
     if (!dataChanged('render_blabla', d)) return; // дані ті самі — списки не чіпаємо
-    let htmlD = dr.length ? dr.map(x => `<div class="blabla-card"><div class="blabla-route">📍 ${escapeHTML(x.from)} - ${escapeHTML(x.to)}</div><div class="blabla-date">🗓 ${escapeHTML(x.date)} | 🕒 ${escapeHTML(x.time)}</div><div style="font-size:12px; margin-bottom:5px;">👤 <b>${escapeHTML(x.name)}</b>${x.isNewItem ? NEW_BADGE_HTML : ''}</div><div class="blabla-info-row"><span>💺 Місць: <b>${escapeHTML(x.seats)}</b></span><span>💵 <b>${x.price > 0 ? escapeHTML(x.price) + ' грн' : 'Договірна'}</b></span></div>${x.comment ? `<div class="card-desc">💬 ${escapeHTML(x.comment)}</div>` : ''}<div style="text-align:right; margin-top:5px;">${phoneLinkHtml(x.phone, 'blabla-phone', '📞 ')}</div></div>`).join('') : '<div class="empty-msg">Пропозицій немає</div>';
-    let htmlP = ps.length ? ps.map(x => `<div class="blabla-card"><div class="blabla-route">📍 ${escapeHTML(x.from)} - ${escapeHTML(x.to)}</div><div class="blabla-date">🗓 ${escapeHTML(x.date)} | 🕒 ${escapeHTML(x.time)}</div><div style="font-size:12px; margin-bottom:5px;">👤 <b>${escapeHTML(x.name)}</b>${x.isNewItem ? NEW_BADGE_HTML : ''}</div><div class="blabla-info-row"><span>🧍 Потрібно місць: <b>${escapeHTML(x.seats)}</b></span></div>${x.comment ? `<div class="card-desc">💬 ${escapeHTML(x.comment)}</div>` : ''}<div style="text-align:right; margin-top:5px;">${phoneLinkHtml(x.phone, 'blabla-phone', '📞 ')}</div></div>`).join('') : '<div class="empty-msg">Запитів немає</div>';
+    let htmlD = dr.length ? dr.map(x => `<div class="blabla-card"><div class="blabla-route">📍 ${escapeHTML(x.from)} - ${escapeHTML(x.to)}</div><div class="blabla-date">🗓 ${escapeHTML(rideDateText(x.date))} | 🕒 ${escapeHTML(x.time)}</div><div style="font-size:12px; margin-bottom:5px;">👤 <b>${escapeHTML(x.name)}</b>${x.isNewItem ? NEW_BADGE_HTML : ''}</div><div class="blabla-info-row"><span>💺 Місць: <b>${escapeHTML(x.seats)}</b></span><span>💵 <b>${x.price > 0 ? escapeHTML(x.price) + ' грн' : 'Договірна'}</b></span></div>${x.comment ? `<div class="card-desc">💬 ${escapeHTML(x.comment)}</div>` : ''}<div style="text-align:right; margin-top:5px;">${phoneLinkHtml(x.phone, 'blabla-phone', '📞 ')}</div></div>`).join('') : '<div class="empty-msg">Пропозицій немає</div>';
+    let htmlP = ps.length ? ps.map(x => `<div class="blabla-card"><div class="blabla-route">📍 ${escapeHTML(x.from)} - ${escapeHTML(x.to)}</div><div class="blabla-date">🗓 ${escapeHTML(rideDateText(x.date))} | 🕒 ${escapeHTML(x.time)}</div><div style="font-size:12px; margin-bottom:5px;">👤 <b>${escapeHTML(x.name)}</b>${x.isNewItem ? NEW_BADGE_HTML : ''}</div><div class="blabla-info-row"><span>🧍 Потрібно місць: <b>${escapeHTML(x.seats)}</b></span></div>${x.comment ? `<div class="card-desc">💬 ${escapeHTML(x.comment)}</div>` : ''}<div style="text-align:right; margin-top:5px;">${phoneLinkHtml(x.phone, 'blabla-phone', '📞 ')}</div></div>`).join('') : '<div class="empty-msg">Запитів немає</div>';
     
     document.getElementById('blabla-drivers-list').innerHTML = htmlD;
     document.getElementById('blabla-passengers-list').innerHTML = htmlP;
