@@ -3207,8 +3207,8 @@ function openSvitloModal() {
   modal.onclick = (e) => { if (e.target.id === modalId) closeSvitloModal(); };
   modal.innerHTML = `
     <div class="custom-modal-box" onclick="event.stopPropagation()" style="max-width:430px;">
-      <div class="close-modal-btn" onclick="closeSvitloModal()" style="width:42px;height:42px;font-size:28px;">&times;</div>
-      <h3 class="form-title" style="color:#ffcc00;margin-bottom:4px;font-size:19px;padding-right:40px;">💡 Графік відключень</h3>
+      <div class="close-modal-btn" onclick="closeSvitloModal()" style="width:36px;height:36px;font-size:24px;">&times;</div>
+      <h3 class="form-title sv-head">💡 Графік відключень</h3>
       <div id="sv-body"></div>
     </div>`;
   // Вибір черги: повторний тап по обраній — скасувати вибір
@@ -3275,7 +3275,7 @@ const SV_ICO_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="curren
 const SV_ICO_CLOCK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>';
 const SV_ICO_LIST = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>';
 const SV_WD = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
-function svitloDayName(dt) { return `${SV_WD[dt.getDay()]}. ${String(dt.getDate()).padStart(2, '0')}.${String(dt.getMonth() + 1).padStart(2, '0')}.${dt.getFullYear()}`; }
+function svitloDayName(dt) { return `${SV_WD[dt.getDay()]} ${String(dt.getDate()).padStart(2, '0')}.${String(dt.getMonth() + 1).padStart(2, '0')}`; }
 
 // Вкладки «Сьогодні / Завтра»: активна — та доба, на яку опубліковано графік, інша приглушена
 function svitloDayTabs(dateStr, off) {
@@ -3313,7 +3313,7 @@ function svitloTimelineHtml(periods, now) {
   const aria = 'Немає світла: ' + (periods.filter(p => !p.on).map(p => svitloClock(p.a) + '–' + svitloClock(p.b)).join(', ') || 'відключень немає');
   return `
     <div class="sv2-card">
-      <div class="sv2-card-head"><span class="sv2-title">${SV_ICO_CLOCK}Добовий графік (24 години)</span><span class="sv2-legend"><i class="sv2-on"></i>Є світло<i class="sv2-off"></i>Немає світла</span></div>
+      <div class="sv2-card-head"><span class="sv2-title">${SV_ICO_CLOCK}Добовий графік</span><span class="sv2-legend"><i class="sv2-on"></i>Є світло<i class="sv2-off"></i>Немає світла</span></div>
       <div class="sv2-track${now != null ? ' sv2-track-now' : ''}" role="img" aria-label="${escapeHTML(aria)}">${nowHtml}<div class="sv2-bar">${segs}</div><div class="sv2-labels${twoRows ? ' sv2-labels-2' : ''}" aria-hidden="true">${labels}</div></div>
     </div>`;
 }
@@ -3354,7 +3354,7 @@ function svitloModalHtml(d, my, allOpen, diff, dayTabs) {
     return `<div class="sv-pick-row"><span class="sv-prov" style="color:${color};border-color:${color}8c;background:${color}29;">${escapeHTML(String(p.name))}</span>${btns}</div>`;
   }).join('');
   const hint = my ? '' : `<div class="sv-hint">Сайт запам'ятає чергу й показуватиме, коли у вас вимкнуть і увімкнуть світло. Не знаєте своєї? Знайдіть адресу в документі постачальника в «Усіх чергах» нижче.</div>`;
-  const pickBlock = `<div class="sv-pick"><div class="sv-pick-head">${my ? 'Ваша черга' : 'Оберіть свою чергу'}</div>${pick}${hint}</div>`;
+  const pickBlock = `<div class="sv-pick"><div class="sv-pick-head">${my ? 'Ваша черга' : 'Оберіть свою чергу'}</div><div class="sv-pick-rows">${pick}</div>${hint}</div>`;
 
   // Обрана черга: вкладки доби, шкала 24 години, скільки є / немає світла, усі періоди доби
   const off = svitloDayOffset(d.updated);
