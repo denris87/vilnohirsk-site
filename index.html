@@ -509,7 +509,7 @@ document.addEventListener('touchend', function(e){
       <div class="shopping-drawer" id="market-drawer">
 
         <div id="estate-tab" class="content-section">
-          <div style="padding: 10px; text-align: center;"><button onclick="openModalForm('custom-estate-form', 'estate-modal')" style="border:none; background: linear-gradient(135deg, #ff9f43, #ff6b6b); color: #fff; font-weight: 800; padding: 12px 20px; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 159, 67, 0.3);">➕ Додати оголошення</button></div>
+          <div style="padding: 10px; text-align: center;"><button onclick="cabAdNew('estate', event)" style="border:none; background: linear-gradient(135deg, #ff9f43, #ff6b6b); color: #fff; font-weight: 800; padding: 12px 20px; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 159, 67, 0.3);">➕ Додати оголошення</button><div style="margin-top: 6px; font-size: 11px; color: rgba(255,255,255,0.7);">🔐 Подати оголошення можна після входу в «Мій кабінет»</div></div>
           <div class="flea-categories-wrapper" id="estate-categories"><div class="flea-category-tag active" style="background: linear-gradient(135deg, #ff9f43, #ff6b6b); color: #fff;" onclick="filterEstate('Всі', this)">Всі</div><div class="flea-category-tag" onclick="filterEstate('Оренда', this)">Оренда</div><div class="flea-category-tag" onclick="filterEstate('Продаж', this)">Продаж</div><select id="estate-sort" class="form-input" style="padding:4px 10px; font-size:11px; border-radius:20px; margin-left:auto; width:auto; min-width:110px; background-color:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.1); color:#fff;" onchange="setEstateSort(this.value)"><option value="new">Спочатку нові</option><option value="cheap">Дешевші</option><option value="expensive">Дорожчі</option></select></div>
           <div id="estate-list-content"></div>
         </div>
@@ -523,7 +523,7 @@ document.addEventListener('touchend', function(e){
           <div id="flea-market-list-content"></div>
         </div>
         <div id="lost-found-tab" class="content-section">
-          <div style="padding: 10px; text-align: center;"><button onclick="openModalForm('custom-lost-form', 'lost-modal')" style="border:none; background: linear-gradient(135deg, #e056fd, #8c7ae6); color: #fff; font-weight: 800; padding: 12px 20px; border-radius: 12px; cursor: pointer;">➕ Повідомити про знахідку/втрату</button></div>
+          <div style="padding: 10px; text-align: center;"><button onclick="cabAdNew('lost', event)" style="border:none; background: linear-gradient(135deg, #e056fd, #8c7ae6); color: #fff; font-weight: 800; padding: 12px 20px; border-radius: 12px; cursor: pointer;">➕ Повідомити про знахідку/втрату</button><div style="margin-top: 6px; font-size: 11px; color: rgba(255,255,255,0.7);">🔐 Подати оголошення можна після входу в «Мій кабінет»</div></div>
           <div id="lost-found-list-content"></div>
         </div>
         <div id="jobs-tab" class="content-section">
@@ -613,6 +613,6 @@ document.addEventListener('touchend', function(e){
 <!-- Firebase SDK для push-уведомлений (lazy: загружается всегда, но используется только при подписке) -->
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-messaging-compat.js" defer></script>
-<script src="./js/app.js?v=20261128c" defer></script>
+<script src="./js/app.js?v=20261129a" defer></script>
 </body>
 </html>
