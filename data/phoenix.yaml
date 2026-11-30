@@ -436,3 +436,12 @@ phoenix:
       - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-09-28_15-27-34.jpg?raw=true"
       - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-09-28_15-27-36.jpg?raw=true"
     active: true
+
+  - name: "Омельченко Микола Миколайович"
+    dob: "03.02.1997"
+    date_missing: "18.08.2026"
+    callsign: ""
+    photos:
+      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/att.eBNIcSxZKVivfy0IkJRqf3z825C_61lLnIK1D8ent5g.PNG?raw=true"
+    active: true
+
