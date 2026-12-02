@@ -4589,8 +4589,30 @@ function renderTrainVariants(variants) {
   }).join('');
 }
 
-// Порядок закріплених поїздів на початку списку: зранку 38/120 Київ / Хелм → Дніпро, ввечері 37/119 Дніпро → Київ / Хелм
-const LONG_TRAINS_PINNED = ['38', '37'];
+// Порядок закріплених поїздів на початку списку: зранку 38/120 Київ / Хелм → Дніпро, потім 42 Трускавець → Дніпро,
+// ввечері 37/119 Дніпро → Київ / Хелм
+const LONG_TRAINS_PINNED = ['38', '42', '37'];
+
+// Зміна розкладу поїзда з певної дати — необов'язкові поля в schedule.yaml (репозиторій uz-project),
+// дати — на Вільногірську («2026-12-06» або «06.12.2026»):
+//   until: останній день старого розкладу — червона плашка «⛔ КУРСУЄ до 05.12.2026 включно»,
+//          з наступного дня поїзда в списку немає;
+//   from:  перший день нового розкладу — до нього зелена плашка «🆕 НОВИЙ з 06.12.2026»;
+//   badge: текст зеленої плашки («НОВИЙ») — тримає її й після from, до badgeUntil включно
+//          (без badgeUntil — поки поле є у файлі).
+// Повертає null (плашки немає), { gone: true } (рейсу вже немає) або { cls, html }.
+function longTrainPlate(x, today) {
+  const dmy = (p) => p.iso.split('-').reverse().join('.');
+  const until = parseScheduleDate(x.until), from = parseScheduleDate(x.from), badgeUntil = parseScheduleDate(x.badgeUntil);
+  if (until && today > until.iso) return { gone: true };
+  if (until) return { cls: ' train-ending', html: `<div class="train-end-tag">⛔ КУРСУЄ <span class="train-end-date">до ${dmy(until)} включно</span></div>` };
+  const badge = x.badge == null ? '' : String(x.badge).trim();
+  const pending = !!from && today < from.iso;
+  const badgeOn = !!badge && !(badgeUntil && today > badgeUntil.iso);
+  if (!pending && !badgeOn) return null;
+  const since = from ? ` <span class="train-new-date">з ${dmy(from)}</span>` : '';
+  return { cls: ' train-new', html: `<div class="train-new-tag">🆕 ${escapeHTML(badge || 'НОВИЙ')}${since}</div>` };
+}
 
 async function loadLongTrainsData() {
   try {
@@ -4602,21 +4624,26 @@ async function loadLongTrainsData() {
       // Поїзди з LONG_TRAINS_PINNED показуються першими у вказаному порядку, решта — за часом
       const pinIdx = (x) => { const nums = String(x.number || '').split('/'); const i = LONG_TRAINS_PINNED.findIndex(n => nums.includes(n)); return i < 0 ? Infinity : i; };
       const sortedTrains = Array.isArray(d.trains) ? d.trains.filter(Boolean).slice().sort((a, b) => (pinIdx(a) - pinIdx(b)) || (toMin(a.time) - toMin(b.time))) : [];
-      if (!dataChanged('render_longtrains', sortedTrains)) return; // без змін — не закриваємо відкриті деталі
+      // Дата теж у підписі: опівночі плашки змінюються, навіть якщо дані з кешу ті самі
+      const today = getKyivDateISO();
+      if (!dataChanged('render_longtrains', { today, trains: sortedTrains })) return; // без змін — не закриваємо відкриті деталі
       sortedTrains.forEach((x,i) => {
         if(!x) return; const id = "lt-" + i; const sm = x.stops ? x.stops.map(s => [s.station, s.time]) : [];
+        // Плашка зміни розкладу з сервера: «КУРСУЄ до …» (старий) або «НОВИЙ з …» (новий)
+        const plate = longTrainPlate(x, today);
+        if (plate && plate.gone) return; // останній день старого розкладу минув — рейсу вже немає
         // Об'єднаний поїзд (кілька поїздів з однаковим часом) — у шторці кожен окремо
         const isMulti = Array.isArray(x.variants) && x.variants.length > 1;
         const routeText = longTrainRouteHtml(x);
         // Зелена підсвітка рейсу (клас train-new забарвлює і рамку, і номер)
-        const rawHighlight = findTrainHighlight(x.number);
+        const rawHighlight = plate ? undefined : findTrainHighlight(x.number);
         // Приймаємо і новий запис обʼєктом, і старий одним рядком
         const highlight = (typeof rawHighlight === 'string') ? { label: rawHighlight } : rawHighlight;
-        const isHighlightActive = !!highlight && (!highlight.until || getKyivDateISO() <= highlight.until);
-        const rowClass = isHighlightActive ? ' train-new' : '';
+        const isHighlightActive = !!highlight && (!highlight.until || today <= highlight.until);
+        const rowClass = plate ? plate.cls : isHighlightActive ? ' train-new' : '';
         // Після дати until підсвітка та плашка автоматично зникають
         const untilTxt = isHighlightActive ? String(highlight.label || '').trim() : '';
-        const untilTag = untilTxt ? `<div class="train-new-tag">🚆 КУРСУЄ <span class="train-new-date">${escapeHTML(untilTxt)}</span></div>` : '';
+        const untilTag = plate ? plate.html : untilTxt ? `<div class="train-new-tag">🚆 КУРСУЄ <span class="train-new-date">${escapeHTML(untilTxt)}</span></div>` : '';
         const routeCell = `<div class="route-cell"><div class="route-text${isMulti ? ' multi' : ''}">${routeText}</div>${untilTag}</div>`;
         const numHtml = String(x.number || '').split('/').map(escapeHTML).join('/<wbr>');
         const detailsHtml = isMulti ? renderTrainVariants(x.variants) : `${sm.length ? renderGrid(sm, false, true) : "Немає даних"}${longTrainInfoHtml(x)}`;
