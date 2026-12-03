@@ -14,6 +14,10 @@ const FIREBASE_CONFIG = {
 const FIREBASE_VAPID_KEY = "BHmSY-eFLxPx60kZjEwkhEDXhYri04G6d-Pl37o-p6qQaCJT88VZImQiDPOoBTgEn9aRmZHsmw5Y5qhmsQ8y2Ls";
 
 let currentDataSignature = {};
+// Плитка «Вакансії» (03.12.2026: «общее количество вакансий на плитке перенести… и сделай уведомление когда
+// будут появляться новые вакансии. чтобы люди понимали что пришла новая вакансия»): скільки всього — під
+// назвою, а в куті — «+N», скільки з'явилося з минулого заходу (ті самі, що позначені «Нове» в розділі).
+var jobsTileState = { total: 0, fresh: 0 };
 let allFleaMarketItems = []; let fleaRenderLimit = 20; let currentFleaSort = 'new';
 let allEstateItems = []; let estateRenderLimit = 20; let currentEstateSort = 'new';
 let allPromoItems = [];
@@ -246,6 +250,8 @@ function checkNotification(key, dataArray) {
 // Людина відкрила розділ — усе, що там зараз, вважається побаченим
 function clearNotification(key) {
   if (Array.isArray(currentDataSignature[key])) saveSeenSet(key, currentDataSignature[key]);
+  // Плитка «Вакансії»: «+N» нових зникає, щойно розділ відкрили
+  if (key === 'jobs' && jobsTileState.fresh) { jobsTileState.fresh = 0; syncTileHome(); }
 }
 
 // Исправленный fallback для копирования (работает на iOS)
@@ -1071,6 +1077,11 @@ function tileBadge(inner, label, cls) {
 }
 function tileBadgesHtml(tabId, tile) {
   if (MAINTENANCE_TABS[tabId]) return tileBadge('🛠', 'Розділ на технічному обслуговуванні', 'th-pill-maint');
+  // «Вакансії» (03.12.2026): у куті — лише «+N» нових з минулого заходу; скільки всього — дрібно під назвою
+  if (tabId === 'jobs-tab') {
+    const n = jobsTileState.fresh;
+    return n > 0 ? tileBadge(`+${n}`, `Нових вакансій: ${n}`) : '';
+  }
   const tab = tileSourceTab(tabId);
   if (!tab) return '';
   const wide = !!tile && tile.matches('.th-w2, .th-w3, .th-w4, .th-board');
@@ -1099,6 +1110,12 @@ function tileBadgesHtml(tabId, tile) {
 }
 
 function syncTileHome() {
+  const jobsCount = document.getElementById('th-jobs-count');
+  if (jobsCount) {
+    const total = jobsTileState.total;
+    const text = total ? `${total} ${pluralUk(total, 'вакансія', 'вакансії', 'вакансій')}` : '';
+    if (jobsCount.textContent !== text) jobsCount.textContent = text;
+  }
   document.querySelectorAll('#tile-home .th-tile[data-tab]').forEach(tile => {
     const box = tile.querySelector('.th-badges');
     if (!box) return;
@@ -5503,8 +5520,10 @@ function publishJobs(allJobs) {
   const visible = filterSafeJobs(allJobs);
   markNewItems(visible, 'jobs');
   checkNotification('jobs', visible);
+  jobsTileState = { total: visible.length, fresh: visible.filter(j => j && j.isNewItem).length };
   updateJobsTabBadge(visible.length);
   if (dataChanged('render_jobs', visible)) renderJobs(visible);
+  syncTileHome();
 }
 
 async function loadJobsData() {

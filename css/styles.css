@@ -800,6 +800,9 @@ html.tiles-mode .wrapper{padding-top:calc(15px + env(safe-area-inset-top,0px))}
 @media (max-width:340px){ .th-tile>.th-l{font-size:9.5px} }
 .th-txt{display:block;min-width:0}
 .th-d{display:block;font-size:10.5px;font-weight:600;color:rgba(255,255,255,0.65);margin-top:2px}
+/* Мала плитка «Вакансії»: скільки всього — дрібно під назвою (03.12.2026) */
+.th-tile>.th-cnt{margin-top:-5px;font-size:9.5px;white-space:nowrap}
+.th-tile>.th-cnt:empty{display:none}
 .th-w2,.th-w3,.th-w4{flex-direction:row;justify-content:flex-start;gap:11px;padding:10px 14px;text-align:left}
 .th-w2{grid-column:span 2} .th-w3{grid-column:span 3} .th-w4{grid-column:span 4}
 .th-w2 .th-l,.th-w3 .th-l,.th-w4 .th-l{font-size:13px}
