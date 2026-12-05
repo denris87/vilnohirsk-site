@@ -912,7 +912,9 @@ function switchAppTab(tabId, btn, group) {
   const notifKeys = notifs[tabId];
   if (notifKeys) (Array.isArray(notifKeys) ? notifKeys : [notifKeys]).forEach(clearNotification);
   const drawers = { alert: 'alert-drawer', schedule: 'main-list-widget', market: 'market-drawer' };
-  if (btn.classList.contains('active')) { btn.classList.remove('active'); const groupDrawer = document.getElementById(drawers[group]); if(groupDrawer) groupDrawer.classList.remove('open'); return; }
+  if (btn.classList.contains('active')) { btn.classList.remove('active'); document.documentElement.classList.remove('alarm-sec'); const groupDrawer = document.getElementById(drawers[group]); if(groupDrawer) groupDrawer.classList.remove('open'); return; }
+  // У самому розділі «Повітряна тривога» червона смужка під панеллю «Назад» не потрібна
+  document.documentElement.classList.toggle('alarm-sec', tabId === 'air-alarm');
   document.querySelectorAll('.main-list-widget, .shopping-drawer, .alert-drawer').forEach(d => d.classList.remove('open'));
   document.querySelectorAll('.tab-btn, .tab-alert').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
@@ -933,7 +935,7 @@ const TILE_TITLES = {
   'alert-volunteers': 'Допомога ЗСУ', 'alert-promos': 'Акції', 'alert-phoenix': 'ФЕНІКС · розшук',
   'trains': 'Електрички', 'long-trains': 'Потяги', 'buses': 'Автобуси', 'blablacar': 'Попутники', 'map-tab': 'Карта міста',
   'city-guide-tab': 'Міський довідник', 'estate-tab': 'Нерухомість', 'shopping-tab': 'Шопінг', 'flea-market-tab': 'Барахолка',
-  'jobs-tab': 'Вакансії', 'lost-found-tab': 'Знахідки', 'garbage-tab': 'Вивіз сміття'
+  'jobs-tab': 'Вакансії', 'lost-found-tab': 'Знахідки', 'garbage-tab': 'Вивіз сміття', 'air-alarm': 'Повітряна тривога'
 };
 let trainsDelaysKnown = false;   // поки затримки не завантажились, «Мої електрички» в кабінеті не пишуть «без затримки»
 let trainsTileList = null;       // рейси для плитки «Електрички» — ті самі, що в розкладі
@@ -966,7 +968,7 @@ function closeTileSection(fromHistory) {
   if (!root.classList.contains('section-open')) return;
   // Кнопка «Назад» на екрані — це крок назад в історії; закриє вже обробник popstate
   if (!fromHistory && history.state && history.state.tileSection) { history.back(); return; }
-  root.classList.remove('section-open', 'cabinet-open');
+  root.classList.remove('section-open', 'cabinet-open', 'alarm-sec');
   cabAfter = '';
   document.querySelectorAll('.main-list-widget, .shopping-drawer, .alert-drawer').forEach(d => d.classList.remove('open'));
   document.querySelectorAll('.tab-btn, .tab-alert').forEach(b => b.classList.remove('active'));
@@ -6450,9 +6452,239 @@ function showIOSInstructions() {
 // === КОНЕЦ PUSH-УВЕДОМЛЕНИЙ ===
 // =========================================================================
 
+// =========================================================================
+// === ПОВІТРЯНА ТРИВОГА ===
+// Дані — ukrainealarm.com через наш сервер (ключ API лише там): GET /api/alarm.
+// Тривога в місті — коли її оголошено по області, у Кам'янському районі чи у Вільногірській громаді.
+// Головна: у тиші — тонка зелена смужка над плитками, під час тривоги — червоне табло з таймером.
+// В інших розділах під час тривоги — червона смужка під панеллю «Назад».
+// Оновлюємо раз на 20 с і лише коли вкладка видима. Поки даних немає (ключ на сервері ще не додано) —
+// на головній нічого не показуємо.
+// =========================================================================
+const ALARM_URL = 'https://vilnohirsk-blablacar-api-production-67d3.up.railway.app/api/alarm';
+const ALARM_EVERY = 20 * 1000;
+const ALARM_STALE = 3 * 60 * 1000; // свіжих даних довше немає — показуємо «немає свіжих даних», а не «тихо»
+const ALARM_TYPES = { AIR: 'Повітряна тривога', ARTILLERY: 'Загроза артобстрілу', URBAN_FIGHTS: 'Загроза вуличних боїв', CHEMICAL: 'Хімічна загроза', NUCLEAR: 'Радіаційна загроза', INFO: 'Інформаційне повідомлення', UNKNOWN: 'Тривога' };
+const ALARM_SHORT = { AIR: 'тривога', ARTILLERY: 'загроза артобстрілу', URBAN_FIGHTS: 'вуличні бої', CHEMICAL: 'хімічна загроза', NUCLEAR: 'радіаційна загроза', INFO: 'повідомлення', UNKNOWN: 'тривога' };
+const ALARM_SHIELD = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>';
+const ALARM_SIREN = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4a7 7 0 0 0-7 7v6H4v3h16v-3h-1v-6a7 7 0 0 0-7-7zm-1 3h2v6h-2V7zm0 7h2v2h-2v-2zM11 0h2v2.5h-2zM3.5 3.9l1.4-1.4 1.8 1.8-1.4 1.4zM17.3 4.3l1.8-1.8 1.4 1.4-1.8 1.8z"/></svg>';
+let alarmData = null;   // остання відповідь сервера
+let alarmOkAt = 0;      // коли її отримали (годинник пристрою)
+let alarmOffset = 0;    // на скільки годинник сервера випереджає пристрій
+let alarmBusy = false, alarmTicker = null;
+
+const alarmNow = () => Date.now() + alarmOffset;
+const ALARM_FMT = (() => { try { return new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }); } catch (e) { return null; } })();
+// Київський час моменту ms: { ymd: '2026-12-05', hm: '14:05', hms: '14:05:09', day, month }
+function alarmKyiv(ms) {
+  const p = {};
+  if (ALARM_FMT) ALARM_FMT.formatToParts(new Date(ms)).forEach(x => { p[x.type] = x.value; });
+  else { const d = new Date(ms); p.year = d.getFullYear(); p.month = String(d.getMonth() + 1).padStart(2, '0'); p.day = String(d.getDate()).padStart(2, '0'); p.hour = String(d.getHours()).padStart(2, '0'); p.minute = String(d.getMinutes()).padStart(2, '0'); p.second = String(d.getSeconds()).padStart(2, '0'); }
+  return { ymd: `${p.year}-${p.month}-${p.day}`, hm: `${p.hour}:${p.minute}`, hms: `${p.hour}:${p.minute}:${p.second}`, day: +p.day, month: +p.month };
+}
+function alarmDay(ms) {
+  const k = alarmKyiv(ms).ymd, now = alarmNow();
+  if (k === alarmKyiv(now).ymd) return 'сьогодні';
+  if (k === alarmKyiv(now - 86400000).ymd) return 'вчора';
+  const d = alarmKyiv(ms);
+  return `${d.day} ${UA_MONTHS_GENITIVE[d.month - 1]}`;
+}
+function alarmDur(ms) {
+  const m = Math.max(0, Math.floor(ms / 60000));
+  if (m < 1) return 'менше хвилини';
+  const h = Math.floor(m / 60), r = m % 60;
+  return h ? `${h} год${r ? ` ${r} хв` : ''}` : `${r} хв`;
+}
+function alarmClock(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000)), two = (n) => String(n).padStart(2, '0');
+  return `${two(Math.floor(s / 3600))}:${two(Math.floor(s % 3600 / 60))}:${two(s % 60)}`;
+}
+// Живий відлік: <span data-al-since="ms" data-al-fmt="clock|dur"> — оновлює щосекундний таймер
+function alarmLive(sinceMs, fmt) {
+  const now = alarmNow();
+  return `<span data-al-since="${sinceMs}" data-al-fmt="${fmt}">${fmt === 'clock' ? alarmClock(now - sinceMs) : alarmDur(now - sinceMs)}</span>`;
+}
+function alarmTick() {
+  const now = alarmNow();
+  document.querySelectorAll('[data-al-since]').forEach(el => {
+    const since = +el.dataset.alSince;
+    if (!since) return;
+    const txt = el.dataset.alFmt === 'clock' ? alarmClock(now - since) : alarmDur(now - since);
+    if (el.textContent !== txt) el.textContent = txt;
+  });
+}
+function alarmTickerSync(on) {
+  const want = on && !document.hidden;
+  if (want && !alarmTicker) alarmTicker = setInterval(alarmTick, 1000);
+  else if (!want && alarmTicker) { clearInterval(alarmTicker); alarmTicker = null; }
+}
+
+// Стан для показу: null — даних немає (ключ не додано, сервер ще стартує, ще не завантажилось)
+function alarmView() {
+  const d = alarmData;
+  if (!d || !d.ok || !d.city) return null;
+  const stale = !!d.stale || Date.now() - alarmOkAt > ALARM_STALE;
+  const since = Date.parse(d.city.since);
+  const levels = (d.city.where || []).map(w => w.level);
+  const raion = (d.near || []).find(n => n.key === 'raion') || null;
+  const oblast = (d.oblasts || [])[0] || null; // перша — своя, Дніпропетровська
+  return { d, stale, active: !!d.city.active && !stale, since: isFinite(since) ? since : null, types: d.city.types || [], levels, raion, oblast };
+}
+const alarmTitle = (types) => ALARM_TYPES[types.includes('AIR') ? 'AIR' : types[0]] || 'Тривога';
+const alarmShort = (types) => ALARM_SHORT[types.includes('AIR') ? 'AIR' : types[0]] || 'тривога';
+function alarmWhere(levels, full) {
+  if (levels.includes('oblast')) return full ? 'оголошено по всій Дніпропетровській області' : 'по всій області';
+  if (levels.includes('raion')) return full ? "оголошено в Кам'янському районі" : "у Кам'янському районі";
+  return full ? 'оголошено у Вільногірській громаді' : 'у громаді';
+}
+const alarmDotCls = (status) => (status === 'alarm' ? 'r' : status === 'partial' ? 'a' : '');
+
+function renderAlarmHome(v) {
+  const el = document.getElementById('th-alarm');
+  if (!el) return;
+  if (!v) { el.hidden = true; return; }
+  let cls, html, label;
+  if (v.stale) {
+    const upd = v.d.updatedAt ? ` · оновлено о ${alarmKyiv(Date.parse(v.d.updatedAt)).hm}` : '';
+    cls = 'th-alarm al-strip al-stale';
+    html = `<span class="al-dot g"></span><span class="al-st-t">Тривога</span><span class="al-st-d">· немає свіжих даних${upd}</span><span class="al-go">›</span>`;
+    label = 'Повітряна тривога: немає свіжих даних. Відкрити розділ';
+  } else if (v.active) {
+    const dot = (s) => `<i class="al-dot ${alarmDotCls(s)}"></i>`;
+    cls = 'th-alarm al-board al-alarm';
+    html = `<span class="al-bd-main"><span class="al-bd-cap">${ALARM_SIREN}<span>${escapeHTML(alarmShort(v.types))}${v.since ? ` з ${alarmKyiv(v.since).hm}` : ''}</span></span>`
+      + `<span class="al-bd-num">${v.since ? alarmLive(v.since, 'clock') : 'ТРИВОГА'}</span>`
+      + `<span class="al-bd-foot"><span>${alarmWhere(v.levels)} · в укриття!</span></span></span>`
+      + `<span class="al-side"><span>${dot('alarm')}Громада</span><span>${dot(v.raion && v.raion.status)}Район</span><span>${dot(v.oblast && v.oblast.status)}Область</span></span>`;
+    label = `${alarmTitle(v.types)} ${alarmWhere(v.levels)}${v.since ? `, з ${alarmKyiv(v.since).hm}` : ''}. Відкрити розділ`;
+  } else {
+    const last = v.d.city.last, end = last && Date.parse(last.end);
+    let tail = '';
+    if (end) tail = alarmDay(end) === 'сьогодні' ? `відбій о ${alarmKyiv(end).hm}` : `остання — ${alarmDay(end)}`;
+    const near = v.raion && v.raion.status === 'partial' ? 'поруч тривога' : v.oblast && v.oblast.status !== 'calm' ? 'в області частково' : '';
+    // «поруч тривога» важливіше за час відбою — іде першим (на вузькому екрані обрізається хвіст)
+    const bits = [near ? `<span class="al-st-p">${near}</span>` : '', tail].filter(Boolean);
+    cls = 'th-alarm al-strip al-calm';
+    html = `<span class="al-dot"></span><span class="al-st-t">Тривоги немає</span><span class="al-st-d">${bits.length ? '· ' + bits.join(' · ') : ''}</span><span class="al-go">›</span>`;
+    label = `Повітряна тривога: тривоги немає${near ? ', ' + near : ''}${tail ? ', ' + tail : ''}. Відкрити розділ`;
+  }
+  el.hidden = false;
+  if (el.className !== cls) el.className = cls;
+  if (el.dataset.v !== html) { el.dataset.v = html; el.innerHTML = html; }
+  el.setAttribute('aria-label', label);
+}
+
+function renderAlarmBar(v) {
+  const on = !!(v && v.active);
+  document.documentElement.classList.toggle('alarm-on', on);
+  const bar = document.getElementById('alarm-bar');
+  if (!bar) return;
+  if (!on) { bar.innerHTML = ''; return; }
+  const html = `<span>🔴 ${escapeHTML(alarmTitle(v.types))}${v.since ? ` · ${alarmLive(v.since, 'dur')}` : ''} · пройдіть в укриття</span><span class="al-go">›</span>`;
+  if (bar.dataset.v !== html) { bar.dataset.v = html; bar.innerHTML = html; }
+}
+
+function renderAlarmSection(v) {
+  const box = document.getElementById('air-alarm-body');
+  if (!box) return;
+  const d = alarmData;
+  if (!v) {
+    const msg = !d ? 'Завантаження…' : d.configured === false
+      ? 'Розділ налаштовується: дані про тривоги з’являться найближчим часом.'
+      : 'Не вдалося отримати дані про тривоги. Спробуємо ще раз за кілька секунд.';
+    box.innerHTML = `<div class="empty-msg">${msg}</div>`;
+    return;
+  }
+  const c = v.d.city;
+  const hm = (iso) => alarmKyiv(Date.parse(iso)).hm;
+  const parts = [];
+  if (v.stale) parts.push(`<div class="al-warn">⚠️ Немає свіжих даних про тривогу${v.d.updatedAt ? ` — останнє оновлення о ${hm(v.d.updatedAt)}` : ''}. Орієнтуйтеся на сирену й офіційні застосунки.</div>`);
+  if (c.active) {
+    const others = v.types.filter(t => t !== (v.types.includes('AIR') ? 'AIR' : v.types[0])).map(t => `<span>також: ${escapeHTML((ALARM_TYPES[t] || 'тривога').toLowerCase())}</span>`).join('');
+    parts.push(`<div class="al-hero al-alarm"><div class="al-hero-ico">${ALARM_SIREN}</div><div class="al-hero-t">${escapeHTML(alarmTitle(v.types))}</div><div class="al-hero-s">Вільногірська громада</div>`
+      + (v.since ? `<div class="al-hero-timer">${alarmLive(v.since, 'clock')}</div>` : '')
+      + `<div class="al-hero-f">${v.since ? `з ${alarmKyiv(v.since).hm} · ` : ''}${alarmWhere(v.levels, true)}</div>${others ? `<div class="al-hero-x">${others}</div>` : ''}<div class="al-shelter">Пройдіть в укриття</div></div>`);
+  } else {
+    const last = c.last;
+    const lastTxt = last && last.end ? `Остання тривога: ${alarmDay(Date.parse(last.start))} ${hm(last.start)}–${hm(last.end)} · ${alarmDur(last.minutes * 60000)}` : 'Останнім часом тривог не було';
+    parts.push(`<div class="al-hero al-calm"><div class="al-hero-ico">${ALARM_SHIELD}</div><div class="al-hero-t">Тривоги немає</div><div class="al-hero-s">Вільногірська громада</div><div class="al-hero-f">${escapeHTML(lastTxt)}</div></div>`);
+  }
+  const t = v.d.today || { count: 0, minutes: 0 };
+  parts.push(`<div class="al-stats"><div><b>${t.count}</b><span>${pluralUk(t.count, 'тривога', 'тривоги', 'тривог')} сьогодні</span></div><div><b>${t.minutes ? alarmDur(t.minutes * 60000) : '0 хв'}</b><span>загалом сьогодні</span></div></div>`);
+  const statusTxt = (r) => r.status === 'alarm'
+    ? `<em class="r">тривога${r.since ? ` · ${alarmLive(Date.parse(r.since), 'dur')}` : ''}</em>`
+    : r.status === 'partial' ? '<em class="a">частково</em>' : '<em>тихо</em>';
+  if ((v.d.near || []).length) {
+    parts.push(`<div class="al-h">Поруч</div><div class="al-card">${v.d.near.map(n => `<div class="al-row"><i class="al-dot ${alarmDotCls(n.status)}"></i><span>${escapeHTML(n.name)}</span>${statusTxt(n)}</div>`).join('')}</div>`);
+  }
+  if ((v.d.oblasts || []).length) {
+    parts.push(`<div class="al-h">Область і сусіди</div><div class="al-chips">${v.d.oblasts.map(o => `<span class="al-chip ${alarmDotCls(o.status)}"><i class="al-dot ${alarmDotCls(o.status)}"></i>${escapeHTML(o.name)}</span>`).join('')}</div>`
+      + '<div class="al-legend"><span><i class="al-dot r"></i>тривога</span><span><i class="al-dot a"></i>частково</span><span><i class="al-dot"></i>тихо</span></div>');
+  }
+  const hist = (v.d.history || []).slice(0, 10).map(h => {
+    const s = Date.parse(h.start);
+    if (!h.end) return `<div class="al-row"><i class="al-dot r"></i><span><b>${alarmDay(s)}</b> з ${hm(h.start)}</span><em class="r">триває ${alarmLive(s, 'dur')}</em></div>`;
+    return `<div class="al-row"><i class="al-dot"></i><span><b>${alarmDay(s)}</b> ${hm(h.start)}–${hm(h.end)}</span><em>${alarmDur(h.minutes * 60000)}</em></div>`;
+  });
+  parts.push(`<div class="al-h">Останні тривоги</div><div class="al-card">${hist.length ? hist.join('') : '<div class="al-row"><span>Даних про тривоги ще немає</span></div>'}</div>`);
+  parts.push('<div class="al-h">Під час тривоги</div><div class="al-card"><ul class="al-todo"><li>Пройдіть до найближчого укриття. Якщо його немає — дотримуйтеся правила двох стін.</li><li>Тримайтеся подалі від вікон.</li><li>Візьміть документи, воду, телефон і павербанк.</li><li>Не знімайте й не публікуйте роботу ППО та місця влучань.</li><li>Залишайтеся в укритті до відбою.</li></ul></div>');
+  parts.push(`<div class="al-src">Дані: ukrainealarm.com${v.d.updatedAt ? ` · оновлено о ${alarmKyiv(Date.parse(v.d.updatedAt)).hms}` : ''}<br>Інформація довідкова — головне сигнал сирени</div>`);
+  const html = parts.join('');
+  if (box.dataset.v !== html) { box.dataset.v = html; box.innerHTML = html; }
+}
+
+function renderAirAlarm() {
+  const v = alarmView();
+  renderAlarmHome(v);
+  renderAlarmBar(v);
+  const sec = document.getElementById('air-alarm');
+  if (sec && sec.classList.contains('active')) renderAlarmSection(v);
+  alarmTickerSync(!!(v && (v.active || (v.d.history || []).some(h => !h.end) || (v.d.near || []).some(n => n.status === 'alarm'))));
+}
+
+async function loadAirAlarm(force) {
+  if (alarmBusy || (document.hidden && !force)) return;
+  alarmBusy = true;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const r = await fetch(ALARM_URL, { cache: 'no-store', signal: ctrl.signal });
+    const d = await r.json();
+    if (d && typeof d === 'object') {
+      alarmData = d;
+      alarmOkAt = Date.now();
+      const st = Date.parse(d.serverTime);
+      if (isFinite(st)) alarmOffset = st - Date.now();
+    }
+  } catch (e) {
+    // Мережа чи сервер — лишаємо попередні дані; якщо це затягнеться, renderAirAlarm покаже «немає свіжих даних»
+  } finally {
+    clearTimeout(timer);
+    alarmBusy = false;
+  }
+  renderAirAlarm();
+}
+
+function openAlarmSection(ev) {
+  openTileSection('air-alarm', 'alert', ev);
+  renderAirAlarm();
+  loadAirAlarm(true);
+}
+
+function initAirAlarm() {
+  loadAirAlarm(true);
+  setInterval(() => loadAirAlarm(), ALARM_EVERY);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { alarmTickerSync(false); return; }
+    renderAirAlarm(); // таймер і «немає свіжих даних» — одразу, ще до нового завантаження
+    loadAirAlarm(true);
+  });
+}
+
 const initApp = () => {
   applyMaintenance();
   initTileHome();
+  initAirAlarm();
   // Стара головна (дата й час, погода, курси валют, ціни на пальне) у новому дизайні схована — їх не вантажимо
   loadAlerts(); loadDelaysData(); loadSvitloData();
   setTimeout(() => { loadTrainsData(); loadLongTrainsData(); loadBusesData(); loadEventsData(); loadTickerData(); }, 100);

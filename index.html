@@ -96,7 +96,7 @@ document.addEventListener('touchend', function(e){
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js" integrity="sha384-+pxiN6T7yvpryuJmE1gM9PX7yQit15auDb+ZwwvJOd/4be2Cie5/IuVXgQb/S9du" crossorigin="anonymous" defer></script>
-<link rel="stylesheet" href="./css/styles.css?v=20261203a">
+<link rel="stylesheet" href="./css/styles.css?v=20261205b">
 </head>
 <body>
 <!-- Невидимий заголовок H1 для SEO -->
@@ -320,6 +320,9 @@ document.addEventListener('touchend', function(e){
       <div class="ticker-wrap" id="ticker-container" style="display: none;">
         <div class="ticker-move" id="ticker-content"></div>
       </div>
+      <!-- Повітряна тривога: у тиші — тонка зелена смужка, під час тривоги — червоне табло з таймером.
+           Поки даних немає (ключ ще не додано на сервері), прихована. Відкриває розділ «Повітряна тривога» -->
+      <button type="button" class="th-alarm" id="th-alarm" hidden onclick="openAlarmSection(event)"></button>
       <div class="th-grid">
         <!-- Щодня: світло й електрички -->
         <button type="button" class="th-tile th-board" id="th-svitlo" style="--c:#FFB547;--rgb:255,181,71" onclick="tileAction('svitlo',event)"><span class="th-bd-main"><span class="th-bd-cap"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg><span class="th-bd-sr">Світло: </span><span class="th-bd-txt" id="th-svitlo-cap"><span class="th-bd-a">світло</span></span></span><span class="th-bd-row"><span class="th-bd-num" id="th-svitlo-num">--:--</span><span class="th-bd-ql" id="th-svitlo-ql"></span></span><span class="th-bd-foot"><span class="th-bd-ft" id="th-svitlo-foot">графік відключень</span></span></span><span class="th-bd-side" id="th-svitlo-side"></span></button>
@@ -356,6 +359,8 @@ document.addEventListener('touchend', function(e){
     <div class="alert-group" style="display: flex; flex-direction: column; width: 100%; position: relative; z-index: 100;">
         <div class="alert-main-widget liquid-glass" style="padding: 15px;">
             <div id="alert-tabs" style="display: flex; flex-direction: column; gap: 8px;">
+                <!-- Вкладка розділу «Повітряна тривога» — відкривається лише з головної (смужка / табло) -->
+                <div class="tab-alert" hidden onclick="switchAppTab('air-alarm', this, 'alert')">Повітряна тривога</div>
                 <div style="display: flex; gap: 8px; width: 100%;">
                     <div class="tab-alert communal" onclick="switchAppTab('alert-feed', this, 'alert')" style="flex: 1; padding: 12px 4px; font-size: clamp(10px, 2.8vw, 13px);"><svg class="tt-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 3l-1.67 1.67L18.67 3 17 4.67 15.33 3l-1.66 1.67L12 3l-1.67 1.67L8.67 3 7 4.67 5.33 3 3.67 4.67 2 3v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V3zM11 19H4v-6h7v6zm9 0h-7v-2h7v2zm0-4h-7v-2h7v2zm0-4H4V8h16v3z"/></svg>Новини та комунальний інформер</div>
                 </div>
@@ -373,6 +378,7 @@ document.addEventListener('touchend', function(e){
             </div>
         </div>
         <div class="alert-drawer" id="alert-drawer">
+            <div id="air-alarm" class="content-section"><div id="air-alarm-body" class="al-sec"><div class="empty-msg">Завантаження…</div></div></div>
             <div id="alert-feed" class="content-section"><div class="empty-msg" id="alert-feed-content">Завантаження...</div></div>
             <div id="alert-events" class="content-section"><div class="empty-msg" id="alert-events-content">Завантаження...</div></div>
             <div id="alert-gallery" class="content-section"><div class="empty-msg" id="gallery-list-content">Завантаження фото...</div></div>
@@ -607,12 +613,14 @@ document.addEventListener('touchend', function(e){
 <!-- Мій кабінет (вхід — лише в бета-версії ?tiles=1) і екран «Сповіщення» — окремим екраном під панеллю «Назад» -->
 <div id="cabinet" class="cabinet"><div id="cabinet-body" class="cabinet-body"></div></div>
 <div id="section-bar" class="section-bar"><button type="button" class="sb-back" onclick="closeTileSection()" aria-label="Назад на головну"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>Назад</button><span class="sb-title" id="section-bar-title"></span></div>
+<!-- Під час тривоги — червона смужка під панеллю «Назад» у будь-якому розділі (крім самого розділу тривоги) -->
+<button type="button" id="alarm-bar" class="alarm-bar" onclick="openAlarmSection(event)"></button>
 
 <!-- PapaParse и app.js перенесены в конец body для быстрой первой отрисовки -->
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js" integrity="sha384-D/t0ZMqQW31H3az8ktEiNb39wyKnS82iFY52QPACM+IjKW3jDUhyIgh2PApRqJZs" crossorigin="anonymous" defer></script>
 <!-- Firebase SDK для push-уведомлений (lazy: загружается всегда, но используется только при подписке) -->
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-messaging-compat.js" defer></script>
-<script src="./js/app.js?v=20261205a" defer></script>
+<script src="./js/app.js?v=20261205b" defer></script>
 </body>
 </html>
