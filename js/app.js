@@ -982,7 +982,6 @@ window.addEventListener('popstate', (e) => {
   if (root.classList.contains('cabinet-open') && st.tileSection && st.tileSection !== 'cabinet') {
     root.classList.remove('cabinet-open'); cabAfter = '';
     const t = document.getElementById('section-bar-title'); if (t) t.textContent = TILE_TITLES[st.tileSection] || ''; // кабінет ставив свій заголовок
-    if (st.tileSection === 'air-alarm') renderAirAlarm(); // рядок «Сповіщення про тривогу»: могли щойно ввімкнути
     return;
   }
   if (root.classList.contains('cabinet-open') && st.tileSection === 'cabinet') { cabShowView(st.sub || 'home', true); return; }
@@ -6474,7 +6473,6 @@ const ALARM_TYPES = { AIR: 'Повітряна тривога', ARTILLERY: 'За
 const ALARM_SHORT = { AIR: 'тривога', ARTILLERY: 'загроза артобстрілу', URBAN_FIGHTS: 'вуличні бої', CHEMICAL: 'хімічна загроза', NUCLEAR: 'радіаційна загроза', INFO: 'повідомлення', UNKNOWN: 'тривога' };
 const ALARM_SHIELD = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>';
 const ALARM_SIREN = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4a7 7 0 0 0-7 7v6H4v3h16v-3h-1v-6a7 7 0 0 0-7-7zm-1 3h2v6h-2V7zm0 7h2v2h-2v-2zM11 0h2v2.5h-2zM3.5 3.9l1.4-1.4 1.8 1.8-1.4 1.4zM17.3 4.3l1.8-1.8 1.4 1.4-1.8 1.8z"/></svg>';
-const ALARM_BELL = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>';
 let alarmData = null;   // остання відповідь сервера
 let alarmOkAt = 0;      // коли її отримали (годинник пристрою)
 let alarmOffset = 0;    // на скільки годинник сервера випереджає пристрій
@@ -6618,7 +6616,6 @@ function renderAlarmSection(v) {
   }
   const t = v.d.today || { count: 0, minutes: 0 };
   parts.push(`<div class="al-stats"><div><b>${t.count}</b><span>${pluralUk(t.count, 'тривога', 'тривоги', 'тривог')} сьогодні</span></div><div><b>${t.minutes ? alarmDur(t.minutes * 60000) : '0 хв'}</b><span>загалом сьогодні</span></div></div>`);
-  parts.push(alarmPushRow());
   const statusTxt = (r) => r.status === 'alarm'
     ? `<em class="r">тривога${r.since ? ` · ${alarmLive(Date.parse(r.since), 'dur')}` : ''}</em>`
     : r.status === 'partial' ? '<em class="a">частково</em>' : '<em>тихо</em>';
@@ -6679,22 +6676,6 @@ function openAlarmSection(ev) {
   loadAirAlarm(true);
 }
 
-// «Сповіщення про тривогу»: чи увімкнені push на цьому пристрої й тема «Повітряна тривога»
-function alarmPushOn() {
-  try { return localStorage.getItem('push_subscribed') === '1' && getCurrentCategories().includes('alarm'); } catch (e) { return false; }
-}
-function alarmPushRow() {
-  const on = alarmPushOn();
-  return `<button type="button" class="al-push${on ? ' on' : ''}" onclick="alarmOpenPush(event)">${ALARM_BELL}<span><b>Сповіщення про тривогу</b><small>${on ? 'Увімкнено: push про початок і відбій' : 'Push про початок і відбій у Вільногірську'}</small></span><em>${on ? 'Змінити' : 'Увімкнути'}</em></button>`;
-}
-// Відкрити «Сповіщення» в кабінеті; «Назад» повертає в розділ тривоги, а не на головну
-function alarmOpenPush(ev) {
-  if (ev) ev.stopPropagation();
-  const root = document.documentElement;
-  const fromSection = root.classList.contains('section-open') && !root.classList.contains('cabinet-open');
-  openCabinet(null, 'push');
-  if (fromSection) { try { history.pushState({ tileSection: 'cabinet', sub: 'push', back: 'section' }, ''); } catch (e) {} }
-}
 // Клік по push про тривогу: одразу розділ тривоги (кабінет, якщо відкритий, закриваємо)
 function alarmFromPush() {
   if (document.documentElement.classList.contains('cabinet-open')) closeTileSection(true);
