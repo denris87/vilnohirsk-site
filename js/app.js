@@ -6500,21 +6500,33 @@ function alarmDur(ms) {
   const h = Math.floor(m / 60), r = m % 60;
   return h ? `${h} год${r ? ` ${r} хв` : ''}` : `${r} хв`;
 }
+// Довгі проміжки («без тривоги вже …»): до доби — як alarmDur, далі — дні й години
+function alarmDurLong(ms) {
+  const m = Math.max(0, Math.floor(ms / 60000));
+  if (m < 1440) return alarmDur(ms);
+  const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+  return `${d} ${pluralUk(d, 'день', 'дні', 'днів')}${h ? ` ${h} год` : ''}`;
+}
+// Початок доби (00:00) за Києвом для моменту ms
+function alarmDayStart(ms) {
+  const t = alarmKyiv(ms).hms.split(':').map(Number);
+  return ms - ((t[0] * 60 + t[1]) * 60 + t[2]) * 1000 - ms % 1000;
+}
+const alarmFmt = (fmt, ms) => (fmt === 'clock' ? alarmClock(ms) : fmt === 'long' ? alarmDurLong(ms) : alarmDur(ms));
 function alarmClock(ms) {
   const s = Math.max(0, Math.floor(ms / 1000)), two = (n) => String(n).padStart(2, '0');
   return `${two(Math.floor(s / 3600))}:${two(Math.floor(s % 3600 / 60))}:${two(s % 60)}`;
 }
-// Живий відлік: <span data-al-since="ms" data-al-fmt="clock|dur"> — оновлює щосекундний таймер
+// Живий відлік: <span data-al-since="ms" data-al-fmt="clock|dur|long"> — оновлює щосекундний таймер
 function alarmLive(sinceMs, fmt) {
-  const now = alarmNow();
-  return `<span data-al-since="${sinceMs}" data-al-fmt="${fmt}">${fmt === 'clock' ? alarmClock(now - sinceMs) : alarmDur(now - sinceMs)}</span>`;
+  return `<span data-al-since="${sinceMs}" data-al-fmt="${fmt}">${alarmFmt(fmt, alarmNow() - sinceMs)}</span>`;
 }
 function alarmTick() {
   const now = alarmNow();
   document.querySelectorAll('[data-al-since]').forEach(el => {
     const since = +el.dataset.alSince;
     if (!since) return;
-    const txt = el.dataset.alFmt === 'clock' ? alarmClock(now - since) : alarmDur(now - since);
+    const txt = alarmFmt(el.dataset.alFmt, now - since);
     if (el.textContent !== txt) el.textContent = txt;
   });
 }
@@ -6531,9 +6543,7 @@ function alarmView() {
   const stale = !!d.stale || Date.now() - alarmOkAt > ALARM_STALE;
   const since = Date.parse(d.city.since);
   const levels = (d.city.where || []).map(w => w.level);
-  const raion = (d.near || []).find(n => n.key === 'raion') || null;
-  const oblast = (d.oblasts || [])[0] || null; // перша — своя, Дніпропетровська
-  return { d, stale, active: !!d.city.active && !stale, since: isFinite(since) ? since : null, types: d.city.types || [], levels, raion, oblast };
+  return { d, stale, active: !!d.city.active && !stale, since: isFinite(since) ? since : null, types: d.city.types || [], levels };
 }
 const alarmTitle = (types) => ALARM_TYPES[types.includes('AIR') ? 'AIR' : types[0]] || 'Тривога';
 const alarmShort = (types) => ALARM_SHORT[types.includes('AIR') ? 'AIR' : types[0]] || 'тривога';
@@ -6542,7 +6552,6 @@ function alarmWhere(levels, full) {
   if (levels.includes('raion')) return full ? "оголошено в Кам'янському районі" : "у Кам'янському районі";
   return full ? 'оголошено у Вільногірській громаді' : 'у громаді';
 }
-const alarmDotCls = (status) => (status === 'alarm' ? 'r' : status === 'partial' ? 'a' : '');
 
 function renderAlarmHome(v) {
   const el = document.getElementById('th-alarm');
@@ -6555,23 +6564,20 @@ function renderAlarmHome(v) {
     html = `<span class="al-dot g"></span><span class="al-st-t">Тривога</span><span class="al-st-d">· немає свіжих даних${upd}</span><span class="al-go">›</span>`;
     label = 'Повітряна тривога: немає свіжих даних. Відкрити розділ';
   } else if (v.active) {
-    const dot = (s) => `<i class="al-dot ${alarmDotCls(s)}"></i>`;
+    const n = (v.d.today && v.d.today.count) || 0;
     cls = 'th-alarm al-board al-alarm';
     html = `<span class="al-bd-main"><span class="al-bd-cap">${ALARM_SIREN}<span>${escapeHTML(alarmShort(v.types))}${v.since ? ` з ${alarmKyiv(v.since).hm}` : ''}</span></span>`
       + `<span class="al-bd-num">${v.since ? alarmLive(v.since, 'clock') : 'ТРИВОГА'}</span>`
       + `<span class="al-bd-foot"><span>${alarmWhere(v.levels)} · в укриття!</span></span></span>`
-      + `<span class="al-side"><span>${dot('alarm')}Громада</span><span>${dot(v.raion && v.raion.status)}Район</span><span>${dot(v.oblast && v.oblast.status)}Область</span></span>`;
+      + (n ? `<span class="al-side"><span class="al-sd-k">сьогодні</span><b class="al-sd-n">${n}</b><span class="al-sd-u">${pluralUk(n, 'тривога', 'тривоги', 'тривог')}</span></span>` : '');
     label = `${alarmTitle(v.types)} ${alarmWhere(v.levels)}${v.since ? `, з ${alarmKyiv(v.since).hm}` : ''}. Відкрити розділ`;
   } else {
     const last = v.d.city.last, end = last && Date.parse(last.end);
     let tail = '';
     if (end) tail = alarmDay(end) === 'сьогодні' ? `відбій о ${alarmKyiv(end).hm}` : `остання — ${alarmDay(end)}`;
-    const near = v.raion && v.raion.status === 'partial' ? 'поруч тривога' : v.oblast && v.oblast.status !== 'calm' ? 'в області частково' : '';
-    // «поруч тривога» важливіше за час відбою — іде першим (на вузькому екрані обрізається хвіст)
-    const bits = [near ? `<span class="al-st-p">${near}</span>` : '', tail].filter(Boolean);
     cls = 'th-alarm al-strip al-calm';
-    html = `<span class="al-dot"></span><span class="al-st-t">Тривоги немає</span><span class="al-st-d">${bits.length ? '· ' + bits.join(' · ') : ''}</span><span class="al-go">›</span>`;
-    label = `Повітряна тривога: тривоги немає${near ? ', ' + near : ''}${tail ? ', ' + tail : ''}. Відкрити розділ`;
+    html = `<span class="al-dot"></span><span class="al-st-t">Тривоги немає</span><span class="al-st-d">${tail ? '· ' + tail : ''}</span><span class="al-go">›</span>`;
+    label = `Повітряна тривога: тривоги немає${tail ? ', ' + tail : ''}. Відкрити розділ`;
   }
   el.hidden = false;
   if (el.className !== cls) el.className = cls;
@@ -6589,6 +6595,57 @@ function renderAlarmBar(v) {
   if (bar.dataset.v !== html) { bar.dataset.v = html; bar.innerHTML = html; }
 }
 
+// Поради: під час тривоги — розгорнуті одразу під головною карткою, у спокої — згорнуті внизу
+const ALARM_HOWTO = ['Пройдіть до найближчого укриття. Якщо його немає — дотримуйтеся правила двох стін.', 'Тримайтеся подалі від вікон.', 'Візьміть документи, воду, телефон і павербанк.', 'Не знімайте й не публікуйте роботу ППО та місця влучань.', 'Залишайтеся в укритті до відбою.'];
+function alarmHowtoHtml(now) {
+  const li = ALARM_HOWTO.map(x => `<li>${x}</li>`).join('');
+  return now
+    ? `<div class="al-h">Що робити зараз</div><div class="al-card"><ul class="al-todo">${li}</ul></div>`
+    : `<details class="al-howto"><summary>Що робити під час тривоги</summary><ul class="al-todo">${li}</ul></details>`;
+}
+// «Сьогодні»: скільки тривог і як довго + шкала доби 00–24 (зелене — вже минуло спокійно, червоне — тривоги)
+function alarmTodayHtml(v, now) {
+  const t = v.d.today || { count: 0, minutes: 0 };
+  const day0 = alarmDayStart(now), DAY = 86400000;
+  const pct = (ms) => Math.max(0, Math.min(100, Math.round((ms - day0) / DAY * 1000) / 10));
+  const tips = [];
+  const segs = (v.d.history || []).map(h => {
+    const s = Date.parse(h.start), e = h.end ? Date.parse(h.end) : now;
+    if (!isFinite(s) || e <= day0) return '';
+    const a = pct(Math.max(s, day0)), b = pct(Math.min(e, now));
+    const tip = `${alarmKyiv(Math.max(s, day0)).hm}–${h.end ? alarmKyiv(e).hm : 'зараз'}`;
+    tips.push(tip);
+    return `<i class="al-tl-seg${h.end ? '' : ' on'}" style="left:${a}%;width:${Math.max(0.8, Math.round((b - a) * 10) / 10)}%" title="${tip}"></i>`;
+  }).join('');
+  const nowP = pct(now);
+  const head = t.count
+    ? `<span class="al-td-vs"><span class="al-td-v"><b>${t.count}</b> ${pluralUk(t.count, 'тривога', 'тривоги', 'тривог')}</span><span class="al-td-v"><b>${t.minutes ? alarmDur(t.minutes * 60000) : 'менше хвилини'}</b> разом</span></span>`
+    : '<span class="al-td-vs"><span class="al-td-v al-td-ok">тривог не було</span></span>';
+  const ticks = [0, 6, 12, 18, 24].map(h => `<span style="left:${h / 24 * 100}%">${String(h).padStart(2, '0')}</span>`).join('');
+  const aria = t.count ? `Тривоги сьогодні: ${tips.reverse().join(', ')}` : 'Сьогодні тривог не було';
+  return `<div class="al-today"><div class="al-td-top"><span class="al-td-k">Сьогодні</span>${head}</div>`
+    + `<div class="al-tl" role="img" aria-label="${aria}"><div class="al-tl-track"><div class="al-tl-fill"><i class="al-tl-past" style="width:${nowP}%"></i>${segs}</div><i class="al-tl-now" style="left:${nowP}%"></i></div>`
+    + `<div class="al-tl-ticks">${ticks}</div></div></div>`;
+}
+// «Останні тривоги» по днях: час, тривалість і смужка тривалості (довша тривога — довша смужка)
+function alarmHistHtml(v) {
+  const list = (v.d.history || []).slice(0, 10), now = alarmNow();
+  if (!list.length) return '<div class="al-h">Останні тривоги</div><div class="al-card"><div class="al-row"><span>Даних про тривоги ще немає</span></div></div>';
+  const mins = (h) => (h.end ? h.minutes : Math.max(0, (now - Date.parse(h.start)) / 60000));
+  const max = Math.max(30, ...list.map(mins));
+  let day = '', rows = '';
+  list.forEach(h => {
+    const s = Date.parse(h.start), dl = alarmDay(s);
+    if (dl !== day) { day = dl; rows += `<div class="al-hday">${escapeHTML(dl.charAt(0).toUpperCase() + dl.slice(1))}</div>`; }
+    const tags = (h.types || []).filter(x => x !== 'AIR').map(x => `<span class="al-tag">${escapeHTML(ALARM_SHORT[x] || 'тривога')}</span>`).join('');
+    const bar = `<span class="al-dbar"><i style="width:${Math.max(6, Math.round(mins(h) / max * 100))}%"></i></span>`;
+    rows += h.end
+      ? `<div class="al-row"><i class="al-dot p"></i><span class="al-tm">${alarmKyiv(s).hm} – ${alarmKyiv(Date.parse(h.end)).hm}</span>${tags}${bar}<em>${alarmDur(h.minutes * 60000)}</em></div>`
+      : `<div class="al-row al-now"><i class="al-dot r"></i><span class="al-tm">з ${alarmKyiv(s).hm}</span>${tags}<em class="r">триває ${alarmLive(s, 'dur')}</em></div>`;
+  });
+  return `<div class="al-h">Останні тривоги</div><div class="al-card al-hist">${rows}</div>`;
+}
+
 function renderAlarmSection(v) {
   const box = document.getElementById('air-alarm-body');
   if (!box) return;
@@ -6598,9 +6655,10 @@ function renderAlarmSection(v) {
       ? 'Розділ налаштовується: дані про тривоги з’являться найближчим часом.'
       : 'Не вдалося отримати дані про тривоги. Спробуємо ще раз за кілька секунд.';
     box.innerHTML = `<div class="empty-msg">${msg}</div>`;
+    box.dataset.v = '';
     return;
   }
-  const c = v.d.city;
+  const c = v.d.city, now = alarmNow();
   const hm = (iso) => alarmKyiv(Date.parse(iso)).hm;
   const parts = [];
   if (v.stale) parts.push(`<div class="al-warn">⚠️ Немає свіжих даних про тривогу${v.d.updatedAt ? ` — останнє оновлення о ${hm(v.d.updatedAt)}` : ''}. Орієнтуйтеся на сирену й офіційні застосунки.</div>`);
@@ -6609,33 +6667,23 @@ function renderAlarmSection(v) {
     parts.push(`<div class="al-hero al-alarm"><div class="al-hero-ico">${ALARM_SIREN}</div><div class="al-hero-t">${escapeHTML(alarmTitle(v.types))}</div><div class="al-hero-s">Вільногірська громада</div>`
       + (v.since ? `<div class="al-hero-timer">${alarmLive(v.since, 'clock')}</div>` : '')
       + `<div class="al-hero-f">${v.since ? `з ${alarmKyiv(v.since).hm} · ` : ''}${alarmWhere(v.levels, true)}</div>${others ? `<div class="al-hero-x">${others}</div>` : ''}<div class="al-shelter">Пройдіть в укриття</div></div>`);
+    parts.push(alarmHowtoHtml(true));
   } else {
-    const last = c.last;
-    const lastTxt = last && last.end ? `Остання тривога: ${alarmDay(Date.parse(last.start))} ${hm(last.start)}–${hm(last.end)} · ${alarmDur(last.minutes * 60000)}` : 'Останнім часом тривог не було';
-    parts.push(`<div class="al-hero al-calm"><div class="al-hero-ico">${ALARM_SHIELD}</div><div class="al-hero-t">Тривоги немає</div><div class="al-hero-s">Вільногірська громада</div><div class="al-hero-f">${escapeHTML(lastTxt)}</div></div>`);
+    const last = c.last, end = last && last.end ? Date.parse(last.end) : 0;
+    const run = end && !v.stale ? `<div class="al-hero-run"><span class="al-run-k">Без тривоги вже</span><b class="al-run-v">${alarmLive(end, 'long')}</b></div>` : '';
+    const lastTxt = end ? `Остання тривога: ${alarmDay(Date.parse(last.start))} ${hm(last.start)}–${hm(last.end)} · ${alarmDur(last.minutes * 60000)}` : 'Останнім часом тривог не було';
+    parts.push(`<div class="al-hero al-calm"><div class="al-hero-ico">${ALARM_SHIELD}</div><div class="al-hero-t">Тривоги немає</div><div class="al-hero-s">Вільногірська громада</div>${run}<div class="al-hero-f">${escapeHTML(lastTxt)}</div></div>`);
   }
-  const t = v.d.today || { count: 0, minutes: 0 };
-  parts.push(`<div class="al-stats"><div><b>${t.count}</b><span>${pluralUk(t.count, 'тривога', 'тривоги', 'тривог')} сьогодні</span></div><div><b>${t.minutes ? alarmDur(t.minutes * 60000) : '0 хв'}</b><span>загалом сьогодні</span></div></div>`);
-  const statusTxt = (r) => r.status === 'alarm'
-    ? `<em class="r">тривога${r.since ? ` · ${alarmLive(Date.parse(r.since), 'dur')}` : ''}</em>`
-    : r.status === 'partial' ? '<em class="a">частково</em>' : '<em>тихо</em>';
-  if ((v.d.near || []).length) {
-    parts.push(`<div class="al-h">Поруч</div><div class="al-card">${v.d.near.map(n => `<div class="al-row"><i class="al-dot ${alarmDotCls(n.status)}"></i><span>${escapeHTML(n.name)}</span>${statusTxt(n)}</div>`).join('')}</div>`);
-  }
-  if ((v.d.oblasts || []).length) {
-    parts.push(`<div class="al-h">Область і сусіди</div><div class="al-chips">${v.d.oblasts.map(o => `<span class="al-chip ${alarmDotCls(o.status)}"><i class="al-dot ${alarmDotCls(o.status)}"></i>${escapeHTML(o.name)}</span>`).join('')}</div>`
-      + '<div class="al-legend"><span><i class="al-dot r"></i>тривога</span><span><i class="al-dot a"></i>частково</span><span><i class="al-dot"></i>тихо</span></div>');
-  }
-  const hist = (v.d.history || []).slice(0, 10).map(h => {
-    const s = Date.parse(h.start);
-    if (!h.end) return `<div class="al-row"><i class="al-dot r"></i><span><b>${alarmDay(s)}</b> з ${hm(h.start)}</span><em class="r">триває ${alarmLive(s, 'dur')}</em></div>`;
-    return `<div class="al-row"><i class="al-dot"></i><span><b>${alarmDay(s)}</b> ${hm(h.start)}–${hm(h.end)}</span><em>${alarmDur(h.minutes * 60000)}</em></div>`;
-  });
-  parts.push(`<div class="al-h">Останні тривоги</div><div class="al-card">${hist.length ? hist.join('') : '<div class="al-row"><span>Даних про тривоги ще немає</span></div>'}</div>`);
-  parts.push('<div class="al-h">Під час тривоги</div><div class="al-card"><ul class="al-todo"><li>Пройдіть до найближчого укриття. Якщо його немає — дотримуйтеся правила двох стін.</li><li>Тримайтеся подалі від вікон.</li><li>Візьміть документи, воду, телефон і павербанк.</li><li>Не знімайте й не публікуйте роботу ППО та місця влучань.</li><li>Залишайтеся в укритті до відбою.</li></ul></div>');
+  parts.push(alarmTodayHtml(v, now));
+  parts.push(alarmHistHtml(v));
+  if (!c.active) parts.push(alarmHowtoHtml(false));
   parts.push(`<div class="al-src">Дані: ukrainealarm.com${v.d.updatedAt ? ` · оновлено о ${alarmKyiv(Date.parse(v.d.updatedAt)).hms}` : ''}<br>Інформація довідкова — головне сигнал сирени</div>`);
   const html = parts.join('');
-  if (box.dataset.v !== html) { box.dataset.v = html; box.innerHTML = html; }
+  if (box.dataset.v !== html) {
+    const open = !!box.querySelector('details.al-howto[open]'); // розгорнуті поради не згортаємо при оновленні
+    box.dataset.v = html; box.innerHTML = html;
+    if (open) { const det = box.querySelector('details.al-howto'); if (det) det.open = true; }
+  }
 }
 
 function renderAirAlarm() {
@@ -6644,7 +6692,7 @@ function renderAirAlarm() {
   renderAlarmBar(v);
   const sec = document.getElementById('air-alarm');
   if (sec && sec.classList.contains('active')) renderAlarmSection(v);
-  alarmTickerSync(!!(v && (v.active || (v.d.history || []).some(h => !h.end) || (v.d.near || []).some(n => n.status === 'alarm'))));
+  alarmTickerSync(!!(v && (v.active || (v.d.history || []).some(h => !h.end))));
 }
 
 async function loadAirAlarm(force) {
