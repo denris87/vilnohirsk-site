@@ -6572,7 +6572,6 @@ function alarmHowtoHtml(now) {
 }
 
 // ── Укриття: data/ukryttia.yaml (адреси — із застосунку «Дія», «Мапа укриттів») ──
-const ALARM_CITY = [48.4790, 34.0180]; // центр Вільногірська, як на «Карті міста»
 const ALARM_SHIELD_SM = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>';
 const ALARM_TORCH_ICO = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h12v5l-3 4v11H9V11L6 7V2zm2 2v2.3l3 4V20h2v-9.7l3-4V4H8zm3 8h2v3h-2v-3z"/></svg>';
 let alarmShelters = null;  // null — ще не завантажили, [] — порожньо
@@ -6596,7 +6595,6 @@ async function alarmSheltersLoad() {
     alarmSheltersBusy = false;
   }
   renderAirAlarm();
-  alarmMapShelters(false);
 }
 function alarmDistM(a, b) { // відстань по прямій, м
   const R = 6371000, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
@@ -6631,49 +6629,11 @@ function alarmNearMe(ev) {
   navigator.geolocation.getCurrentPosition((p) => {
     alarmMeBusy = false;
     alarmMe = { lat: p.coords.latitude, lng: p.coords.longitude };
-    renderAirAlarm(); alarmMapShelters(true);
+    renderAirAlarm();
   }, (e) => {
     alarmMeBusy = false; renderAirAlarm();
     showToast(e && e.code === 1 ? '📍 Дозвольте сайту бачити ваше місце — тоді покажемо найближче укриття' : '📍 Не вдалося визначити місце. Спробуйте ще раз', 'info');
   }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
-}
-
-// ── Вікно-карта Вільногірська: темна карта, червона під час тривоги, синя точка й пунктирне коло ──
-let alarmMap = null, alarmMapLayer = null, alarmMapTries = 0;
-function alarmMapInit() {
-  const el = document.getElementById('al-map');
-  if (!el || !el.offsetWidth) return;
-  if (typeof L === 'undefined') { if (alarmMapTries++ < 40) setTimeout(alarmMapInit, 250); return; }
-  if (alarmMap) { alarmMap.invalidateSize(); return; }
-  alarmMap = L.map(el, { center: ALARM_CITY, zoom: 11, zoomSnap: 0.5, dragging: !L.Browser.mobile, touchZoom: false, scrollWheelZoom: false,
-    doubleClickZoom: false, boxZoom: false, keyboard: false, zoomControl: false, attributionControl: false });
-  L.control.zoom({ position: 'topright', zoomInTitle: 'Наблизити', zoomOutTitle: 'Віддалити' }).addTo(alarmMap);
-  L.control.attribution({ prefix: false }).addTo(alarmMap);
-  // Стандартні тайли OpenStreetMap (без ключа, підписи українською); темними й червоними/синіми їх робить фільтр CSS
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
-  }).addTo(alarmMap);
-  L.circle(ALARM_CITY, { radius: 6500, color: '#9DB8FF', weight: 2, opacity: 0.9, dashArray: '6 8', fillColor: '#9DB8FF', fillOpacity: 0.06, interactive: false }).addTo(alarmMap);
-  L.circleMarker(ALARM_CITY, { radius: 8, color: '#fff', weight: 3, fillColor: '#6E9BFF', fillOpacity: 1, interactive: false }).addTo(alarmMap);
-  alarmMap.fitBounds(L.latLng(ALARM_CITY).toBounds(14500), { padding: [6, 6] });
-  alarmMapLayer = L.layerGroup().addTo(alarmMap);
-  alarmMapShelters(false);
-}
-function alarmMapShelters(fit) {
-  if (!alarmMap || !alarmMapLayer) return;
-  alarmMapLayer.clearLayers();
-  (alarmShelters || []).forEach(x => {
-    L.circleMarker([x.lat, x.lng], { radius: 7, color: '#06122B', weight: 2, fillColor: '#2EE59D', fillOpacity: 1 })
-      .bindPopup(`<b>${escapeHTML(x.name)}</b>${x.address ? '<br>' + escapeHTML(x.address) : ''}<br><a href="${alarmRoute(x)}" target="_blank" rel="noopener">Маршрут ›</a>`)
-      .addTo(alarmMapLayer);
-  });
-  if (!alarmMe) return;
-  L.circleMarker([alarmMe.lat, alarmMe.lng], { radius: 7, color: '#fff', weight: 3, fillColor: '#FFD54A', fillOpacity: 1 }).bindTooltip('Ви тут').addTo(alarmMapLayer);
-  if (fit && alarmShelters && alarmShelters.length) {
-    const near = alarmShelters.slice().sort((a, b) => alarmDistM(alarmMe, a) - alarmDistM(alarmMe, b))[0];
-    alarmMap.fitBounds(L.latLngBounds([[alarmMe.lat, alarmMe.lng], [near.lat, near.lng]]), { padding: [36, 36], maxZoom: 16 });
-  }
 }
 
 // ── Ліхтарик: білий екран (у темному укритті), SOS, спалах телефону, де можна ──
@@ -6756,14 +6716,10 @@ async function alarmTorchFlash(btn) {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && alarmTorch) alarmTorchWake(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && alarmTorch) alarmTorchClose(); });
 
-// Розділ: шапка (стан у громаді) · вікно-карта · укриття, ліхтарик, поради
+// Розділ: шапка (стан у громаді) · укриття, ліхтарик, поради
 function alarmSecBox(box) {
-  if (!box.querySelector('.al-top')) {
-    box.innerHTML = '<div class="al-top"></div>'
-      + '<div class="al-mapbox" role="region" aria-label="Карта: Вільногірськ і околиці"><div class="al-map" id="al-map"></div><span class="al-map-cap" aria-hidden="true"><i class="al-dot"></i>Вільногірськ</span></div>'
-      + '<div class="al-rest"></div>';
-  }
-  return { top: box.querySelector('.al-top'), mapbox: box.querySelector('.al-mapbox'), rest: box.querySelector('.al-rest') };
+  if (!box.querySelector('.al-top')) box.innerHTML = '<div class="al-top"></div><div class="al-rest"></div>';
+  return { top: box.querySelector('.al-top'), rest: box.querySelector('.al-rest') };
 }
 function alarmPut(el, html) {
   if (el.dataset.v === html) return;
@@ -6774,7 +6730,7 @@ function alarmPut(el, html) {
 function renderAlarmSection(v) {
   const box = document.getElementById('air-alarm-body');
   if (!box) return;
-  const { top, mapbox, rest } = alarmSecBox(box);
+  const { top, rest } = alarmSecBox(box);
   const d = alarmData;
   const active = !!(v && v.d.city.active);
   let topHtml;
@@ -6797,16 +6753,12 @@ function renderAlarmSection(v) {
     topHtml = parts.join('');
   }
   alarmPut(top, topHtml);
-  // Карта: червона під час тривоги, синя — коли тихо, сіра — коли даних немає
-  const tint = !v || v.stale ? '' : active ? 'al-tint-alarm' : 'al-tint-calm';
-  const mcls = 'al-mapbox' + (tint ? ' ' + tint : '');
-  if (mapbox.className !== mcls) mapbox.className = mcls;
   const restHtml = alarmSheltersHtml()
     + `<button type="button" class="al-tool" onclick="alarmTorchOpen(event)"><span class="al-tool-i">${ALARM_TORCH_ICO}</span><span class="al-tool-t"><b>Ліхтарик</b><small>Екран світить білим · сигнал SOS</small></span><span class="al-go">›</span></button>`
     + alarmHowtoHtml(active)
     + `<div class="al-src">${v && v.d.updatedAt ? `Дані про тривоги: ukrainealarm.com · оновлено о ${alarmKyiv(Date.parse(v.d.updatedAt)).hms}<br>` : ''}Інформація довідкова — головне сигнал сирени</div>`;
   alarmPut(rest, restHtml);
-  if (document.getElementById('air-alarm').classList.contains('active')) { alarmSheltersLoad(); alarmMapInit(); }
+  if (document.getElementById('air-alarm').classList.contains('active')) alarmSheltersLoad();
 }
 
 function renderAirAlarm() {
@@ -6846,7 +6798,6 @@ function openAlarmSection(ev) {
   renderAirAlarm();
   loadAirAlarm(true);
   alarmSheltersLoad();
-  setTimeout(alarmMapInit, 80); // розміри вікна-карти відомі, щойно розділ показано
 }
 
 // Клік по push про тривогу: одразу розділ тривоги (кабінет, якщо відкритий, закриваємо)
