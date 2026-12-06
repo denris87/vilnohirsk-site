@@ -775,21 +775,11 @@ function initCityMap() {
   const VILNOHIRSK = [48.4790, 34.0180];
   cityMapInstance = L.map(el, { center: VILNOHIRSK, zoom: 14, scrollWheelZoom: true, attributionControl: true });
 
-  // Базовий шар «Карта» (світлі тайли CARTO Voyager) з фолбеком на стандартний OSM
-  let fellBack = false;
-  const mapLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+  // Базовий шар «Карта» — стандартні тайли OpenStreetMap (CARTO тепер вимагає платний ключ API:
+  // замість карти показував напис «API KEY REQUIRED»)
+  const mapLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
-    subdomains: 'abcd',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-  });
-  mapLayer.on('tileerror', function() {
-    if (fellBack) return;
-    fellBack = true;
-    cityMapInstance.removeLayer(mapLayer);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    }).addTo(cityMapInstance);
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   });
 
   // Базовий шар «Супутник» (Esri World Imagery — безкоштовно, без ключа)
@@ -6659,9 +6649,10 @@ function alarmMapInit() {
     doubleClickZoom: false, boxZoom: false, keyboard: false, zoomControl: false, attributionControl: false });
   L.control.zoom({ position: 'topright', zoomInTitle: 'Наблизити', zoomOutTitle: 'Віддалити' }).addTo(alarmMap);
   L.control.attribution({ prefix: false }).addTo(alarmMap);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    maxZoom: 18, subdomains: 'abcd',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
+  // Стандартні тайли OpenStreetMap (без ключа, підписи українською); темними й червоними/синіми їх робить фільтр CSS
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
   }).addTo(alarmMap);
   L.circle(ALARM_CITY, { radius: 6500, color: '#9DB8FF', weight: 2, opacity: 0.9, dashArray: '6 8', fillColor: '#9DB8FF', fillOpacity: 0.06, interactive: false }).addTo(alarmMap);
   L.circleMarker(ALARM_CITY, { radius: 8, color: '#fff', weight: 3, fillColor: '#6E9BFF', fillOpacity: 1, interactive: false }).addTo(alarmMap);
