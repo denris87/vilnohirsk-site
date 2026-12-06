@@ -914,6 +914,7 @@ function switchAppTab(tabId, btn, group) {
   if (tabId === 'alert-volunteers') { try { loadVolunteersData({forceRefresh: true}); } catch(e) { logSectionError('збори ЗСУ', e); } }
   if (tabId === 'map-tab') { try { initCityMap(); } catch(e) { logSectionError('карта міста', e); } }
   if (tabId === 'long-trains') { renderLtDelays(); loadLtDelays(); } // затримки поїздів — одразу, далі раз на 5 с
+  if (tabId === 'trains') loadLtDelays(); // затримки електричок від Укрзалізниці — одразу, далі раз на 5 с
   window.dataLayer = window.dataLayer || []; window.dataLayer.push({ 'event': 'tab_view', 'tab_name': tabId, 'tab_group': group });
 }
 
@@ -3527,39 +3528,82 @@ async function loadServerDelays() {
 
 // Затримки електричок — з сервера застосунку (автоматично) і ручні з
 // data/delays.yaml (яскравий банер угорі вкладки «Електрички»). Незалежний від API розкладу.
+// Останні дані з ручного файлу й «Адмінки ВО» (оновлюються раз на 2 хв). Затримки Укрзалізниці (uz-vezemo) —
+// частіше: поки розділ «Електрички» відкритий, раз на 5 с, і банер перезбирається з тими самими файлом і сервером.
+let delaysSrc = null; // { yamlOk, data, server }
+
+// Затримки електричок — від Укрзалізниці (uz-vezemo, автоматично), з сервера «Адмінки ВО» (автоматично) і ручні
+// з data/delays.yaml: яскравий банер угорі вкладки «Електрички». Незалежний від API розкладу.
 async function loadDelaysData() {
   const host = document.getElementById('trains-delays-banner');
   if (!host) return;
-  // Разом із очищенням HTML скидаємо підпис: інакше наступне завантаження з
-  // тими самими даними виходило раніше відмальовки й на місці банера
-  // лишалась порожня рамка (перевірено: довжина HTML 0 при display:block).
   const hide = () => { host.style.display = 'none'; host.innerHTML = ''; invalidateRender('render_delays'); updateTrainsDelayBadge([]); trainsTileDelays = {}; renderTrainsTile(); };
   if (!yamlReady('delays', loadDelaysData, hide)) return; // немає парсера — банер затримок ховаємо
   try {
     const [res, server] = await Promise.all([
       fetch('./data/delays.yaml?v=' + Date.now()).catch(() => null),
-      loadServerDelays()
+      loadServerDelays(),
+      ltdFetch()
     ]);
+    let data = {};
+    const yamlOk = !!(res && res.ok);
+    if (yamlOk) {
+      // Помилка у ручному файлі не ховає автоматичні затримки.
+      try { const parsed = jsyaml.load(await res.text()); if (parsed && typeof parsed === 'object') data = parsed; }
+      catch (e) { logSectionError('затримки електричок (data/delays.yaml)', e); }
+    }
+    delaysSrc = { yamlOk, data, server };
+    renderDelaysBanner();
+    // Сервер щойно «прокинувся» й віддав давні дані УЗ — за кілька секунд перепитаємо: він уже оновлює
+    const d = ltdData, sub = d && d.pages && d.pages.suburban;
+    if (sub && sub.at && Date.parse(d.serverTime) - sub.at > 60 * 1000) setTimeout(() => ltdFetch().then(renderDelaysBanner), 4000);
+  } catch (e) { logSectionError('затримки електричок', e); invalidateRender('render_delays'); hide(); }
+}
+
+// Електрички з даних Укрзалізниці (/api/uz-delays, kind: suburban) — у форматі рядків банера. Лише ті, що
+// запізнюються й ще не проїхали Вільногірськ: прогноз прибуття — до Вільногірська, затримка — на цій зупинці,
+// «прямує зі ст.» — остання пройдена станція. Скасовані й ті, що вже проїхали, у банер не потрапляють.
+function ltdSuburbanDelays() {
+  const d = ltdData;
+  if (!d || !d.ok || !Array.isArray(d.trains)) return [];
+  const upd = ltdHm(d.pages && d.pages.suburban && d.pages.suburban.updated);
+  const devMin = (v) => { const m = /^\+\s*(\d{1,2}):(\d{2})$/.exec(String(v || '').trim()); return m ? +m[1] * 60 + +m[2] : 0; };
+  return d.trains.filter(t => t && t.kind === 'suburban' && !t.cancelled && t.vil && !t.vil.passed && (t.vil.fc || t.vil.sched)).map(t => {
+    const here = (Array.isArray(t.stops) ? t.stops : []).find(x => x && x.here);
+    return {
+      number: t.number, route: `${ltdShort(t.from)} → ${ltdShort(t.to)}`, station: here ? here.name : '',
+      forecast: t.vil.fc || t.vil.sched, delay: devMin(t.vil.dev) || t.delayMin || 0,
+      updated: upd ? `${upd} · дані Укрзалізниці` : 'дані Укрзалізниці', note: t.reason || '', uz: true
+    };
+  });
+}
+
+function renderDelaysBanner() {
+  const host = document.getElementById('trains-delays-banner');
+  if (!host || !delaysSrc) return;
+  const hide = () => { host.style.display = 'none'; host.innerHTML = ''; invalidateRender('render_delays'); updateTrainsDelayBadge([]); trainsTileDelays = {}; renderTrainsTile(); };
+  try {
+    const { yamlOk, data, server } = delaysSrc;
     // Лишаємо тільки валідні затримки: увімкнена (show !== false), є номер і додатній час.
     // show: false у рядку ховає саме цю затримку, не видаляючи її з файлу.
     const valid = d => d && d.show !== false && d.number != null && String(d.number).trim() !== '' && parseDelayMinutes(d) > 0;
+    const uz = ltdSuburbanDelays().filter(valid);
     const auto = server ? server.delays.filter(valid) : [];
-    if (!(res && res.ok) && auto.length === 0) { hide(); return; }
-    let data = {};
-    if (res && res.ok) {
-      // Помилка у ручному файлі не ховає автоматичні затримки.
-      try { const parsed = jsyaml.load(await res.text()); if (parsed && typeof parsed === 'object') data = parsed; }
-      catch (e) { logSectionError('затримки електричок (data/delays.yaml)', e); if (auto.length === 0) { hide(); return; } }
-    }
+    if (!yamlOk && auto.length === 0 && uz.length === 0) { hide(); return; }
     if (data.show === false) { hide(); return; } // весь блок затримок вимкнено вручну — і автоматичні теж
     const list = Array.isArray(data.delays) ? data.delays : [];
-    // Автоматичні — згори; ручна про той самий рейс поступається свіжішій із сервера.
-    const autoNumbers = new Set(auto.map(d => String(d.number).trim()));
-    const delays = auto.concat(list.filter(d => valid(d) && !autoNumbers.has(String(d.number).trim())));
-    // Час публікації — свій у кожної затримки: автоматичні беруть власне updated
-    // (якщо сервер його віддає) або загальне серверне, ручні — updated із файлу.
-    // Раніше серверний час підставлявся замість файлового для всього списку.
-    const serverUpdated = auto.length ? server.updated : null;
+    // Згори — Укрзалізниця (найточніше: прогноз по зупинках), далі «Адмінка ВО», далі ручні;
+    // той самий рейс з іншого джерела не повторюємо. Номери звіряємо за цифрами («6037» = «6037/6038»).
+    const nums = (n) => String(n == null ? '' : n).split('/').map(x => x.replace(/\D/g, '')).filter(Boolean);
+    const seen = new Set();
+    const take = (d) => { const ns = nums(d.number); if (ns.some(n => seen.has(n))) return false; ns.forEach(n => seen.add(n)); return true; };
+    const uzPicked = uz.filter(take);
+    const autoPicked = auto.filter(take);
+    const delays = uzPicked.concat(autoPicked, list.filter(d => valid(d) && take(d)));
+    const autoNumbers = new Set(autoPicked.map(d => String(d.number).trim()));
+    // Час публікації — свій у кожної затримки: Укрзалізниця — час оновлення її таблиці, «Адмінка ВО» — власне updated
+    // (або загальне серверне), ручні — updated із файлу.
+    const serverUpdated = autoPicked.length ? server.updated : null;
     const stampOf = d => String((d.updated != null && d.updated !== '') ? d.updated
       : (autoNumbers.has(String(d.number).trim()) ? serverUpdated : data.updated) || '').trim();
     updateTrainsDelayBadge(delays); // бейдж на вкладці: є затримки — видно одразу, немає — знімаємо
@@ -3576,7 +3620,6 @@ async function loadDelaysData() {
       host.style.display = 'flex'; // .trains-status-ok — flex; block тут ламав вирівнювання іконки
       return;
     }
-
     // Банер затримок — перезбираємо лише коли список змінився
     if (!dataChanged('render_delays', delays.map(d => ({ d: d, at: stampOf(d) })))) { host.style.display = 'block'; return; }
     host.className = 'trains-delays-banner';
@@ -4701,22 +4744,41 @@ function ltdIsOpen() {
   return !!(sec && sec.classList.contains('active') && drawer && drawer.classList.contains('open'));
 }
 
-async function loadLtDelays() {
-  if (ltdBusy || document.hidden || !ltdIsOpen()) return;
+// Один запит до /api/uz-delays для обох місць: вікна «Потяги» й банера «Електрички». Запит уже йде — чекаємо його
+let ltdPending = null;
+function ltdFetch() {
+  if (ltdPending) return ltdPending;
   ltdBusy = true;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const r = await fetch(LTD_URL, { cache: 'no-store', signal: ctrl.signal });
-    const d = await r.json();
-    if (d && typeof d === 'object') { ltdData = d; ltdOkAt = Date.now(); ltdFails = 0; }
-  } catch (e) {
-    ltdFails++; // мережа чи сервер — лишаємо попередні дані, вікно скаже, якщо зв'язку немає довго
-  } finally {
-    clearTimeout(timer);
-    ltdBusy = false;
-  }
+  ltdPending = (async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const r = await fetch(LTD_URL, { cache: 'no-store', signal: ctrl.signal });
+      const d = await r.json();
+      if (d && typeof d === 'object') { ltdData = d; ltdOkAt = Date.now(); ltdFails = 0; }
+    } catch (e) {
+      ltdFails++; // мережа чи сервер — лишаємо попередні дані, вікно скаже, якщо зв'язку немає довго
+    } finally {
+      clearTimeout(timer);
+      ltdBusy = false;
+      ltdPending = null;
+    }
+  })();
+  return ltdPending;
+}
+// Шторка «Електрички» відкрита
+function trainsSecIsOpen() {
+  const sec = document.getElementById('trains'), drawer = document.getElementById('main-list-widget');
+  return !!(sec && sec.classList.contains('active') && drawer && drawer.classList.contains('open'));
+}
+// Раз на 5 с — лише поки відкрита шторка «Потяги» чи «Електрички» й вкладку видно
+async function loadLtDelays() {
+  if (document.hidden) return;
+  const lt = ltdIsOpen(), tr = trainsSecIsOpen();
+  if (!lt && !tr) return;
+  await ltdFetch();
   renderLtDelays();
+  if (tr) renderDelaysBanner();
 }
 
 // Вікно у вигляді «квитків»: кожен поїзд — квиток. Смуга «Поїзд № …» і дата, поля «Звідки / Куди / Вільногірськ /
@@ -4821,7 +4883,8 @@ function renderLtDelays() {
     return;
   }
   // Скасовані дальні без маршруту — лише якщо номер є в розкладі «Потяги»
-  const trains = (Array.isArray(d.trains) ? d.trains : []).filter(t => t && (t.pathKnown !== false || ltdNums(t.number).some(n => ltdNumbers.has(n))));
+  // Електрички — у розділі «Електрички» (банер затримок), тут лише дальні й регіональні
+  const trains = (Array.isArray(d.trains) ? d.trains : []).filter(t => t && t.kind !== 'suburban' && (t.pathKnown !== false || ltdNums(t.number).some(n => ltdNumbers.has(n))));
   const pages = d.pages || {};
   const uzHm = Object.keys(pages).map(k => ltdHm(pages[k] && pages[k].updated)).filter(Boolean).sort().pop() || '';
   const checkedAt = Math.max(0, ...Object.keys(pages).map(k => Date.parse(pages[k] && pages[k].at) || +(pages[k] && pages[k].at) || 0));
