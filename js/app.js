@@ -4734,13 +4734,11 @@ function ltdDevHtml(d) {
   const late = m[1] !== '-' && m[1] !== '−' && (+m[2] * 60 + +m[3]) > 0;
   return `<span class="ltk-d${late ? '' : ' ok'}">${late ? escapeHTML(d) : 'вчасно'}</span>`;
 }
-// Час у полі квитка: прогноз великим, план закреслено; уже проїхав — «проїхав о …»
-function ltdTimeHtml(st) {
-  if (!st) return '<span class="ltk-no">без зупинки</span>';
-  if (st.passed && st.fc) return `<span class="ltk-past">проїхав о ${escapeHTML(st.fc)}</span>`;
-  const fc = st.fc || st.sched;
-  if (!fc) return '<span class="ltk-no">—</span>';
-  return `<b>${escapeHTML(fc)}</b>${st.fc && st.sched && st.sched !== st.fc ? `<s>${escapeHTML(st.sched)}</s>` : ''}`;
+// Час «за розкладом → із затримкою»: «06:11 → 07:01»; час лише один (вчасно чи немає розкладу) — тільки він
+function ltdPairHtml(sched, fc) {
+  if (sched && fc && sched !== fc) return `<span class="ltk-pl">${escapeHTML(sched)}</span><span class="ltk-ar">→</span><b>${escapeHTML(fc)}</b>`;
+  const one = fc || sched;
+  return one ? `<b>${escapeHTML(one)}</b>` : '<b>—</b>';
 }
 
 function ltdTicketHtml(t, i) {
@@ -4753,47 +4751,53 @@ function ltdTicketHtml(t, i) {
     else if (hi >= 0) status += ` · прибув до ${stops[hi].name}`;
     else if (stops.length && !stops.some(x => x.passed)) status += ` · ще не відправився з ${stops[0].name}`;
   }
-  // Друга клітинка з часом: Дніпро (до Дніпра чи через нього), а з Дніпра — кінцева станція
-  const dn = (Array.isArray(t.line) ? t.line : []).find(x => x && /^дніпро/i.test(x.name || '') && (x.fc || x.sched));
-  const second = t.dir === 'from' || !dn
-    ? { lbl: ltdShort(t.to) || 'Кінцева', st: t.fc || t.sched ? { fc: t.fc, sched: t.sched } : null }
-    : { lbl: 'Дніпро', st: dn };
-  const fields = t.cancelled ? '' :
-    `<div class="ltk-f${t.vil && !t.vil.passed ? ' vil' : ''}"><div class="l">Вільногірськ</div><div class="v big">${ltdTimeHtml(t.vil)}</div></div>` +
-    `<div class="ltk-f"><div class="l">${escapeHTML(second.lbl)}</div><div class="v big">${second.st ? ltdTimeHtml(second.st) : '<span class="ltk-no">—</span>'}</div></div>`;
+  // Головний час: Вільногірськ. Поїзд тут не зупиняється — тоді час у Дніпрі (з Дніпра — на кінцевій)
+  let when = '';
+  if (!t.cancelled) {
+    const v = t.vil;
+    if (v && (v.fc || v.sched)) when = `<div class="ltk-tm${v.passed ? '' : ' vil'}">${v.passed ? 'Проїхав Вільногірськ' : 'Вільногірськ'} ${ltdPairHtml(v.sched, v.fc)}</div>`;
+    else {
+      const dn = (Array.isArray(t.line) ? t.line : []).find(x => x && /^дніпро/i.test(x.name || '') && (x.fc || x.sched));
+      const st = t.dir === 'from' || !dn ? { fc: t.fc, sched: t.sched } : dn;
+      const lbl = t.dir === 'from' || !dn ? ltdShort(t.to) : 'Дніпро';
+      when = `<div class="ltk-tm">Без зупинки у Вільногірську${st.fc || st.sched ? ` · ${escapeHTML(lbl)} ${ltdPairHtml(st.sched, st.fc)}` : ''}</div>`;
+    }
+  }
   const kind = t.kind && t.kind !== 'long' ? LTD_KIND[t.kind] : '';
   const band = [t.date, kind].filter(Boolean).map(escapeHTML).join(' · ');
-  const rel = t.reliability && !/висок/i.test(t.reliability) ? `<div class="ltk-rel">Прогноз: ${escapeHTML(String(t.reliability).toLowerCase())} надійність</div>` : '';
-  const stamp = t.cancelled ? `<div class="ltk-stamp"><span>Рейс</span><b>скасовано</b></div>`
+  const stamp = t.cancelled ? `<div class="ltk-stamp x"><span>Рейс</span><b>скасовано</b></div>`
     : t.delayMin > 0 ? `<div class="ltk-stamp"><span>Затримка</span><b>${ltdHmm(t.delayMin)}</b></div>` : '';
+  // Без маршруту (скасований) причину показуємо одразу — розгорнути нічого
+  const why = !stops.length && t.reason ? `<div class="ltk-st">${escapeHTML(t.reason)}</div>` : '';
+  const r = ltdRouteHtml(t, stops, i);
   return `<article class="ltk ltd-row">` +
     `<div class="ltk-band"><span>Поїзд № ${escapeHTML(t.number || '')}</span><span>${band}</span></div>` +
-    `<div class="ltk-body">` +
-      `<div class="ltk-f"><div class="l">Звідки</div><div class="v">${escapeHTML(ltdShort(t.from))}</div></div>` +
-      `<div class="ltk-f"><div class="l">Куди</div><div class="v">${escapeHTML(ltdShort(t.to))}</div></div>` +
-      fields +
-      `<div class="ltk-f w"><div class="l">Статус</div><div class="v st">${escapeHTML(status)}</div></div>` +
-    `</div>` +
-    `<div class="ltk-perf" aria-hidden="true"></div>` +
-    `<div class="ltk-stub"><div class="ltk-why">${t.reason ? escapeHTML(t.reason) : ''}${rel}</div>${stamp}</div>` +
-    ltdRouteHtml(t, stops, i) +
+    `<div class="ltk-main"><div class="ltk-info">` +
+      `<div class="ltk-rt">${escapeHTML(ltdShort(t.from))} → ${escapeHTML(ltdShort(t.to))}</div>` +
+      when + `<div class="ltk-st">${escapeHTML(status)}</div>` + why + r.btn +
+    `</div>${stamp ? `<div class="ltk-side">${stamp}</div>` : ''}</div>` +
+    r.list +
   `</article>`;
 }
 
 // Маршрут: усі зупинки «назва ····· час затримка». Пройдені — бліді з ✓ (час фактичний), після останньої
-// пройденої — «◆ поїзд тут», Вільногірськ підсвічено
+// пройденої — «◆ поїзд тут», Вільногірськ підсвічено. Угорі — причина затримки й надійність прогнозу
 function ltdRouteHtml(t, stops, i) {
-  if (!stops.length) return '';
+  if (!stops.length) return { btn: '', list: '' };
   const key = ltdKey(t), open = ltdOpenKeys.has(key), id = `ltd-st-${i}`, n = stops.length;
   const rows = stops.map((x, j) => {
     const vil = /^вільногірськ/i.test(x.name || '');
     const nm = escapeHTML(x.name || '');
-    const row = `<div class="ltk-r${x.passed ? ' p' : ''}${vil ? ' vil' : ''}"><span class="n" title="${nm}">${x.passed ? '✓ ' : ''}${nm}</span><span class="dots" aria-hidden="true"></span><span class="t">${escapeHTML(x.fc || x.sched || '—')}</span>${ltdDevHtml(x.dev)}</div>`;
+    const row = `<div class="ltk-r${x.passed ? ' p' : ''}${vil ? ' vil' : ''}"><span class="n" title="${nm}">${x.passed ? '✓ ' : ''}${nm}</span><span class="dots" aria-hidden="true"></span><span class="t">${ltdPairHtml(x.sched, x.fc)}</span>${ltdDevHtml(x.dev)}</div>`;
     return x.here && j < n - 1 ? row + `<div class="ltk-now">◆ поїзд тут</div>` : row;
   }).join('');
-  return `<button type="button" class="ltd-stops-btn ltk-btn" aria-expanded="${open}" aria-controls="${id}" data-ltd-key="${escapeHTML(key)}">` +
-      `<span class="ltk-closed">Маршрут · ${n} ${pluralUk(n, 'зупинка', 'зупинки', 'зупинок')}</span><span class="ltk-opened">Сховати маршрут</span><span class="ltd-caret" aria-hidden="true">⌄</span></button>` +
-    `<div class="ltk-route" id="${id}"${open ? '' : ' hidden'}>${rows}</div>`;
+  const why = t.reason ? `<div class="ltk-why">Причина: ${escapeHTML(t.reason.charAt(0).toLowerCase() + t.reason.slice(1))}</div>` : '';
+  const rel = t.reliability && !/висок/i.test(t.reliability) ? `<div class="ltk-why ltk-rel">Прогноз: ${escapeHTML(String(t.reliability).toLowerCase())} надійність</div>` : '';
+  return {
+    btn: `<button type="button" class="ltd-stops-btn ltk-btn" aria-expanded="${open}" aria-controls="${id}" data-ltd-key="${escapeHTML(key)}">` +
+      `<span class="ltk-closed">Маршрут · ${n} ${pluralUk(n, 'зупинка', 'зупинки', 'зупинок')}</span><span class="ltk-opened">Сховати маршрут</span><span class="ltd-caret" aria-hidden="true">⌄</span></button>`,
+    list: `<div class="ltk-route" id="${id}"${open ? '' : ' hidden'}>${why}${rel}<div class="ltk-r ltk-rh"><span class="n">Станція</span><span class="dots"></span><span class="t">розклад → із затримкою</span><span class="ltk-d">затр.</span></div>${rows}</div>`
+  };
 }
 
 // «06 грудня 17:04» → «17:04»
@@ -4828,7 +4832,7 @@ function renderLtDelays() {
     `<div class="ltk-sub">До й з Дніпра через Кам'янське та П'ятихатки</div>`;
   const staleNote = stale ? `<div class="ltk-note">⚠️ ${lost ? 'Немає зв\'язку із сервером — дані могли застаріти' : 'Укрзалізниця давно не оновлювала дані — вони могли застаріти'}</div>` : '';
   const body = trains.length ? trains.map(ltdTicketHtml).join('')
-    : `<div class="ltk ltk-ok"><div class="ltk-ok-txt"><b>Затримок немає</b><span>Поїзди до й з Дніпра через Кам'янське та П'ятихатки — за розкладом</span></div><div class="ltk-stamp ok"><span>Усі</span><b>вчасно</b></div></div>`;
+    : `<div class="ltk ltk-ok"><div class="ltk-ok-txt"><b>Затримок немає</b><span>Поїзди йдуть за розкладом</span></div><div class="ltk-stamp ok"><span>Усі</span><b>вчасно</b></div></div>`;
   host.className = 'lt-delays ltk-panel';
   host.innerHTML = head + staleNote + body + `<div class="ltk-foot">${escapeHTML(foot)}</div>`;
   host.hidden = false;
