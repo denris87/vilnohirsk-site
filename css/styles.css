@@ -1375,14 +1375,8 @@ textarea.sup-input{resize:vertical;min-height:96px;line-height:1.45}
 .al-bd-foot{font-size:10.5px;color:rgba(255,255,255,.78)}
 .al-bd-cap span,.al-bd-foot span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .al-bd-num{font-size:31px;font-weight:900;line-height:1.05;letter-spacing:1px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--c);text-shadow:0 0 12px rgba(var(--rgb),.75)}
-.al-side{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:0 0 auto;min-width:66px;padding-left:12px;border-left:1px solid rgba(255,255,255,.1);white-space:nowrap}
-.al-sd-k{font-size:9.5px;font-weight:900;letter-spacing:.9px;text-transform:uppercase;color:rgba(255,255,255,.6)}
-.al-sd-n{font-size:28px;font-weight:900;line-height:1.05;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(255,255,255,.25)}
-.al-sd-u{font-size:10.5px;font-weight:700;color:rgba(255,255,255,.75)}
-@media (max-width:340px){.al-side{display:none}}
 .al-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:#2EE59D;box-shadow:0 0 6px rgba(46,229,157,.8)}
 .al-dot.r{background:#FF4444;box-shadow:0 0 8px rgba(255,68,68,.9)}
-.al-dot.p{background:rgba(255,107,107,.6);box-shadow:none}
 .al-dot.g{background:#8C99AD;box-shadow:none}
 /* Червона смужка в розділах (не в самому розділі тривоги й не в кабінеті) — під панеллю «Назад», вміст розділу нижче */
 .alarm-bar{display:none}
@@ -1394,7 +1388,73 @@ html.tiles-mode.section-open.alarm-on:not(.alarm-sec):not(.cabinet-open) .alert-
 html.tiles-mode.section-open.alarm-on:not(.alarm-sec):not(.cabinet-open) .main-list-widget.open,
 html.tiles-mode.section-open.alarm-on:not(.alarm-sec):not(.cabinet-open) .shopping-drawer.open{top:calc(96px + env(safe-area-inset-top,0px))}
 /* Розділ «Повітряна тривога» */
-.al-sec{display:flex;flex-direction:column;gap:14px;padding:2px 0 18px;color:#fff;text-align:left}
+.al-sec,.al-top,.al-rest{display:flex;flex-direction:column;gap:14px}
+.al-sec{padding:2px 0 18px;color:#fff;text-align:left}
+.al-top:empty,.al-rest:empty{display:none}
+/* Вікно-карта Вільногірська: темна карта, червона під час тривоги, синя — коли тихо */
+.al-mapbox{position:relative;height:230px;border-radius:20px;overflow:hidden;background:#1c1c1e;border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 10px 24px rgba(0,0,0,.25);isolation:isolate}
+.al-mapbox.al-tint-alarm{border-color:rgba(255,68,68,.55);box-shadow:0 0 0 1px rgba(255,68,68,.2),0 0 22px rgba(255,68,68,.25)}
+.al-map{position:absolute;inset:0;background:#1c1c1e;font:inherit}
+.al-mapbox .leaflet-tile-pane{filter:saturate(.85) brightness(.95)}
+.al-mapbox.al-tint-alarm .leaflet-tile-pane{filter:sepia(1) saturate(2.3) hue-rotate(-28deg) brightness(.82)}
+.al-mapbox.al-tint-calm .leaflet-tile-pane{filter:sepia(.75) saturate(1.5) hue-rotate(178deg) brightness(.88)}
+.al-map-cap{position:absolute;top:10px;left:10px;z-index:500;display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:12px;pointer-events:none;
+  background:rgba(4,10,26,.72);border:1px solid rgba(255,255,255,.14);font-size:12px;font-weight:800;color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.al-mapbox.al-tint-alarm .al-map-cap .al-dot{background:#FF4444;box-shadow:0 0 8px rgba(255,68,68,.9)}
+.al-mapbox:not(.al-tint-alarm):not(.al-tint-calm) .al-map-cap .al-dot{background:#8C99AD;box-shadow:none}
+.al-mapbox .leaflet-control-zoom{border:0;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.al-mapbox .leaflet-control-zoom a{width:30px;height:30px;line-height:30px;background:rgba(4,10,26,.78);color:#fff;border-bottom-color:rgba(255,255,255,.12)}
+.al-mapbox .leaflet-control-zoom a:hover{background:rgba(20,32,64,.9);color:#fff}
+.al-mapbox .leaflet-control-attribution{background:rgba(0,0,0,.5);color:rgba(255,255,255,.65);font-size:9.5px;line-height:1.5;padding:0 6px;border-top-left-radius:6px}
+.al-mapbox .leaflet-control-attribution a{color:rgba(255,255,255,.8)}
+.al-mapbox .leaflet-popup-content{font-size:12.5px;line-height:1.45}
+/* Укриття */
+.al-diia{display:flex;gap:12px;padding:13px 14px;align-items:flex-start}
+.al-diia>svg{flex:0 0 26px;width:26px;height:26px;color:#2EE59D;margin-top:1px}
+.al-diia>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.al-diia b{font-size:13.5px;font-weight:800;line-height:1.3}
+.al-diia span{font-size:12.5px;font-weight:600;line-height:1.4;color:rgba(255,255,255,.8)}
+.al-diia .al-diia-s{font-size:11.5px;color:rgba(255,255,255,.55)}
+.al-near{display:block;width:calc(100% - 24px);margin:12px 12px 4px;padding:11px 14px;border:0;border-radius:13px;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer;
+  color:#06122B;background:#FFD54A;box-shadow:0 6px 16px rgba(255,213,74,.25)}
+.al-near:disabled{opacity:.7;cursor:default}
+.al-near:focus-visible,.al-sh-go:focus-visible,.al-tool:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.al-sh{display:flex;align-items:center;gap:11px;padding:11px 12px 11px 14px}
+.al-sh+.al-sh{border-top:1px solid rgba(255,255,255,.07)}
+.al-sh-near{background:rgba(46,229,157,.09)}
+.al-sh-i{flex:0 0 30px;width:30px;height:30px;padding:6px;box-sizing:border-box;border-radius:10px;background:rgba(46,229,157,.14);color:#2EE59D}
+.al-sh-i svg{width:100%;height:100%;display:block}
+.al-sh-b{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto;overflow-wrap:anywhere}
+.al-sh-b>b{font-size:13.5px;font-weight:800;line-height:1.3}
+.al-sh-b>em{align-self:flex-start;margin-top:1px;padding:1px 7px;border-radius:7px;font-style:normal;font-size:10px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:#06122B;background:#2EE59D}
+.al-sh-b>span{font-size:12px;font-weight:600;line-height:1.35;color:rgba(255,255,255,.72)}
+.al-sh-b>.al-sh-m{color:rgba(255,255,255,.6)}
+.al-sh-b>.al-sh-m b{color:#fff}
+.al-sh-go{flex:0 0 auto;padding:8px 11px;border-radius:11px;font-size:12px;font-weight:900;color:#fff;text-decoration:none;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+/* Ліхтарик: кнопка в розділі й білий екран */
+.al-tool{-webkit-appearance:none;appearance:none;display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:18px;font:inherit;color:#fff;text-align:left;cursor:pointer;
+  background:rgba(6,14,36,.5);border:1px solid rgba(255,255,255,.12)}
+.al-tool-i{flex:0 0 38px;width:38px;height:38px;padding:8px;box-sizing:border-box;border-radius:12px;color:#06122B;background:#FFF3C4;box-shadow:0 0 16px rgba(255,243,196,.45)}
+.al-tool-i svg{width:100%;height:100%;display:block}
+.al-tool-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.al-tool-t b{font-size:14px;font-weight:800}
+.al-tool-t small{font-size:11.5px;font-weight:600;color:rgba(255,255,255,.62)}
+html.al-torch-open{overflow:hidden}
+.al-torch{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;justify-content:space-between;background:#fff;color:#1a1a1a;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.al-torch.dark{background:#000;color:#666}
+.al-tc-top{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:900;letter-spacing:.3px}
+.al-tc-x{width:44px;height:44px;border:0;border-radius:50%;font:inherit;font-size:18px;font-weight:900;color:#1a1a1a;background:rgba(0,0,0,.08);cursor:pointer}
+.al-tc-mid{text-align:center;font-size:13px;font-weight:600;line-height:1.5;color:rgba(0,0,0,.4)}
+.al-torch.dark .al-tc-mid,.al-torch.dark .al-tc-top{visibility:hidden}
+.al-tc-btns{display:flex;flex-wrap:wrap;gap:10px}
+.al-tc-btns button{flex:1 1 30%;min-height:52px;padding:10px 12px;border-radius:16px;font:inherit;font-size:14px;font-weight:900;cursor:pointer;color:#1a1a1a;background:#fff;border:2px solid rgba(0,0,0,.16)}
+.al-tc-btns button.on{color:#fff;background:#E53935;border-color:#E53935}
+.al-tc-btns [data-t="off"]{color:#fff;background:#1a1a1a;border-color:#1a1a1a}
+.al-torch.dark .al-tc-btns button{background:#111;color:#999;border-color:#333}
+.al-torch.dark .al-tc-btns button.on{background:#7a1414;color:#fff;border-color:#7a1414}
+.al-torch button:focus-visible{outline:3px solid #2962FF;outline-offset:2px}
 .al-sec .empty-msg{margin:0}
 .al-hero{border-radius:22px;padding:18px 16px 16px;text-align:center;background:linear-gradient(180deg,rgba(2,7,20,.9),rgba(7,15,34,.84));
   border:1px solid rgba(var(--rgb),.6);box-shadow:0 0 0 1px rgba(var(--rgb),.2),0 0 22px rgba(var(--rgb),.25)}
@@ -1405,34 +1465,11 @@ html.tiles-mode.section-open.alarm-on:not(.alarm-sec):not(.cabinet-open) .shoppi
 .al-hero.al-alarm .al-hero-t{color:#fff;text-transform:uppercase;font-size:20px}
 .al-hero-s{margin-top:3px;font-size:12.5px;font-weight:700;color:rgba(255,255,255,.75)}
 .al-hero-timer{margin:10px 0 2px;font-size:44px;font-weight:900;letter-spacing:2px;font-variant-numeric:tabular-nums;color:#FF6B6B;text-shadow:0 0 18px rgba(255,68,68,.8)}
-.al-hero-run{display:flex;flex-direction:column;align-items:center;gap:2px;margin:14px 0 4px}
-.al-run-k{font-size:10.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.62)}
-.al-run-v{font-size:30px;font-weight:900;line-height:1.1;color:var(--c);text-shadow:0 0 16px rgba(var(--rgb),.55);font-variant-numeric:tabular-nums}
 .al-hero-f{margin-top:8px;font-size:12px;font-weight:600;color:rgba(255,255,255,.8);line-height:1.4}
 .al-hero-x{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
 .al-hero-x span{padding:4px 9px;border-radius:10px;background:rgba(255,181,71,.16);border:1px solid rgba(255,181,71,.5);color:#FFD08A;font-size:11.5px;font-weight:800}
 .al-shelter{display:inline-block;margin-top:12px;padding:8px 14px;border-radius:12px;background:#FF4444;color:#fff;font-size:12.5px;font-weight:900;letter-spacing:.3px}
 .al-warn{padding:10px 12px;border-radius:14px;background:rgba(255,181,71,.14);border:1px solid rgba(255,181,71,.5);color:#FFE2B0;font-size:12.5px;font-weight:700;line-height:1.4}
-.al-today{padding:13px 14px 9px;border-radius:18px;background:rgba(6,14,36,.5);border:1px solid rgba(255,255,255,.1)}
-.al-td-top{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin-bottom:14px}
-.al-td-k{margin-right:auto;font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.6)}
-.al-td-vs{display:flex;align-items:baseline;gap:14px}
-.al-td-v{font-size:12.5px;font-weight:700;color:rgba(255,255,255,.72);white-space:nowrap}
-.al-td-v b{font-size:17px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums}
-.al-td-ok{font-size:13px;font-weight:800;color:#2EE59D}
-.al-tl-track{position:relative;height:14px}
-.al-tl-fill{position:absolute;inset:0;border-radius:7px;overflow:hidden;
-  background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 1px),rgba(255,255,255,.1) calc(12.5% - 1px) 12.5%),rgba(255,255,255,.06)}
-.al-tl-past{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(46,229,157,.2),rgba(46,229,157,.42))}
-.al-tl-seg{position:absolute;top:0;bottom:0;background:#FF4D4D;box-shadow:0 0 10px rgba(255,68,68,.85)}
-.al-tl-seg.on{background:repeating-linear-gradient(135deg,#FF4D4D 0 5px,#FF8080 5px 10px);animation:alSeg 1.6s ease-in-out infinite}
-@keyframes alSeg{50%{opacity:.6}}
-.al-tl-now{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;border-radius:1px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.9)}
-.al-tl-now::before{content:'';position:absolute;top:-4px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8)}
-.al-tl-ticks{position:relative;height:15px;margin-top:8px;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums}
-.al-tl-ticks span{position:absolute;top:0;transform:translateX(-50%)}
-.al-tl-ticks span:first-child{transform:none}
-.al-tl-ticks span:last-child{transform:translateX(-100%)}
 .al-h{margin:4px 2px -6px;font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.6)}
 .al-card{border-radius:18px;background:rgba(6,14,36,.5);border:1px solid rgba(255,255,255,.1);overflow:hidden}
 .al-row{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:13px;font-weight:700}
@@ -1440,17 +1477,6 @@ html.tiles-mode.section-open.alarm-on:not(.alarm-sec):not(.cabinet-open) .shoppi
 .al-row>span{min-width:0}
 .al-row em{margin-left:auto;flex:0 0 auto;font-style:normal;font-size:11.5px;font-weight:700;color:rgba(255,255,255,.62);white-space:nowrap}
 .al-row em.r{color:#FF6B6B}
-.al-hday{padding:10px 14px 2px;font-size:10.5px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:rgba(255,255,255,.5)}
-.al-row+.al-hday{margin-top:2px;border-top:1px solid rgba(255,255,255,.07)}
-.al-hist .al-row{padding-top:8px;padding-bottom:8px}
-.al-hday+.al-row{border-top:0}
-.al-row.al-now{background:rgba(255,68,68,.1)}
-.al-tm{font-variant-numeric:tabular-nums;white-space:nowrap}
-.al-tag{flex:0 0 auto;padding:2px 7px;border-radius:8px;background:rgba(255,181,71,.14);border:1px solid rgba(255,181,71,.45);color:#FFD08A;font-size:10.5px;font-weight:800;white-space:nowrap}
-.al-dbar{flex:1 1 30px;max-width:90px;height:4px;margin-left:auto;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
-.al-dbar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,rgba(255,107,107,.45),#FF6B6B)}
-.al-dbar+em{margin-left:0;min-width:70px;text-align:right}
-@media (max-width:350px){.al-dbar{display:none}.al-dbar+em{margin-left:auto;min-width:0}}
 .al-howto{border-radius:18px;background:rgba(6,14,36,.5);border:1px solid rgba(255,255,255,.1);overflow:hidden}
 .al-howto summary{display:flex;align-items:center;gap:8px;padding:12px 14px;font-size:13px;font-weight:800;color:rgba(255,255,255,.9);cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
 .al-howto summary::-webkit-details-marker{display:none}
@@ -1461,4 +1487,4 @@ html.tiles-mode.section-open.alarm-on:not(.alarm-sec):not(.cabinet-open) .shoppi
 .al-todo{margin:0;padding:12px 14px 12px 30px;font-size:12.5px;line-height:1.45;font-weight:600;color:rgba(255,255,255,.88)}
 .al-todo li+li{margin-top:5px}
 .al-src{text-align:center;font-size:10.5px;color:rgba(255,255,255,.55);line-height:1.5}
-@media (prefers-reduced-motion: reduce){.th-alarm.al-board,.al-hero.al-alarm,.al-tl-seg.on{animation:none}.th-alarm,.al-howto summary::after{transition:none}.th-alarm:active{transform:none}}
+@media (prefers-reduced-motion: reduce){.th-alarm.al-board,.al-hero.al-alarm{animation:none}.th-alarm,.al-howto summary::after{transition:none}.th-alarm:active{transform:none}}

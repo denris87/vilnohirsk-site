@@ -976,6 +976,7 @@ function closeTileSection(fromHistory) {
 }
 window.addEventListener('popstate', (e) => {
   // У кабінеті «Назад» повертає з підекрана («Сповіщення», «Мої оголошення») на головний екран кабінету
+  if (alarmTorchIsOpen()) { alarmTorchClose(true); return; } // «Назад», коли світить ліхтарик, — вимикає його
   const st = e.state || {};
   const root = document.documentElement;
   // Кабінет відкрили з розділу (щоб увійти й подати оголошення) — «Назад» повертає в той самий розділ
@@ -6487,37 +6488,18 @@ function alarmKyiv(ms) {
   else { const d = new Date(ms); p.year = d.getFullYear(); p.month = String(d.getMonth() + 1).padStart(2, '0'); p.day = String(d.getDate()).padStart(2, '0'); p.hour = String(d.getHours()).padStart(2, '0'); p.minute = String(d.getMinutes()).padStart(2, '0'); p.second = String(d.getSeconds()).padStart(2, '0'); }
   return { ymd: `${p.year}-${p.month}-${p.day}`, hm: `${p.hour}:${p.minute}`, hms: `${p.hour}:${p.minute}:${p.second}`, day: +p.day, month: +p.month };
 }
-function alarmDay(ms) {
-  const k = alarmKyiv(ms).ymd, now = alarmNow();
-  if (k === alarmKyiv(now).ymd) return 'сьогодні';
-  if (k === alarmKyiv(now - 86400000).ymd) return 'вчора';
-  const d = alarmKyiv(ms);
-  return `${d.day} ${UA_MONTHS_GENITIVE[d.month - 1]}`;
-}
 function alarmDur(ms) {
   const m = Math.max(0, Math.floor(ms / 60000));
   if (m < 1) return 'менше хвилини';
   const h = Math.floor(m / 60), r = m % 60;
   return h ? `${h} год${r ? ` ${r} хв` : ''}` : `${r} хв`;
 }
-// Довгі проміжки («без тривоги вже …»): до доби — як alarmDur, далі — дні й години
-function alarmDurLong(ms) {
-  const m = Math.max(0, Math.floor(ms / 60000));
-  if (m < 1440) return alarmDur(ms);
-  const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
-  return `${d} ${pluralUk(d, 'день', 'дні', 'днів')}${h ? ` ${h} год` : ''}`;
-}
-// Початок доби (00:00) за Києвом для моменту ms
-function alarmDayStart(ms) {
-  const t = alarmKyiv(ms).hms.split(':').map(Number);
-  return ms - ((t[0] * 60 + t[1]) * 60 + t[2]) * 1000 - ms % 1000;
-}
-const alarmFmt = (fmt, ms) => (fmt === 'clock' ? alarmClock(ms) : fmt === 'long' ? alarmDurLong(ms) : alarmDur(ms));
+const alarmFmt = (fmt, ms) => (fmt === 'clock' ? alarmClock(ms) : alarmDur(ms));
 function alarmClock(ms) {
   const s = Math.max(0, Math.floor(ms / 1000)), two = (n) => String(n).padStart(2, '0');
   return `${two(Math.floor(s / 3600))}:${two(Math.floor(s % 3600 / 60))}:${two(s % 60)}`;
 }
-// Живий відлік: <span data-al-since="ms" data-al-fmt="clock|dur|long"> — оновлює щосекундний таймер
+// Живий відлік: <span data-al-since="ms" data-al-fmt="clock|dur"> — оновлює щосекундний таймер
 function alarmLive(sinceMs, fmt) {
   return `<span data-al-since="${sinceMs}" data-al-fmt="${fmt}">${alarmFmt(fmt, alarmNow() - sinceMs)}</span>`;
 }
@@ -6564,20 +6546,15 @@ function renderAlarmHome(v) {
     html = `<span class="al-dot g"></span><span class="al-st-t">Тривога</span><span class="al-st-d">· немає свіжих даних${upd}</span><span class="al-go">›</span>`;
     label = 'Повітряна тривога: немає свіжих даних. Відкрити розділ';
   } else if (v.active) {
-    const n = (v.d.today && v.d.today.count) || 0;
     cls = 'th-alarm al-board al-alarm';
     html = `<span class="al-bd-main"><span class="al-bd-cap">${ALARM_SIREN}<span>${escapeHTML(alarmShort(v.types))}${v.since ? ` з ${alarmKyiv(v.since).hm}` : ''}</span></span>`
       + `<span class="al-bd-num">${v.since ? alarmLive(v.since, 'clock') : 'ТРИВОГА'}</span>`
-      + `<span class="al-bd-foot"><span>${alarmWhere(v.levels)} · в укриття!</span></span></span>`
-      + (n ? `<span class="al-side"><span class="al-sd-k">сьогодні</span><b class="al-sd-n">${n}</b><span class="al-sd-u">${pluralUk(n, 'тривога', 'тривоги', 'тривог')}</span></span>` : '');
+      + `<span class="al-bd-foot"><span>${alarmWhere(v.levels)} · в укриття!</span></span></span>`;
     label = `${alarmTitle(v.types)} ${alarmWhere(v.levels)}${v.since ? `, з ${alarmKyiv(v.since).hm}` : ''}. Відкрити розділ`;
   } else {
-    const last = v.d.city.last, end = last && Date.parse(last.end);
-    let tail = '';
-    if (end) tail = alarmDay(end) === 'сьогодні' ? `відбій о ${alarmKyiv(end).hm}` : `остання — ${alarmDay(end)}`;
     cls = 'th-alarm al-strip al-calm';
-    html = `<span class="al-dot"></span><span class="al-st-t">Тривоги немає</span><span class="al-st-d">${tail ? '· ' + tail : ''}</span><span class="al-go">›</span>`;
-    label = `Повітряна тривога: тривоги немає${tail ? ', ' + tail : ''}. Відкрити розділ`;
+    html = `<span class="al-dot"></span><span class="al-st-t">Тривоги немає</span><span class="al-st-d">· Вільногірська громада</span><span class="al-go">›</span>`;
+    label = 'Повітряна тривога: у Вільногірській громаді тривоги немає. Відкрити розділ';
   }
   el.hidden = false;
   if (el.className !== cls) el.className = cls;
@@ -6595,7 +6572,7 @@ function renderAlarmBar(v) {
   if (bar.dataset.v !== html) { bar.dataset.v = html; bar.innerHTML = html; }
 }
 
-// Поради: під час тривоги — розгорнуті одразу під головною карткою, у спокої — згорнуті внизу
+// Поради: під час тривоги — розгорнуті, у спокої — згорнуті
 const ALARM_HOWTO = ['Пройдіть до найближчого укриття. Якщо його немає — дотримуйтеся правила двох стін.', 'Тримайтеся подалі від вікон.', 'Візьміть документи, воду, телефон і павербанк.', 'Не знімайте й не публікуйте роботу ППО та місця влучань.', 'Залишайтеся в укритті до відбою.'];
 function alarmHowtoHtml(now) {
   const li = ALARM_HOWTO.map(x => `<li>${x}</li>`).join('');
@@ -6603,87 +6580,242 @@ function alarmHowtoHtml(now) {
     ? `<div class="al-h">Що робити зараз</div><div class="al-card"><ul class="al-todo">${li}</ul></div>`
     : `<details class="al-howto"><summary>Що робити під час тривоги</summary><ul class="al-todo">${li}</ul></details>`;
 }
-// «Сьогодні»: скільки тривог і як довго + шкала доби 00–24 (зелене — вже минуло спокійно, червоне — тривоги)
-function alarmTodayHtml(v, now) {
-  const t = v.d.today || { count: 0, minutes: 0 };
-  const day0 = alarmDayStart(now), DAY = 86400000;
-  const pct = (ms) => Math.max(0, Math.min(100, Math.round((ms - day0) / DAY * 1000) / 10));
-  const tips = [];
-  const segs = (v.d.history || []).map(h => {
-    const s = Date.parse(h.start), e = h.end ? Date.parse(h.end) : now;
-    if (!isFinite(s) || e <= day0) return '';
-    const a = pct(Math.max(s, day0)), b = pct(Math.min(e, now));
-    const tip = `${alarmKyiv(Math.max(s, day0)).hm}–${h.end ? alarmKyiv(e).hm : 'зараз'}`;
-    tips.push(tip);
-    return `<i class="al-tl-seg${h.end ? '' : ' on'}" style="left:${a}%;width:${Math.max(0.8, Math.round((b - a) * 10) / 10)}%" title="${tip}"></i>`;
-  }).join('');
-  const nowP = pct(now);
-  const head = t.count
-    ? `<span class="al-td-vs"><span class="al-td-v"><b>${t.count}</b> ${pluralUk(t.count, 'тривога', 'тривоги', 'тривог')}</span><span class="al-td-v"><b>${t.minutes ? alarmDur(t.minutes * 60000) : 'менше хвилини'}</b> разом</span></span>`
-    : '<span class="al-td-vs"><span class="al-td-v al-td-ok">тривог не було</span></span>';
-  const ticks = [0, 6, 12, 18, 24].map(h => `<span style="left:${h / 24 * 100}%">${String(h).padStart(2, '0')}</span>`).join('');
-  const aria = t.count ? `Тривоги сьогодні: ${tips.reverse().join(', ')}` : 'Сьогодні тривог не було';
-  return `<div class="al-today"><div class="al-td-top"><span class="al-td-k">Сьогодні</span>${head}</div>`
-    + `<div class="al-tl" role="img" aria-label="${aria}"><div class="al-tl-track"><div class="al-tl-fill"><i class="al-tl-past" style="width:${nowP}%"></i>${segs}</div><i class="al-tl-now" style="left:${nowP}%"></i></div>`
-    + `<div class="al-tl-ticks">${ticks}</div></div></div>`;
+
+// ── Укриття: data/ukryttia.yaml (адреси — із застосунку «Дія», «Мапа укриттів») ──
+const ALARM_CITY = [48.4790, 34.0180]; // центр Вільногірська, як на «Карті міста»
+const ALARM_SHIELD_SM = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>';
+const ALARM_TORCH_ICO = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 2h12v5l-3 4v11H9V11L6 7V2zm2 2v2.3l3 4V20h2v-9.7l3-4V4H8zm3 8h2v3h-2v-3z"/></svg>';
+let alarmShelters = null;  // null — ще не завантажили, [] — порожньо
+let alarmSheltersBusy = false, alarmSheltersTries = 0;
+let alarmMe = null;        // { lat, lng } — місце людини (лише на пристрої, після «Найближче до мене»)
+let alarmMeBusy = false;
+async function alarmSheltersLoad() {
+  if (alarmShelters || alarmSheltersBusy) return;
+  if (typeof jsyaml === 'undefined') { if (alarmSheltersTries++ < 40) setTimeout(alarmSheltersLoad, 250); else { alarmShelters = []; renderAirAlarm(); } return; }
+  alarmSheltersBusy = true;
+  try {
+    const res = await fetch('./data/ukryttia.yaml?v=' + Date.now(), { cache: 'no-store' });
+    const d = res.ok ? (jsyaml.load(await res.text()) || {}) : {};
+    alarmShelters = (Array.isArray(d.shelters) ? d.shelters : [])
+      .filter(x => x && x.show !== false && x.name && isFinite(parseFloat(x.lat)) && isFinite(parseFloat(x.lng)))
+      .map(x => ({ name: String(x.name).slice(0, 120), type: String(x.type || '').slice(0, 60), address: String(x.address || '').slice(0, 160),
+        lat: parseFloat(x.lat), lng: parseFloat(x.lng), capacity: Math.max(0, parseInt(x.capacity, 10) || 0), note: String(x.note || '').slice(0, 160) }));
+  } catch (e) {
+    alarmShelters = []; logSectionError('укриття', e);
+  } finally {
+    alarmSheltersBusy = false;
+  }
+  renderAirAlarm();
+  alarmMapShelters(false);
 }
-// «Останні тривоги» по днях: час, тривалість і смужка тривалості (довша тривога — довша смужка)
-function alarmHistHtml(v) {
-  const list = (v.d.history || []).slice(0, 10), now = alarmNow();
-  if (!list.length) return '<div class="al-h">Останні тривоги</div><div class="al-card"><div class="al-row"><span>Даних про тривоги ще немає</span></div></div>';
-  const mins = (h) => (h.end ? h.minutes : Math.max(0, (now - Date.parse(h.start)) / 60000));
-  const max = Math.max(30, ...list.map(mins));
-  let day = '', rows = '';
-  list.forEach(h => {
-    const s = Date.parse(h.start), dl = alarmDay(s);
-    if (dl !== day) { day = dl; rows += `<div class="al-hday">${escapeHTML(dl.charAt(0).toUpperCase() + dl.slice(1))}</div>`; }
-    const tags = (h.types || []).filter(x => x !== 'AIR').map(x => `<span class="al-tag">${escapeHTML(ALARM_SHORT[x] || 'тривога')}</span>`).join('');
-    const bar = `<span class="al-dbar"><i style="width:${Math.max(6, Math.round(mins(h) / max * 100))}%"></i></span>`;
-    rows += h.end
-      ? `<div class="al-row"><i class="al-dot p"></i><span class="al-tm">${alarmKyiv(s).hm} – ${alarmKyiv(Date.parse(h.end)).hm}</span>${tags}${bar}<em>${alarmDur(h.minutes * 60000)}</em></div>`
-      : `<div class="al-row al-now"><i class="al-dot r"></i><span class="al-tm">з ${alarmKyiv(s).hm}</span>${tags}<em class="r">триває ${alarmLive(s, 'dur')}</em></div>`;
-  });
-  return `<div class="al-h">Останні тривоги</div><div class="al-card al-hist">${rows}</div>`;
+function alarmDistM(a, b) { // відстань по прямій, м
+  const R = 6371000, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const alarmDistTxt = (m) => (m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} м` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} км`);
+const alarmRoute = (s) => `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}&travelmode=walking`;
+function alarmSheltersHtml() {
+  const head = '<div class="al-h">Укриття</div>';
+  if (alarmShelters === null) return `${head}<div class="al-card"><div class="al-row"><span>Завантаження…</span></div></div>`;
+  if (!alarmShelters.length) {
+    return `${head}<div class="al-card al-diia">${ALARM_SHIELD_SM}<div><b>Найближче укриття — у застосунку «Дія»</b>`
+      + '<span>Розділ «Незламність» → «Мапа укриттів»: адреса, вид укриття, фото й маршрут.</span>'
+      + '<span class="al-diia-s">Перелік укриттів Вільногірська з’явиться тут найближчим часом.</span></div></div>';
+  }
+  const list = alarmShelters.map(x => Object.assign({ dist: alarmMe ? alarmDistM(alarmMe, x) : null }, x));
+  if (alarmMe) list.sort((a, b) => a.dist - b.dist);
+  const near = navigator.geolocation
+    ? `<button type="button" class="al-near" onclick="alarmNearMe(event)"${alarmMeBusy ? ' disabled' : ''}>${alarmMeBusy ? 'Визначаємо ваше місце…' : alarmMe ? 'Оновити моє місце' : 'Найближче до мене'}</button>` : '';
+  const rows = list.map((x, i) => `<div class="al-sh${alarmMe && i === 0 ? ' al-sh-near' : ''}"><div class="al-sh-i">${ALARM_SHIELD_SM}</div><div class="al-sh-b">`
+    + `<b>${escapeHTML(x.name)}</b>${alarmMe && i === 0 ? '<em>найближче</em>' : ''}`
+    + `<span>${[x.type, x.address].filter(Boolean).map(escapeHTML).join(' · ')}</span>`
+    + `${x.dist != null || x.capacity || x.note ? `<span class="al-sh-m">${[x.dist != null ? `<b>${alarmDistTxt(x.dist)}</b> від вас` : '', x.capacity ? `до ${x.capacity} осіб` : '', escapeHTML(x.note)].filter(Boolean).join(' · ')}</span>` : ''}`
+    + `</div><a class="al-sh-go" href="${alarmRoute(x)}" target="_blank" rel="noopener">Маршрут</a></div>`).join('');
+  return `${head}<div class="al-card al-shl">${near}${rows}</div><div class="al-src">Адреси — із застосунку «Дія» («Мапа укриттів»). Ваше місце нікуди не передається.</div>`;
+}
+function alarmNearMe(ev) {
+  if (ev) ev.stopPropagation();
+  if (!navigator.geolocation || alarmMeBusy) return;
+  alarmMeBusy = true; renderAirAlarm();
+  navigator.geolocation.getCurrentPosition((p) => {
+    alarmMeBusy = false;
+    alarmMe = { lat: p.coords.latitude, lng: p.coords.longitude };
+    renderAirAlarm(); alarmMapShelters(true);
+  }, (e) => {
+    alarmMeBusy = false; renderAirAlarm();
+    showToast(e && e.code === 1 ? '📍 Дозвольте сайту бачити ваше місце — тоді покажемо найближче укриття' : '📍 Не вдалося визначити місце. Спробуйте ще раз', 'info');
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
 }
 
+// ── Вікно-карта Вільногірська: темна карта, червона під час тривоги, синя точка й пунктирне коло ──
+let alarmMap = null, alarmMapLayer = null, alarmMapTries = 0;
+function alarmMapInit() {
+  const el = document.getElementById('al-map');
+  if (!el || !el.offsetWidth) return;
+  if (typeof L === 'undefined') { if (alarmMapTries++ < 40) setTimeout(alarmMapInit, 250); return; }
+  if (alarmMap) { alarmMap.invalidateSize(); return; }
+  alarmMap = L.map(el, { center: ALARM_CITY, zoom: 11, zoomSnap: 0.5, dragging: !L.Browser.mobile, touchZoom: false, scrollWheelZoom: false,
+    doubleClickZoom: false, boxZoom: false, keyboard: false, zoomControl: false, attributionControl: false });
+  L.control.zoom({ position: 'topright', zoomInTitle: 'Наблизити', zoomOutTitle: 'Віддалити' }).addTo(alarmMap);
+  L.control.attribution({ prefix: false }).addTo(alarmMap);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 18, subdomains: 'abcd',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
+  }).addTo(alarmMap);
+  L.circle(ALARM_CITY, { radius: 6500, color: '#9DB8FF', weight: 2, opacity: 0.9, dashArray: '6 8', fillColor: '#9DB8FF', fillOpacity: 0.06, interactive: false }).addTo(alarmMap);
+  L.circleMarker(ALARM_CITY, { radius: 8, color: '#fff', weight: 3, fillColor: '#6E9BFF', fillOpacity: 1, interactive: false }).addTo(alarmMap);
+  alarmMap.fitBounds(L.latLng(ALARM_CITY).toBounds(14500), { padding: [6, 6] });
+  alarmMapLayer = L.layerGroup().addTo(alarmMap);
+  alarmMapShelters(false);
+}
+function alarmMapShelters(fit) {
+  if (!alarmMap || !alarmMapLayer) return;
+  alarmMapLayer.clearLayers();
+  (alarmShelters || []).forEach(x => {
+    L.circleMarker([x.lat, x.lng], { radius: 7, color: '#06122B', weight: 2, fillColor: '#2EE59D', fillOpacity: 1 })
+      .bindPopup(`<b>${escapeHTML(x.name)}</b>${x.address ? '<br>' + escapeHTML(x.address) : ''}<br><a href="${alarmRoute(x)}" target="_blank" rel="noopener">Маршрут ›</a>`)
+      .addTo(alarmMapLayer);
+  });
+  if (!alarmMe) return;
+  L.circleMarker([alarmMe.lat, alarmMe.lng], { radius: 7, color: '#fff', weight: 3, fillColor: '#FFD54A', fillOpacity: 1 }).bindTooltip('Ви тут').addTo(alarmMapLayer);
+  if (fit && alarmShelters && alarmShelters.length) {
+    const near = alarmShelters.slice().sort((a, b) => alarmDistM(alarmMe, a) - alarmDistM(alarmMe, b))[0];
+    alarmMap.fitBounds(L.latLngBounds([[alarmMe.lat, alarmMe.lng], [near.lat, near.lng]]), { padding: [36, 36], maxZoom: 16 });
+  }
+}
+
+// ── Ліхтарик: білий екран (у темному укритті), SOS, спалах телефону, де можна ──
+// SOS: · · · — — — · · · (коротко 0,2 с, довго 0,6 с; між літерами 0,6 с, між повторами 1,4 с). Не частіше 3 спалахів на секунду.
+const ALARM_SOS = [200, 200, 200, 200, 200, 600, 600, 200, 600, 200, 600, 600, 200, 200, 200, 200, 200, 1400];
+let alarmTorch = null; // { el, sos, track, flash, wake }
+function alarmTorchIsOpen() { return !!alarmTorch; }
+function alarmTorchOpen(ev) {
+  if (ev) ev.stopPropagation();
+  if (alarmTorch) return;
+  const flash = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && /Android/i.test(navigator.userAgent);
+  const el = document.createElement('div');
+  el.className = 'al-torch';
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Ліхтарик');
+  el.innerHTML = '<div class="al-tc-top"><span>Ліхтарик</span><button type="button" class="al-tc-x" data-t="off" aria-label="Вимкнути ліхтарик">✕</button></div>'
+    + '<div class="al-tc-mid">Екран світить на повну.<br>Додайте яскравість телефону до максимуму.</div>'
+    + '<div class="al-tc-btns"><button type="button" data-t="sos" aria-pressed="false">SOS</button>'
+    + (flash ? '<button type="button" data-t="flash" aria-pressed="false">Спалах телефону</button>' : '')
+    + '<button type="button" data-t="off">Вимкнути</button></div>';
+  el.addEventListener('click', (e) => {
+    e.stopPropagation(); // інакше загальний обробник кліків закрив би під ліхтариком розділ (клік «поза шторкою»)
+    const b = e.target.closest('[data-t]');
+    if (!b) return;
+    if (b.dataset.t === 'off') alarmTorchClose(); else if (b.dataset.t === 'sos') alarmTorchSos(b); else alarmTorchFlash(b);
+  });
+  document.body.appendChild(el);
+  alarmTorch = { el, sos: 0, track: null, flash: false, wake: null };
+  document.documentElement.classList.add('al-torch-open');
+  try { history.pushState({ torch: 1 }, ''); } catch (e) {} // «Назад» вимикає ліхтарик
+  alarmTorchWake();
+  const first = el.querySelector('[data-t="sos"]'); if (first) first.focus();
+}
+function alarmTorchClose(fromHistory) {
+  if (!alarmTorch) return;
+  if (!fromHistory && history.state && history.state.torch) { history.back(); return; } // закриє обробник popstate
+  const t = alarmTorch; alarmTorch = null;
+  clearTimeout(t.sos);
+  if (t.track) { try { t.track.stop(); } catch (e) {} }
+  if (t.wake) { try { t.wake.release(); } catch (e) {} }
+  t.el.remove();
+  document.documentElement.classList.remove('al-torch-open');
+}
+async function alarmTorchWake() { // екран не гасне, поки світить ліхтарик
+  try { if (alarmTorch && !alarmTorch.wake && navigator.wakeLock) { const t = alarmTorch; t.wake = await navigator.wakeLock.request('screen'); t.wake.addEventListener('release', () => { t.wake = null; }); } } catch (e) {}
+}
+function alarmTorchLight(on) {
+  const t = alarmTorch;
+  if (!t) return;
+  t.el.classList.toggle('dark', !on);
+  if (t.track && t.flash) { try { t.track.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); } catch (e) {} }
+}
+function alarmTorchSos(btn) {
+  const t = alarmTorch;
+  if (!t) return;
+  const on = !t.sos;
+  btn.setAttribute('aria-pressed', String(on)); btn.classList.toggle('on', on);
+  if (!on) { clearTimeout(t.sos); t.sos = 0; alarmTorchLight(true); return; }
+  let i = 0;
+  const step = () => { if (alarmTorch !== t) return; alarmTorchLight(i % 2 === 0); t.sos = setTimeout(step, ALARM_SOS[i]); i = (i + 1) % ALARM_SOS.length; };
+  step();
+}
+async function alarmTorchFlash(btn) {
+  const t = alarmTorch;
+  if (!t) return;
+  if (t.track) { try { t.track.stop(); } catch (e) {} t.track = null; t.flash = false; btn.setAttribute('aria-pressed', 'false'); btn.classList.remove('on'); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+    const track = stream.getVideoTracks()[0];
+    const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+    if (!caps.torch) { stream.getTracks().forEach(x => x.stop()); throw new Error('no torch'); }
+    await track.applyConstraints({ advanced: [{ torch: true }] });
+    if (alarmTorch !== t) { track.stop(); return; }
+    t.track = track; t.flash = true;
+    btn.setAttribute('aria-pressed', 'true'); btn.classList.add('on');
+  } catch (e) {
+    btn.hidden = true;
+    showToast('🔦 Спалах цього телефону сайт увімкнути не може — світить екран', 'info');
+  }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && alarmTorch) alarmTorchWake(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && alarmTorch) alarmTorchClose(); });
+
+// Розділ: шапка (стан у громаді) · вікно-карта · укриття, ліхтарик, поради
+function alarmSecBox(box) {
+  if (!box.querySelector('.al-top')) {
+    box.innerHTML = '<div class="al-top"></div>'
+      + '<div class="al-mapbox" role="region" aria-label="Карта: Вільногірськ і околиці"><div class="al-map" id="al-map"></div><span class="al-map-cap" aria-hidden="true"><i class="al-dot"></i>Вільногірськ</span></div>'
+      + '<div class="al-rest"></div>';
+  }
+  return { top: box.querySelector('.al-top'), mapbox: box.querySelector('.al-mapbox'), rest: box.querySelector('.al-rest') };
+}
+function alarmPut(el, html) {
+  if (el.dataset.v === html) return;
+  const open = !!el.querySelector('details.al-howto[open]'); // розгорнуті поради не згортаємо при оновленні
+  el.dataset.v = html; el.innerHTML = html;
+  if (open) { const det = el.querySelector('details.al-howto'); if (det) det.open = true; }
+}
 function renderAlarmSection(v) {
   const box = document.getElementById('air-alarm-body');
   if (!box) return;
+  const { top, mapbox, rest } = alarmSecBox(box);
   const d = alarmData;
+  const active = !!(v && v.d.city.active);
+  let topHtml;
   if (!v) {
     const msg = !d ? 'Завантаження…' : d.configured === false
       ? 'Розділ налаштовується: дані про тривоги з’являться найближчим часом.'
       : 'Не вдалося отримати дані про тривоги. Спробуємо ще раз за кілька секунд.';
-    box.innerHTML = `<div class="empty-msg">${msg}</div>`;
-    box.dataset.v = '';
-    return;
-  }
-  const c = v.d.city, now = alarmNow();
-  const hm = (iso) => alarmKyiv(Date.parse(iso)).hm;
-  const parts = [];
-  if (v.stale) parts.push(`<div class="al-warn">⚠️ Немає свіжих даних про тривогу${v.d.updatedAt ? ` — останнє оновлення о ${hm(v.d.updatedAt)}` : ''}. Орієнтуйтеся на сирену й офіційні застосунки.</div>`);
-  if (c.active) {
-    const others = v.types.filter(t => t !== (v.types.includes('AIR') ? 'AIR' : v.types[0])).map(t => `<span>також: ${escapeHTML((ALARM_TYPES[t] || 'тривога').toLowerCase())}</span>`).join('');
-    parts.push(`<div class="al-hero al-alarm"><div class="al-hero-ico">${ALARM_SIREN}</div><div class="al-hero-t">${escapeHTML(alarmTitle(v.types))}</div><div class="al-hero-s">Вільногірська громада</div>`
-      + (v.since ? `<div class="al-hero-timer">${alarmLive(v.since, 'clock')}</div>` : '')
-      + `<div class="al-hero-f">${v.since ? `з ${alarmKyiv(v.since).hm} · ` : ''}${alarmWhere(v.levels, true)}</div>${others ? `<div class="al-hero-x">${others}</div>` : ''}<div class="al-shelter">Пройдіть в укриття</div></div>`);
-    parts.push(alarmHowtoHtml(true));
+    topHtml = `<div class="empty-msg">${msg}</div>`;
   } else {
-    const last = c.last, end = last && last.end ? Date.parse(last.end) : 0;
-    const run = end && !v.stale ? `<div class="al-hero-run"><span class="al-run-k">Без тривоги вже</span><b class="al-run-v">${alarmLive(end, 'long')}</b></div>` : '';
-    const lastTxt = end ? `Остання тривога: ${alarmDay(Date.parse(last.start))} ${hm(last.start)}–${hm(last.end)} · ${alarmDur(last.minutes * 60000)}` : 'Останнім часом тривог не було';
-    parts.push(`<div class="al-hero al-calm"><div class="al-hero-ico">${ALARM_SHIELD}</div><div class="al-hero-t">Тривоги немає</div><div class="al-hero-s">Вільногірська громада</div>${run}<div class="al-hero-f">${escapeHTML(lastTxt)}</div></div>`);
+    const parts = [];
+    if (v.stale) parts.push(`<div class="al-warn">⚠️ Немає свіжих даних про тривогу${v.d.updatedAt ? ` — останнє оновлення о ${alarmKyiv(Date.parse(v.d.updatedAt)).hm}` : ''}. Орієнтуйтеся на сирену й офіційні застосунки.</div>`);
+    if (active) {
+      const others = v.types.filter(t => t !== (v.types.includes('AIR') ? 'AIR' : v.types[0])).map(t => `<span>також: ${escapeHTML((ALARM_TYPES[t] || 'тривога').toLowerCase())}</span>`).join('');
+      parts.push(`<div class="al-hero al-alarm"><div class="al-hero-ico">${ALARM_SIREN}</div><div class="al-hero-t">${escapeHTML(alarmTitle(v.types))}</div><div class="al-hero-s">Вільногірська громада</div>`
+        + (v.since ? `<div class="al-hero-timer">${alarmLive(v.since, 'clock')}</div>` : '')
+        + `<div class="al-hero-f">${v.since ? `з ${alarmKyiv(v.since).hm} · ` : ''}${alarmWhere(v.levels, true)}</div>${others ? `<div class="al-hero-x">${others}</div>` : ''}<div class="al-shelter">Пройдіть в укриття</div></div>`);
+    } else {
+      parts.push(`<div class="al-hero al-calm"><div class="al-hero-ico">${ALARM_SHIELD}</div><div class="al-hero-t">Тривоги немає</div><div class="al-hero-s">Вільногірська громада</div></div>`);
+    }
+    topHtml = parts.join('');
   }
-  parts.push(alarmTodayHtml(v, now));
-  parts.push(alarmHistHtml(v));
-  if (!c.active) parts.push(alarmHowtoHtml(false));
-  parts.push(`<div class="al-src">Дані: ukrainealarm.com${v.d.updatedAt ? ` · оновлено о ${alarmKyiv(Date.parse(v.d.updatedAt)).hms}` : ''}<br>Інформація довідкова — головне сигнал сирени</div>`);
-  const html = parts.join('');
-  if (box.dataset.v !== html) {
-    const open = !!box.querySelector('details.al-howto[open]'); // розгорнуті поради не згортаємо при оновленні
-    box.dataset.v = html; box.innerHTML = html;
-    if (open) { const det = box.querySelector('details.al-howto'); if (det) det.open = true; }
-  }
+  alarmPut(top, topHtml);
+  // Карта: червона під час тривоги, синя — коли тихо, сіра — коли даних немає
+  const tint = !v || v.stale ? '' : active ? 'al-tint-alarm' : 'al-tint-calm';
+  const mcls = 'al-mapbox' + (tint ? ' ' + tint : '');
+  if (mapbox.className !== mcls) mapbox.className = mcls;
+  const restHtml = alarmSheltersHtml()
+    + `<button type="button" class="al-tool" onclick="alarmTorchOpen(event)"><span class="al-tool-i">${ALARM_TORCH_ICO}</span><span class="al-tool-t"><b>Ліхтарик</b><small>Екран світить білим · сигнал SOS</small></span><span class="al-go">›</span></button>`
+    + alarmHowtoHtml(active)
+    + `<div class="al-src">${v && v.d.updatedAt ? `Дані про тривоги: ukrainealarm.com · оновлено о ${alarmKyiv(Date.parse(v.d.updatedAt)).hms}<br>` : ''}Інформація довідкова — головне сигнал сирени</div>`;
+  alarmPut(rest, restHtml);
+  if (document.getElementById('air-alarm').classList.contains('active')) { alarmSheltersLoad(); alarmMapInit(); }
 }
 
 function renderAirAlarm() {
@@ -6692,7 +6824,7 @@ function renderAirAlarm() {
   renderAlarmBar(v);
   const sec = document.getElementById('air-alarm');
   if (sec && sec.classList.contains('active')) renderAlarmSection(v);
-  alarmTickerSync(!!(v && (v.active || (v.d.history || []).some(h => !h.end))));
+  alarmTickerSync(!!(v && v.active));
 }
 
 async function loadAirAlarm(force) {
@@ -6722,6 +6854,8 @@ function openAlarmSection(ev) {
   openTileSection('air-alarm', 'alert', ev);
   renderAirAlarm();
   loadAirAlarm(true);
+  alarmSheltersLoad();
+  setTimeout(alarmMapInit, 80); // розміри вікна-карти відомі, щойно розділ показано
 }
 
 // Клік по push про тривогу: одразу розділ тривоги (кабінет, якщо відкритий, закриваємо)
