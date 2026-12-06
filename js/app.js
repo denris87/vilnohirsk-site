@@ -913,6 +913,7 @@ function switchAppTab(tabId, btn, group) {
   btn.classList.add('active'); const targetSection = document.getElementById(tabId); if (targetSection) targetSection.classList.add('active');
   if (tabId === 'alert-volunteers') { try { loadVolunteersData({forceRefresh: true}); } catch(e) { logSectionError('збори ЗСУ', e); } }
   if (tabId === 'map-tab') { try { initCityMap(); } catch(e) { logSectionError('карта міста', e); } }
+  if (tabId === 'long-trains') { renderLtDelays(); loadLtDelays(); } // затримки поїздів — одразу, далі раз на 5 с
   window.dataLayer = window.dataLayer || []; window.dataLayer.push({ 'event': 'tab_view', 'tab_name': tabId, 'tab_group': group });
 }
 
@@ -4632,6 +4633,7 @@ async function loadLongTrainsData() {
   try {
     const d = await fetchCachedJson("https://grateful-enthusiasm-production-c1cc.up.railway.app/schedule", 'long_trains_api', 30);
     if(d&&d.trains) {
+      ltdSetNumbers(d.trains); // вікно затримок звіряє з ними скасовані поїзди без маршруту
       let h = `<div class="table-head"><div>№</div><div>Маршрут</div><div>Відпр.</div></div>`;
       // Сортуємо поїзди за часом відправлення (00:01, 04:04, ...)
       const toMin = (t) => { const m = String(t || '').match(/(\d{1,2}):(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : 99999; };
@@ -4666,6 +4668,127 @@ async function loadLongTrainsData() {
       document.getElementById("long-trains-list").innerHTML = h;
     }
   }catch(e){ logSectionError('потяги', e); invalidateRender('render_longtrains'); document.getElementById("long-trains-list").innerHTML='<div class="empty-msg">Помилка завантаження</div>'; }
+}
+
+// =========================================================================
+// === ЗАТРИМКИ ПОЇЗДІВ ЧЕРЕЗ ВІЛЬНОГІРСЬК (вікно вгорі шторки «Потяги») ===
+// Дані — Укрзалізниця, сторінки «Що з моїм поїздом?» (uz-vezemo.uz.gov.ua: дальні, регіональні й приміські)
+// через наш сервер: він розбирає таблиці й віддає лише поїзди до Дніпра, з Дніпра чи через Дніпро лінією
+// повз Вільногірськ (через П'ятихатки й Кам'янське). Оновлюємо раз на 5 с і лише поки шторка «Потяги»
+// відкрита, а вкладка видима. Інформація — лише на сайті.
+// =========================================================================
+const LTD_URL = 'https://vilnohirsk-blablacar-api-production-67d3.up.railway.app/api/uz-delays';
+const LTD_EVERY = 5 * 1000;
+const LTD_KIND = { long: 'далекий', regional: 'регіональний', suburban: 'електричка' };
+const LTD_DIR = { to: 'до Дніпра', from: 'з Дніпра', via: 'через Дніпро' };
+let ltdData = null, ltdOkAt = 0, ltdBusy = false, ltdFails = 0;
+let ltdNumbers = new Set(); // номери поїздів розкладу «Потяги» (лише цифри, без нулів на початку)
+
+const ltdNums = (number) => String(number || '').split('/').map(n => n.replace(/\D/g, '').replace(/^0+(?=\d)/, '')).filter(Boolean);
+function ltdSetNumbers(trains) {
+  const set = new Set();
+  (trains || []).forEach(x => {
+    if (!x) return;
+    ltdNums(x.number).forEach(n => set.add(n));
+    if (Array.isArray(x.variants)) x.variants.forEach(v => ltdNums(v && v.number).forEach(n => set.add(n)));
+  });
+  const was = [...ltdNumbers].sort().join(), now = [...set].sort().join();
+  ltdNumbers = set;
+  if (was !== now && ltdData) renderLtDelays();
+}
+function ltdIsOpen() {
+  const sec = document.getElementById('long-trains'), drawer = document.getElementById('main-list-widget');
+  return !!(sec && sec.classList.contains('active') && drawer && drawer.classList.contains('open'));
+}
+
+async function loadLtDelays() {
+  if (ltdBusy || document.hidden || !ltdIsOpen()) return;
+  ltdBusy = true;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const r = await fetch(LTD_URL, { cache: 'no-store', signal: ctrl.signal });
+    const d = await r.json();
+    if (d && typeof d === 'object') { ltdData = d; ltdOkAt = Date.now(); ltdFails = 0; }
+  } catch (e) {
+    ltdFails++; // мережа чи сервер — лишаємо попередні дані, вікно скаже, якщо зв'язку немає довго
+  } finally {
+    clearTimeout(timer);
+    ltdBusy = false;
+  }
+  renderLtDelays();
+}
+
+function ltdRowHtml(t) {
+  const route = `${escapeHTML(t.from || '')} → ${escapeHTML(t.to || '')}`;
+  const meta = [LTD_KIND[t.kind] || 'поїзд', t.cancelled ? '' : String(t.status || '').toLowerCase(), LTD_DIR[t.dir] || ''].filter(Boolean).map(escapeHTML).join(' · ');
+  const rel = t.reliability && !/висок/i.test(t.reliability) ? ` · <b>прогноз: ${escapeHTML(String(t.reliability).toLowerCase())} надійність</b>` : '';
+  // Час на станції: прогноз жирним, план закреслено (якщо інший); уже проїхав — «проїхав … о»
+  const chip = (ico, lbl, st, passedLbl) => `<div class="delay-station">${ico} <span class="delay-station-lbl">${escapeHTML(st.passed && passedLbl ? passedLbl : lbl)}</span> <b>${escapeHTML(st.fc)}</b>${!st.passed && st.sched && st.sched !== st.fc ? ` <s>${escapeHTML(st.sched)}</s>` : ''}</div>`;
+  const chips = [];
+  if (t.cancelled) {
+    chips.push(`<div class="delay-station">🚫 <span class="delay-station-lbl">рейс</span> <b>скасовано</b></div>`);
+  } else {
+    if (t.vil && t.vil.fc) chips.push(chip('🚉', 'у Вільногірську', t.vil, 'проїхав Вільногірськ о'));
+    else if (!t.vil) chips.push(`<div class="delay-station">🚉 <span class="delay-station-lbl">без зупинки у Вільногірську</span></div>`);
+    // Далі — Дніпро (до Дніпра чи через нього), а з Дніпра — прибуття на кінцеву
+    const dn = (Array.isArray(t.line) ? t.line : []).find(x => x && /^дніпро/i.test(x.name || '') && x.fc);
+    if (dn) chips.push(chip('🏁', 'у Дніпрі', dn, 'проїхав Дніпро о'));
+    else if (t.fc) chips.push(chip('🏁', `${t.to || 'кінцева'}:`, { fc: t.fc, sched: t.sched }));
+  }
+  let badge = '';
+  if (t.cancelled) badge = `<div class="delay-min ltd-cancel"><b>✕</b><span>скасовано</span></div>`;
+  else if (t.delayMin > 0) { const dl = formatDelay(t.delayMin); badge = `<div class="delay-min"><b>+${dl.value}</b><span>${dl.unit}</span></div>`; }
+  const reason = t.reason ? `<div class="delay-note">⚠️ ${escapeHTML(t.reason)}</div>` : '';
+  return `<div class="delay-row ltd-row"><div class="delay-top"><div class="delay-num">№${escapeHTML(t.number || '')}</div><div class="delay-route" title="${route}">${route}</div></div>` +
+    `<div class="ltd-meta">${meta}${rel}</div>` +
+    `<div class="delay-bottom"><div class="delay-where">${chips.join('')}</div>${badge}</div>${reason}</div>`;
+}
+
+// «06 грудня 17:04» → «17:04»
+const ltdHm = (s) => { const m = /(\d{1,2}:\d{2})\s*$/.exec(String(s || '')); return m ? m[1] : ''; };
+
+function renderLtDelays() {
+  const host = document.getElementById('lt-delays');
+  if (!host) return;
+  const d = ltdData;
+  const hide = () => { host.hidden = true; host.innerHTML = ''; host.className = 'lt-delays'; invalidateRender('render_ltdelays'); };
+  // Вимкнено на сервері — вікна немає
+  if (d && d.off) { hide(); return; }
+  const lost = ltdFails >= 2 && (!ltdOkAt || Date.now() - ltdOkAt > 60 * 1000);
+  if (!d || !d.ok) {
+    if (!d && !ltdFails) { hide(); return; } // перша відповідь ще в дорозі
+    const txt = !d || lost ? 'немає зв\'язку із сервером — спробуємо ще' : 'отримуємо дані Укрзалізниці…';
+    if (!dataChanged('render_ltdelays', { wait: txt })) return;
+    host.className = 'lt-delays';
+    host.innerHTML = `<div class="ltd-wait">⏱️ <span>Затримки поїздів: ${txt}</span></div>`;
+    host.hidden = false;
+    return;
+  }
+  // Скасовані дальні без маршруту — лише якщо номер є в розкладі «Потяги»
+  const trains = (Array.isArray(d.trains) ? d.trains : []).filter(t => t && (t.pathKnown !== false || ltdNums(t.number).some(n => ltdNumbers.has(n))));
+  const pages = d.pages || {};
+  const uzHm = Object.keys(pages).map(k => ltdHm(pages[k] && pages[k].updated)).filter(Boolean).sort().pop() || '';
+  const checkedAt = Math.max(0, ...Object.keys(pages).map(k => Date.parse(pages[k] && pages[k].at) || +(pages[k] && pages[k].at) || 0));
+  const stale = d.fresh === false || lost;
+  const foot = `Дані Укрзалізниці${uzHm ? ` · оновлено о ${uzHm}` : ''}${checkedAt ? ` · перевірено о ${alarmKyiv(checkedAt).hms}` : ''}`;
+  const staleNote = stale ? `<div class="delay-note">⚠️ ${lost ? 'Немає зв\'язку із сервером — дані могли застаріти' : 'Укрзалізниця давно не оновлювала дані — вони могли застаріти'}</div>` : '';
+  if (!dataChanged('render_ltdelays', { trains, foot, stale, lost })) return; // зміна причини попередження теж перемальовує
+  if (!trains.length) {
+    host.className = 'lt-delays';
+    host.innerHTML = `<div class="trains-status-ok"><div class="ok-ico">✅</div><div class="ok-txt"><div class="ok-title">Затримок немає</div><div class="ok-sub">Поїзди до й з Дніпра через Кам'янське та П'ятихатки — за розкладом</div><div class="ok-sub">${escapeHTML(foot)}</div></div></div>${staleNote}`;
+    host.hidden = false;
+    return;
+  }
+  host.className = 'lt-delays trains-delays-banner';
+  host.innerHTML = `<div class="trains-delays-head"><span class="trains-delays-title"><span class="delay-live-dot"></span>⏱️ Затримки поїздів</span><span class="ltd-count">${trains.length}</span></div>` +
+    `<div class="ltd-sub">До й з Дніпра через Кам'янське та П'ятихатки</div>${staleNote}${trains.map(ltdRowHtml).join('')}<div class="ltd-foot">${escapeHTML(foot)}</div>`;
+  host.hidden = false;
+}
+
+function initLtDelays() {
+  setInterval(loadLtDelays, LTD_EVERY);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadLtDelays(); });
 }
 
 async function loadBusesData(){ 
@@ -6833,6 +6956,7 @@ const initApp = () => {
   applyMaintenance();
   initTileHome();
   initAirAlarm();
+  initLtDelays();
   // Стара головна (дата й час, погода, курси валют, ціни на пальне) у новому дизайні схована — їх не вантажимо
   loadAlerts(); loadDelaysData(); loadSvitloData();
   setTimeout(() => { loadTrainsData(); loadLongTrainsData(); loadBusesData(); loadEventsData(); loadTickerData(); }, 100);
