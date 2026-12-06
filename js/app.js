@@ -6454,11 +6454,11 @@ function showIOSInstructions() {
 // Тривога в місті — коли її оголошено по області, у Кам'янському районі чи у Вільногірській громаді.
 // Головна: у тиші — тонка зелена смужка над плитками, під час тривоги — червоне табло з таймером.
 // В інших розділах під час тривоги — червона смужка під панеллю «Назад».
-// Оновлюємо раз на 20 с і лише коли вкладка видима. Поки даних немає (ключ на сервері ще не додано) —
+// Оновлюємо раз на 10 с і лише коли вкладка видима. Поки даних немає (ключ на сервері ще не додано) —
 // на головній нічого не показуємо.
 // =========================================================================
 const ALARM_URL = 'https://vilnohirsk-blablacar-api-production-67d3.up.railway.app/api/alarm';
-const ALARM_EVERY = 20 * 1000;
+const ALARM_EVERY = 10 * 1000; // сервер дізнається про тривогу за секунди (вебхук ukrainealarm) — сайт показує її щонайпізніше за 10 с
 const ALARM_STALE = 3 * 60 * 1000; // свіжих даних довше немає — показуємо «немає свіжих даних», а не «тихо»
 const ALARM_TYPES = { AIR: 'Повітряна тривога', ARTILLERY: 'Загроза артобстрілу', URBAN_FIGHTS: 'Загроза вуличних боїв', CHEMICAL: 'Хімічна загроза', NUCLEAR: 'Радіаційна загроза', INFO: 'Інформаційне повідомлення', UNKNOWN: 'Тривога' };
 const ALARM_SHORT = { AIR: 'тривога', ARTILLERY: 'загроза артобстрілу', URBAN_FIGHTS: 'вуличні бої', CHEMICAL: 'хімічна загроза', NUCLEAR: 'радіаційна загроза', INFO: 'повідомлення', UNKNOWN: 'тривога' };
@@ -6812,10 +6812,13 @@ function initAirAlarm() {
     try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
     setTimeout(alarmFromPush, 0);
   }
-  // Сайт уже відкритий: клік по push лише перемикає на його вкладку (так робить Firebase) і надсилає їй повідомлення
+  // Сайт уже відкритий: клік по push лише перемикає на його вкладку (так робить Firebase) і надсилає їй повідомлення.
+  // А поки вкладка видима, Firebase push у систему не показує — віддає його сторінці: тоді одразу оновлюємо тривогу
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
     const d = (e && e.data) || {};
-    if (d.isFirebaseMessaging && d.messageType === 'notification-clicked' && /#air-alarm$/.test(String((d.fcmOptions && d.fcmOptions.link) || ''))) alarmFromPush();
+    if (!d.isFirebaseMessaging) return;
+    if (d.messageType === 'notification-clicked' && /#air-alarm$/.test(String((d.fcmOptions && d.fcmOptions.link) || ''))) alarmFromPush();
+    else if (d.messageType === 'push-received') loadAirAlarm(true);
   });
   loadAirAlarm(true);
   setInterval(() => loadAirAlarm(), ALARM_EVERY);
