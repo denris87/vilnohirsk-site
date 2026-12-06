@@ -4683,6 +4683,7 @@ const LTD_KIND = { long: 'далекий', regional: 'регіональний',
 const LTD_DIR = { to: 'до Дніпра', from: 'з Дніпра', via: 'через Дніпро' };
 let ltdData = null, ltdOkAt = 0, ltdBusy = false, ltdFails = 0;
 let ltdNumbers = new Set(); // номери поїздів розкладу «Потяги» (лише цифри, без нулів на початку)
+const ltdOpenKeys = new Set(); // поїзди з розгорнутим розкладом по зупинках — лишаються розгорнутими після оновлення
 
 const ltdNums = (number) => String(number || '').split('/').map(n => n.replace(/\D/g, '').replace(/^0+(?=\d)/, '')).filter(Boolean);
 function ltdSetNumbers(trains) {
@@ -4719,7 +4720,7 @@ async function loadLtDelays() {
   renderLtDelays();
 }
 
-function ltdRowHtml(t) {
+function ltdRowHtml(t, i) {
   const route = `${escapeHTML(t.from || '')} → ${escapeHTML(t.to || '')}`;
   const meta = [LTD_KIND[t.kind] || 'поїзд', t.cancelled ? '' : String(t.status || '').toLowerCase(), LTD_DIR[t.dir] || ''].filter(Boolean).map(escapeHTML).join(' · ');
   const rel = t.reliability && !/висок/i.test(t.reliability) ? ` · <b>прогноз: ${escapeHTML(String(t.reliability).toLowerCase())} надійність</b>` : '';
@@ -4740,9 +4741,39 @@ function ltdRowHtml(t) {
   if (t.cancelled) badge = `<div class="delay-min ltd-cancel"><b>✕</b><span>скасовано</span></div>`;
   else if (t.delayMin > 0) { const dl = formatDelay(t.delayMin); badge = `<div class="delay-min"><b>+${dl.value}</b><span>${dl.unit}</span></div>`; }
   const reason = t.reason ? `<div class="delay-note">⚠️ ${escapeHTML(t.reason)}</div>` : '';
+  const stops = Array.isArray(t.stops) ? t.stops.filter(Boolean) : [];
+  // Де зараз поїзд: між останньою пройденою зупинкою й наступною
+  const hi = stops.findIndex(x => x.here);
+  let where = '';
+  if (!t.cancelled && hi >= 0 && hi < stops.length - 1) where = `<div class="ltd-pos">📍 Зараз між <b>${escapeHTML(stops[hi].name)}</b> і <b>${escapeHTML(stops[hi + 1].name)}</b></div>`;
+  else if (!t.cancelled && hi >= 0) where = `<div class="ltd-pos">📍 Прибув до <b>${escapeHTML(stops[hi].name)}</b></div>`;
+  else if (!t.cancelled && stops.length && !stops.some(x => x.passed)) where = `<div class="ltd-pos">📍 Ще не відправився з <b>${escapeHTML(stops[0].name)}</b></div>`;
   return `<div class="delay-row ltd-row"><div class="delay-top"><div class="delay-num">№${escapeHTML(t.number || '')}</div><div class="delay-route" title="${route}">${route}</div></div>` +
-    `<div class="ltd-meta">${meta}${rel}</div>` +
-    `<div class="delay-bottom"><div class="delay-where">${chips.join('')}</div>${badge}</div>${reason}</div>`;
+    `<div class="ltd-meta">${meta}${rel}</div>${where}` +
+    `<div class="delay-bottom"><div class="delay-where">${chips.join('')}</div>${badge}</div>${reason}${ltdStopsHtml(t, stops, i)}</div>`;
+}
+
+// Розклад по зупинках: станція, час (прогноз жирним, план закреслено; у пройдених — фактичний), затримка на ній.
+// Пройдені — бліді з ✓, після останньої пройденої — «поїзд тут», станції нашої лінії — жовті, Вільногірськ — підсвічено.
+const ltdKey = (t) => `${t.kind}|${t.number}|${t.date || ''}`;
+function ltdStopsHtml(t, stops, i) {
+  if (!stops.length) return '';
+  const key = ltdKey(t), open = ltdOpenKeys.has(key), id = `ltd-st-${i}`;
+  const devHtml = (d) => {
+    const m = /^([+\-−])?\s*(\d{1,2}):(\d{2})$/.exec(String(d || '').trim());
+    if (!m) return '<span class="ltd-st-dev"></span>';
+    const late = (m[1] !== '-' && m[1] !== '−') && (+m[2] * 60 + +m[3]) > 0;
+    return `<span class="ltd-st-dev${late ? '' : ' ok'}">${late ? escapeHTML(d) : 'вчасно'}</span>`;
+  };
+  const rows = stops.map((x, j) => {
+    const vil = /^вільногірськ/i.test(x.name || '');
+    const time = x.fc ? `<b>${escapeHTML(x.fc)}</b>${x.sched && x.sched !== x.fc ? `<s>${escapeHTML(x.sched)}</s>` : ''}` : x.sched ? `<span>${escapeHTML(x.sched)}</span>` : '<span>—</span>';
+    const cls = `ltd-st${x.passed ? ' is-passed' : ''}${x.our ? ' is-our' : ''}${vil ? ' is-vil' : ''}${j === 0 ? ' is-first' : ''}${j === stops.length - 1 ? ' is-last' : ''}`;
+    const row = `<div class="${cls}"><span class="ltd-st-dot" aria-hidden="true">${x.passed ? '✓' : ''}</span><span class="ltd-st-name">${escapeHTML(x.name || '')}</span><span class="ltd-st-time">${time}</span>${devHtml(x.dev)}</div>`;
+    return x.here && j < stops.length - 1 ? row + `<div class="ltd-st-now">🚆 поїзд тут</div>` : row;
+  }).join('');
+  return `<button type="button" class="ltd-stops-btn" aria-expanded="${open}" aria-controls="${id}" data-ltd-key="${escapeHTML(key)}">🗺 Розклад по зупинках · ${stops.length}<span class="ltd-caret" aria-hidden="true">▾</span></button>` +
+    `<div class="ltd-stops" id="${id}"${open ? '' : ' hidden'}><div class="ltd-st-head"><span></span><span>Станція</span><span>Час</span><span>Затримка</span></div>${rows}</div>`;
 }
 
 // «06 грудня 17:04» → «17:04»
@@ -4787,6 +4818,16 @@ function renderLtDelays() {
 }
 
 function initLtDelays() {
+  const host = document.getElementById('lt-delays');
+  if (host) host.addEventListener('click', (e) => {
+    const b = e.target.closest('.ltd-stops-btn');
+    if (!b) return;
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', String(open));
+    const list = document.getElementById(b.getAttribute('aria-controls'));
+    if (list) list.hidden = !open;
+    if (open) ltdOpenKeys.add(b.dataset.ltdKey); else ltdOpenKeys.delete(b.dataset.ltdKey);
+  });
   setInterval(loadLtDelays, LTD_EVERY);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadLtDelays(); });
 }
