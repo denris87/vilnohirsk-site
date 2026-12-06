@@ -630,60 +630,68 @@ a,
 /* === ЗАТРИМКИ ПОЇЗДІВ ЧЕРЕЗ ВІЛЬНОГІРСЬК: вікно-«квитки» вгорі шторки «Потяги» (дані Укрзалізниці) === */
 .lt-delays[hidden]{display:none!important;}
 .ltd-wait{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);font-size:11px;font-weight:700;color:rgba(255,255,255,0.65);text-align:left;line-height:1.35;}
-.ltk-panel{--ltk-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"JetBrains Mono","Roboto Mono",monospace;margin-bottom:12px;background:#262A82;border-radius:18px;padding:14px 12px;box-shadow:0 10px 30px rgba(5,14,47,0.4);text-align:left;}
+.ltk-panel{--ltk-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"JetBrains Mono","Roboto Mono",monospace;margin-bottom:12px;background:#262A82;border-radius:16px;padding:10px 10px 9px;box-shadow:0 8px 22px rgba(5,14,47,0.35);text-align:left;}
 .ltk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-.ltk-title{font-size:16px;font-weight:800;color:#fff;letter-spacing:0.3px;}
-.ltk-cnt{flex:0 0 auto;background:#ffd84d;color:#262A82;font-weight:900;font-size:12px;border-radius:9px;padding:2px 9px;font-variant-numeric:tabular-nums;}
-.ltk-sub{font-size:11px;color:rgba(255,255,255,0.7);margin:2px 0 4px;line-height:1.3;}
-.ltk-note{margin-top:10px;font-size:11px;font-weight:700;color:#ffd84d;line-height:1.35;}
-/* Квиток: світлий папір, тінь; вирізи перфорації — кольору панелі */
-.ltk{position:relative;margin-top:12px;background:#fffdf6;color:#1b1f4f;border-radius:12px;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.25));}
-.ltk-band{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#3a3fb0;color:#fff;border-radius:12px 12px 0 0;padding:7px 12px;font-family:var(--ltk-mono);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
-.ltk-body{padding:10px 12px 12px;display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;}
-.ltk-f{min-width:0;}
-.ltk-f .l{font-size:8.5px;font-weight:800;letter-spacing:1px;color:#8a8fb8;text-transform:uppercase;}
-.ltk-f .v{font-family:var(--ltk-mono);font-size:13px;font-weight:700;color:#1b1f4f;line-height:1.25;overflow-wrap:anywhere;}
-.ltk-f .v.big{font-size:18px;font-variant-numeric:tabular-nums;}
-.ltk-f .v b{font-weight:800;}
-.ltk-f .v s{color:#a2a6c8;font-size:11px;margin-left:4px;font-weight:600;}
-.ltk-f .v.st{font-size:11.5px;}
-.ltk-f.w{grid-column:1/-1;}
-.ltk-f.vil{background:#fff3c4;border-radius:8px;padding:5px 7px;margin:-5px -7px;}
-.ltk-no,.ltk-past{display:inline-block;font-size:12px;color:#8a8fb8;font-weight:700;padding-top:3px;}
-.ltk-perf{position:relative;height:14px;background:radial-gradient(circle at 0 50%,#262A82 7px,transparent 7.5px) left/14px 14px no-repeat,radial-gradient(circle at 100% 50%,#262A82 7px,transparent 7.5px) right/14px 14px no-repeat;}
-.ltk-perf::after{content:"";position:absolute;left:14px;right:14px;top:50%;border-top:2px dashed #d9d6c8;}
-.ltk-stub{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 12px 12px;min-height:56px;}
-.ltk-why{flex:1;min-width:0;font-size:11px;color:#6b6f99;line-height:1.35;overflow-wrap:anywhere;}
-.ltk-rel{margin-top:3px;font-weight:800;color:#b25d00;}
-/* Штамп «Затримка» — як гумова печатка */
-.ltk-stamp{flex:0 0 auto;transform:rotate(-8deg);border:3px solid #E14526;color:#E14526;border-radius:10px;padding:4px 9px;text-align:center;font-family:var(--ltk-mono);mix-blend-mode:multiply;opacity:0.9;}
-.ltk-stamp span{display:block;font-size:8.5px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;}
-.ltk-stamp b{display:block;font-size:20px;font-weight:800;line-height:1.05;text-transform:uppercase;}
+.ltk-title{font-size:14px;font-weight:800;color:#fff;letter-spacing:0.2px;}
+.ltk-cnt{flex:0 0 auto;background:#ffd84d;color:#262A82;font-weight:900;font-size:11px;border-radius:8px;padding:1px 8px;font-variant-numeric:tabular-nums;}
+.ltk-sub{font-size:10px;color:rgba(255,255,255,0.65);margin:1px 0 0;line-height:1.3;}
+.ltk-note{margin-top:7px;font-size:10.5px;font-weight:700;color:#ffd84d;line-height:1.35;}
+/* Компактний квиток: смуга з номером, ліворуч — маршрут, час у Вільногірську, статус; праворуч за пунктиром — штамп */
+.ltk{position:relative;margin-top:8px;background:#fffdf6;color:#1b1f4f;border-radius:10px;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.22));}
+.ltk-band{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#3a3fb0;color:#fff;border-radius:10px 10px 0 0;padding:3px 10px;font-family:var(--ltk-mono);font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;line-height:1.5;}
+.ltk-main{display:flex;align-items:stretch;}
+.ltk-info{flex:1;min-width:0;padding:6px 10px 6px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;}
+.ltk-rt{font-family:var(--ltk-mono);font-size:12.5px;font-weight:800;color:#1b1f4f;line-height:1.3;overflow-wrap:anywhere;}
+.ltk-tm{font-size:11px;font-weight:700;color:#6b6f99;line-height:1.35;font-variant-numeric:tabular-nums;}
+/* Час «за розкладом → із затримкою» */
+.ltk-pl{font-family:var(--ltk-mono);font-weight:700;color:#8a8fb8;}
+.ltk-ar{margin:0 3px;color:#b7b4cc;font-weight:700;}
+.ltk-tm .ltk-pl{font-size:11.5px;margin-left:2px;}
+.ltk-tm b{font-family:var(--ltk-mono);font-size:13.5px;font-weight:800;color:#1b1f4f;}
+.ltk-tm .ltk-pl + .ltk-ar + b{color:#c2321a;}
+.ltk-tm.vil{background:#fff3c4;border-radius:6px;padding:0 6px;margin-left:-6px;color:#7a5a00;}
+.ltk-st{font-size:10.5px;color:#6b6f99;line-height:1.35;overflow-wrap:anywhere;}
+.ltk-side{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:84px;border-left:2px dashed #d9d6c8;padding:4px 4px;}
+/* Штамп — як гумова печатка */
+.ltk-stamp{transform:rotate(-7deg);border:2.5px solid #E14526;color:#E14526;border-radius:8px;padding:2px 6px;text-align:center;font-family:var(--ltk-mono);mix-blend-mode:multiply;opacity:0.9;}
+.ltk-stamp span{display:block;font-size:7.5px;font-weight:800;letter-spacing:1px;text-transform:uppercase;}
+.ltk-stamp b{display:block;font-size:16px;font-weight:800;line-height:1.05;text-transform:uppercase;}
+.ltk-stamp.x b{font-size:10.5px;letter-spacing:0.3px;}
 .ltk-stamp.ok{border-color:#0a9f4a;color:#0a9f4a;}
-.ltk-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:calc(100% - 24px);margin:0 12px 12px;background:#f3efe0;border:1px dashed #c9c3a8;border-radius:8px;padding:9px 8px;color:#3a3fb0;font:inherit;font-size:12px;font-weight:800;cursor:pointer;}
-.ltk-btn:focus-visible{outline:2px solid #3a3fb0;outline-offset:2px;}
+.ltk-stamp.ok b{font-size:12.5px;}
+.ltk-btn{display:inline-flex;align-items:center;gap:4px;margin-top:2px;background:none;border:0;padding:2px 0;color:#3a3fb0;font:inherit;font-size:11px;font-weight:800;cursor:pointer;}
+.ltk-btn .ltk-closed,.ltk-btn .ltk-opened{text-decoration:underline dotted;text-underline-offset:3px;}
+.ltk-btn:focus-visible{outline:2px solid #3a3fb0;outline-offset:2px;border-radius:4px;}
 .ltk-btn .ltk-opened{display:none;}
 .ltk-btn[aria-expanded="true"] .ltk-opened{display:inline;}
 .ltk-btn[aria-expanded="true"] .ltk-closed{display:none;}
 .ltk-btn .ltd-caret{display:inline-block;transition:transform .2s ease;}
 .ltk-btn[aria-expanded="true"] .ltd-caret{transform:rotate(180deg);}
 /* Маршрут: «назва ····· час затримка» */
-.ltk-route{margin:0 12px 12px;font-family:var(--ltk-mono);font-size:11.5px;}
+.ltk-route{border-top:2px dashed #d9d6c8;margin:0 10px;padding:6px 0 8px;font-family:var(--ltk-mono);font-size:11px;}
 .ltk-route[hidden]{display:none!important;}
-.ltk-r{display:flex;align-items:baseline;gap:6px;padding:3px 0;color:#1b1f4f;}
-.ltk-r .n{min-width:0;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ltk-why{font-family:inherit;font-size:10.5px;color:#6b6f99;line-height:1.35;margin-bottom:4px;}
+.ltk-route .ltk-why{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}
+.ltk-rel{font-weight:800;color:#b25d00;}
+.ltk-r{display:flex;align-items:baseline;gap:6px;padding:2px 0;color:#1b1f4f;}
+.ltk-r .n{min-width:0;max-width:58%;overflow-wrap:anywhere;line-height:1.25;}
 .ltk-r .dots{flex:1;min-width:8px;border-bottom:2px dotted #cfcab4;transform:translateY(-3px);}
-.ltk-r .t{flex:0 0 auto;font-weight:800;font-variant-numeric:tabular-nums;}
-.ltk-d{flex:0 0 auto;min-width:42px;text-align:right;color:#E14526;font-weight:800;font-variant-numeric:tabular-nums;}
+.ltk-r .t{flex:0 0 auto;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.ltk-r .t b{font-weight:800;}
+.ltk-r .t .ltk-pl + .ltk-ar + b{color:#c2321a;}
+.ltk-rh{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:8.5px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:#a2a6c8;padding:0 0 3px;}
+.ltk-rh .dots{border-bottom-color:transparent;}
+.ltk-rh .ltk-d{color:#a2a6c8;}
+.ltk-d{flex:0 0 auto;min-width:40px;text-align:right;color:#E14526;font-weight:800;font-variant-numeric:tabular-nums;}
 .ltk-d.ok{color:#0a9f4a;font-size:10px;}
-.ltk-r.p,.ltk-r.p .t,.ltk-r.p .ltk-d{color:#a2a6c8;}
-.ltk-r.vil{background:#fff3c4;border-radius:5px;padding:3px 4px;margin:0 -4px;}
-.ltk-now{font-size:10.5px;font-weight:800;color:#3a3fb0;padding:2px 0 2px 2px;}
-.ltk-ok{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 14px 14px 12px;}
-.ltk-ok-txt{display:flex;flex-direction:column;gap:3px;min-width:0;}
-.ltk-ok-txt b{font-size:14px;color:#1b1f4f;}
-.ltk-ok-txt span{font-size:11px;color:#6b6f99;line-height:1.35;}
-.ltk-foot{font-size:10.5px;color:rgba(255,255,255,0.65);margin-top:12px;line-height:1.35;font-variant-numeric:tabular-nums;}
+.ltk-r.p,.ltk-r.p .t,.ltk-r.p .ltk-d,.ltk-r.p .t b,.ltk-r.p .ltk-pl,.ltk-r.p .t .ltk-pl + .ltk-ar + b{color:#a2a6c8;}
+.ltk-r.vil{background:#fff3c4;border-radius:5px;padding:2px 4px;margin:0 -4px;}
+.ltk-now{font-size:10px;font-weight:800;color:#3a3fb0;padding:1px 0 1px 2px;}
+.ltk-ok{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;}
+.ltk-ok-txt{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.ltk-ok-txt b{font-size:12.5px;color:#1b1f4f;}
+.ltk-ok-txt span{font-size:10.5px;color:#6b6f99;line-height:1.3;}
+.ltk-foot{font-size:9.5px;color:rgba(255,255,255,0.6);margin-top:8px;line-height:1.35;font-variant-numeric:tabular-nums;}
 @media (prefers-reduced-motion: reduce){.ltk-btn .ltd-caret{transition:none;}}
 
 /* === СПОКІЙНИЙ СТАТУС «все добре»: немає змін / немає затримок === */
