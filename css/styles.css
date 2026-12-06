@@ -1391,25 +1391,6 @@ html.tiles-mode.section-open.alarm-on:not(.alarm-sec):not(.cabinet-open) .shoppi
 .al-sec,.al-top,.al-rest{display:flex;flex-direction:column;gap:14px}
 .al-sec{padding:2px 0 18px;color:#fff;text-align:left}
 .al-top:empty,.al-rest:empty{display:none}
-/* Вікно-карта Вільногірська: темна карта, червона під час тривоги, синя — коли тихо */
-.al-mapbox{position:relative;height:230px;border-radius:20px;overflow:hidden;background:#1c1c1e;border:1px solid rgba(255,255,255,.12);
-  box-shadow:0 10px 24px rgba(0,0,0,.25);isolation:isolate}
-.al-mapbox.al-tint-alarm{border-color:rgba(255,68,68,.55);box-shadow:0 0 0 1px rgba(255,68,68,.2),0 0 22px rgba(255,68,68,.25)}
-.al-map{position:absolute;inset:0;background:#1c1c1e;font:inherit}
-/* Світлі тайли OpenStreetMap → темні (інверсія), далі тон: червоний — тривога, синій — тихо, сірий — немає даних */
-.al-mapbox .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(1) contrast(.8) brightness(.95)}
-.al-mapbox.al-tint-alarm .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(1) contrast(.75) brightness(.9) sepia(1) saturate(2.4) hue-rotate(-30deg)}
-.al-mapbox.al-tint-calm .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(1) contrast(.78) brightness(.95) sepia(.9) saturate(2.2) hue-rotate(178deg)}
-.al-map-cap{position:absolute;top:10px;left:10px;z-index:500;display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:12px;pointer-events:none;
-  background:rgba(4,10,26,.72);border:1px solid rgba(255,255,255,.14);font-size:12px;font-weight:800;color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.al-mapbox.al-tint-alarm .al-map-cap .al-dot{background:#FF4444;box-shadow:0 0 8px rgba(255,68,68,.9)}
-.al-mapbox:not(.al-tint-alarm):not(.al-tint-calm) .al-map-cap .al-dot{background:#8C99AD;box-shadow:none}
-.al-mapbox .leaflet-control-zoom{border:0;box-shadow:0 4px 12px rgba(0,0,0,.35)}
-.al-mapbox .leaflet-control-zoom a{width:30px;height:30px;line-height:30px;background:rgba(4,10,26,.78);color:#fff;border-bottom-color:rgba(255,255,255,.12)}
-.al-mapbox .leaflet-control-zoom a:hover{background:rgba(20,32,64,.9);color:#fff}
-.al-mapbox .leaflet-control-attribution{background:rgba(0,0,0,.5);color:rgba(255,255,255,.65);font-size:9.5px;line-height:1.5;padding:0 6px;border-top-left-radius:6px}
-.al-mapbox .leaflet-control-attribution a{color:rgba(255,255,255,.8)}
-.al-mapbox .leaflet-popup-content{font-size:12.5px;line-height:1.45}
 /* Укриття */
 .al-diia{display:flex;gap:12px;padding:13px 14px;align-items:flex-start}
 .al-diia>svg{flex:0 0 26px;width:26px;height:26px;color:#2EE59D;margin-top:1px}
