@@ -4756,6 +4756,8 @@ async function loadLongTrainsData() {
 // через наш сервер: він розбирає таблиці й віддає лише поїзди до Дніпра, з Дніпра чи через Дніпро лінією
 // повз Вільногірськ (через П'ятихатки й Кам'янське). Оновлюємо раз на 5 с і лише поки шторка «Потяги»
 // відкрита, а вкладка видима. Інформація — лише на сайті.
+// Порядок: спершу поїзди із зупинкою у Вільногірську, нижче — решта. До Дніпра поїзд видно, доки не прибуде
+// в Дніпро; з Дніпра — доки не мине П'ятихатки (-Пас. чи -Стик.).
 // =========================================================================
 const LTD_URL = 'https://vilnohirsk-blablacar-api-production-67d3.up.railway.app/api/uz-delays';
 const LTD_EVERY = 5 * 1000;
@@ -4909,6 +4911,30 @@ function ltdRouteHtml(t, stops, i) {
 // «06 грудня 17:04» → «17:04»
 const ltdHm = (s) => { const m = /(\d{1,2}:\d{2})\s*$/.exec(String(s || '')); return m ? m[1] : ''; };
 
+// Станції нашої лінії в назвах УЗ: «Дніпро-Головний», «Кам'янське-Пас.», «П'ятихатки-Пас.», «П'ятихатки-Стик.»
+const LTD_DN = /^дніпро(?:[-\s.]|$)/i;
+const LTD_PYAT = /^п['’ʼ`]?ятихатки/i;
+const LTD_LINE = /^(?:кам['’ʼ`]?янське|верхньодніпровськ|вільногірськ|п['’ʼ`]?ятихатки)/i;
+const ltdStopsOf = (t) => (Array.isArray(t.stops) ? t.stops.filter(Boolean) : []);
+// Номер є в розкладі «Потяги» — отже, поїзд зупиняється у Вільногірську
+const ltdInSchedule = (t) => ltdNums(t.number).some(n => ltdNumbers.has(n));
+// Зупиняється у Вільногірську: така зупинка є в маршруті УЗ. Маршруту немає (скасований) — звіряємо з розкладом «Потяги»
+const ltdStopsAtVil = (t) => (ltdStopsOf(t).length ? !!t.vil : !!t.vil || ltdInSchedule(t));
+// Чи поїзд ще показувати. Куди він їде щодо Дніпра — за порядком зупинок (так само й транзитні через Дніпро):
+// до Дніпра — доки не прибуде в Дніпро; з Дніпра — доки не мине П'ятихатки-Пас. чи П'ятихатки-Стик.
+// (у П'ятихатках не зупиняється — доки не мине першу зупинку після нашої лінії). Без маршруту — показуємо
+function ltdOnWay(t) {
+  const stops = ltdStopsOf(t), name = (x) => String(x.name || '');
+  const dn = stops.findIndex(x => LTD_DN.test(name(x)));
+  const line = stops.map((x, j) => (LTD_LINE.test(name(x)) ? j : -1)).filter(j => j >= 0);
+  if (dn < 0 || !line.length) return true;
+  if (line[0] < dn) return !stops[dn].passed;
+  const after = stops.slice(dn + 1).filter(x => LTD_PYAT.test(name(x)));
+  if (after.length) return !after.some(x => x.passed);
+  const last = line[line.length - 1];
+  return !(stops[last + 1] || stops[last]).passed;
+}
+
 function renderLtDelays() {
   const host = document.getElementById('lt-delays');
   if (!host) return;
@@ -4926,20 +4952,28 @@ function renderLtDelays() {
     host.hidden = false;
     return;
   }
-  // Скасовані дальні без маршруту — лише якщо номер є в розкладі «Потяги»
-  // Електрички — у розділі «Електрички» (банер затримок), тут лише дальні й регіональні
-  const trains = (Array.isArray(d.trains) ? d.trains : []).filter(t => t && t.kind !== 'suburban' && (t.pathKnown !== false || ltdNums(t.number).some(n => ltdNumbers.has(n))));
+  // Електрички — у розділі «Електрички» (банер затримок), тут лише дальні й регіональні. Скасовані дальні без
+  // маршруту — лише якщо номер є в розкладі «Потяги». Хто вже не їде повз нас (ltdOnWay), прибираємо.
+  // Спершу — поїзди із зупинкою у Вільногірську, нижче — решта (усередині групи — як із сервера)
+  const all = (Array.isArray(d.trains) ? d.trains : []).filter(t => t && t.kind !== 'suburban' && (t.pathKnown !== false || ltdInSchedule(t)) && ltdOnWay(t));
+  const ours = all.filter(ltdStopsAtVil), rest = all.filter(t => !ltdStopsAtVil(t));
+  const trains = ours.concat(rest);
   const pages = d.pages || {};
   const uzHm = Object.keys(pages).map(k => ltdHm(pages[k] && pages[k].updated)).filter(Boolean).sort().pop() || '';
   const checkedAt = Math.max(0, ...Object.keys(pages).map(k => Date.parse(pages[k] && pages[k].at) || +(pages[k] && pages[k].at) || 0));
   const stale = d.fresh === false || lost;
   const foot = `Дані Укрзалізниці${uzHm ? ` · оновлено о ${uzHm}` : ''}${checkedAt ? ` · перевірено о ${alarmKyiv(checkedAt).hms}` : ''}`;
-  if (!dataChanged('render_ltdelays', { trains, foot, stale, lost })) return; // зміна причини попередження теж перемальовує
+  if (!dataChanged('render_ltdelays', { trains, ours: ours.length, foot, stale, lost })) return; // зміна причини попередження теж перемальовує
   const head = `<div class="ltk-head"><span class="ltk-title">🎫 Затримки поїздів</span>${trains.length ? `<span class="ltk-cnt">${trains.length}</span>` : ''}</div>` +
-    `<div class="ltk-sub">До й з Дніпра через Кам'янське та П'ятихатки</div>`;
+    `<div class="ltk-sub">До Дніпра — до прибуття, з Дніпра — до П'ятихаток</div>`;
   const staleNote = stale ? `<div class="ltk-note">⚠️ ${lost ? 'Немає зв\'язку із сервером — дані могли застаріти' : 'Укрзалізниця давно не оновлювала дані — вони могли застаріти'}</div>` : '';
-  const body = trains.length ? trains.map(ltdTicketHtml).join('')
-    : `<div class="ltk ltk-ok"><div class="ltk-ok-txt"><b>Затримок немає</b><span>Поїзди йдуть за розкладом</span></div><div class="ltk-stamp ok"><span>Усі</span><b>вчасно</b></div></div>`;
+  // Підпис групи: назва, тонка лінія, кількість. Немає затримок у поїздів, що зупиняються в нас, — так і пишемо
+  const grp = (cls, label, n) => `<div class="ltk-grp${cls}" role="heading" aria-level="3"><span>${label}</span><span class="ltk-grp-n">${n}</span></div>`;
+  const body = !trains.length
+    ? `<div class="ltk ltk-ok"><div class="ltk-ok-txt"><b>Затримок немає</b><span>Поїзди йдуть за розкладом</span></div><div class="ltk-stamp ok"><span>Усі</span><b>вчасно</b></div></div>`
+    : grp('', 'Із зупинкою у Вільногірську', ours.length) +
+      (ours.length ? ours.map((t, i) => ltdTicketHtml(t, i)).join('') : `<div class="ltk-none">Затримок немає — їдуть за розкладом</div>`) +
+      (rest.length ? grp(' oth', 'Інші поїзди', rest.length) + rest.map((t, i) => ltdTicketHtml(t, ours.length + i)).join('') : '');
   host.className = 'lt-delays ltk-panel';
   host.innerHTML = head + staleNote + body + `<div class="ltk-foot">${escapeHTML(foot)}</div>`;
   host.hidden = false;
