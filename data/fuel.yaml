@@ -35,11 +35,11 @@
 
 show: true
 auto: true
-updated: "06.12.2026"
+updated: "07.12.2026"
 
 fuels:
   - name: "95E"
-    price: "79.90"
+    price: "82.90"
     color: "#c8ccd2"
   - name: "95"
     price: "79.90"
