@@ -645,6 +645,16 @@ a,
 .uzc-tile .t{white-space:nowrap;font-variant-numeric:tabular-nums;}
 .uzc-tile .t b{font-size:18px;font-weight:800;color:#fff;}
 .uzc-tile .t s{margin-left:5px;font-size:11px;font-weight:600;color:#9EA7C9;}
+/* Графа «коли оновили / коли змінилась затримка» під плитками: дрібний приглушений текст реченнями в пунктирній
+   рамці — щоб час оновлення не сплутали з часом поїзда (той — великий і білий у плитках) */
+.uzc-log{display:grid;gap:3px;margin-top:8px;padding:6px 10px;border:1px dashed rgba(255,255,255,0.16);border-radius:10px;}
+.uzc-lg{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:11px;font-weight:600;line-height:1.35;color:#9EA7C9;overflow-wrap:break-word;}
+.uzc-lg .i{flex:0 0 12px;text-align:center;font-size:10px;color:#7fe0ff;}
+.uzc-lg .i.up,.uzc-lg em.up{color:#FF4438;}
+.uzc-lg .i.down,.uzc-lg em.down{color:#3ee08f;}
+.uzc-lg span{min-width:0;}
+.uzc-lg b{font-weight:700;color:#cfd6f5;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.uzc-lg em{font-style:normal;font-weight:800;}
 .uzc-why{margin-top:8px;font-size:11px;color:#9EA7C9;line-height:1.35;overflow-wrap:break-word;}
 .uzc-stamp{margin-top:6px;font-size:10px;font-weight:600;color:rgba(255,255,255,0.55);font-variant-numeric:tabular-nums;}
 .uzc-btn{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;margin-top:9px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:8px;color:#fff;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;}

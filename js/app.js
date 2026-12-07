@@ -3630,7 +3630,7 @@ function renderDelaysBanner() {
     const foot = uzPicked.length ? `Дані Укрзалізниці${subHm ? ` · оновлено о ${subHm}` : ''}${subAt ? ` · перевірено о ${alarmKyiv(subAt).hms}` : ''}` : '';
     if (!dataChanged('render_delays', { cards: delays.map(d => ({ d: d, at: stampOf(d) })), foot, uzStale, lost })) { host.style.display = 'block'; return; }
     host.className = 'uzc-panel';
-    const cards = delays.map((d, i) => d.train ? uzcTrainHtml(d, i) : uzcPlainHtml(d, stampOf(d))).join('');
+    const cards = delays.map((d, i) => d.train ? uzcTrainHtml(d, i, subHm) : uzcPlainHtml(d, stampOf(d))).join('');
     host.innerHTML = `<div class="uzc-head"><span class="uzc-title"><span class="delay-live-dot"></span>Затримки електричок</span><span class="uzc-cnt">${delays.length}</span></div>` +
       `<div class="uzc-sub">Дніпро — Кам'янське — Вільногірськ — П'ятихатки</div>` +
       (uzStale ? `<div class="uzc-note">⚠️ ${lost ? 'Немає зв\'язку із сервером — дані Укрзалізниці могли застаріти' : 'Укрзалізниця давно не оновлювала дані — вони могли застаріти'}</div>` : '') +
@@ -3639,10 +3639,51 @@ function renderDelaysBanner() {
   } catch (e) { logSectionError('затримки електричок', e); invalidateRender('render_delays'); hide(); }
 }
 
+// Коли змінилась затримка, яку показує картка (у Вільногірську, а без неї — затримка поїзда). Сторінки УЗ часу зміни
+// не дають — його записує наш сервер в історію поїзда t.hist: t — час оновлення таблиці УЗ, де значення побачили
+// вперше; d — затримка поїзда; v — у Вільногірську; s — відтоді сервер бачить поїзд (це не зміна); g — зміна сталася
+// між оновленнями УЗ g і t. cur — затримка з картки, хв. Відповідь: { at, gap, was, cur } — змінилась;
+// { since } — без змін, відколи бачимо; null — історії немає або вона не про ту затримку, що в картці
+function uzcChange(t, cur) {
+  const h = (Array.isArray(t.hist) ? t.hist : []).filter(e => e && typeof e === 'object' && typeof e.t === 'string' && e.t);
+  if (!h.length) return null;
+  const shown = (e) => (e.v > 0 ? e.v : e.d > 0 ? e.d : 0);
+  if (shown(h[h.length - 1]) !== cur) return null;
+  let i = h.length - 1;
+  while (i > 0 && shown(h[i - 1]) === cur) i--;
+  if (i === 0 && h[0].s) return { since: h[0].t };
+  return { at: h[i].t, gap: typeof h[i].g === 'string' ? h[i].g : '', was: i > 0 ? shown(h[i - 1]) : null, cur };
+}
+// 8 → «8 хв», 63 → «1 год 3 хв», 120 → «2 год»
+const uzcMinText = (n) => (n < 60 ? `${n} хв` : `${Math.floor(n / 60)} год${n % 60 ? ` ${n % 60} хв` : ''}`);
+// Графа під плитками: коли оновили дані про затримку й коли вона змінилась. Дрібним приглушеним текстом і цілими
+// реченнями — щоб цей час не сплутали з розкладом (час поїзда — великий і білий у плитках):
+// «↻ Дані про затримку оновлено о 17:08», «▲ Затримка зросла на 3 хв о 17:05 · була +0:10» (▲ — червоним;
+// зменшилась — ▼ зеленим), «• Затримка не змінювалась з 16:50»
+function uzcLogHtml(t, cur, upd) {
+  const c = uzcChange(t, cur), rows = [];
+  const row = (ico, cls, html) => `<div class="uzc-lg"><span class="i${cls ? ' ' + cls : ''}" aria-hidden="true">${ico}</span><span>${html}</span></div>`;
+  const tm = (s) => `<b>${escapeHTML(s)}</b>`;
+  if (upd) rows.push(row('↻', '', `Дані про затримку оновлено о ${tm(upd)}`));
+  if (c && c.since) rows.push(row('•', '', `Затримка не змінювалась з ${tm(c.since)}`));
+  else if (c) {
+    // Сервер довше не бачив поїзд — зміна сталася десь між двома оновленнями
+    const when = c.gap ? `між ${tm(c.gap)} і ${tm(c.at)}` : `о ${tm(c.at)}`;
+    if (c.was == null || c.was === c.cur) rows.push(row('•', '', `Затримка змінилась ${when}`));
+    else {
+      const up = c.cur > c.was, cls = up ? 'up' : 'down';
+      rows.push(row(up ? '▲' : '▼', cls, `Затримка <em class="${cls}">${up ? 'зросла' : 'зменшилась'} на ${uzcMinText(Math.abs(c.cur - c.was))}</em> ${when}` +
+        ` · ${c.was > 0 ? `була ${ltdHmm(c.was)}` : 'до того — вчасно'}`));
+    }
+  }
+  return rows.length ? `<div class="uzc-log">${rows.join('')}</div>` : '';
+}
+
 // Картка електрички за даними Укрзалізниці (формат «Застосунок»): № і статус, затримка у Вільногірську — червоним,
 // звідки — куди, лінія з електричкою, де вона зараз, плитки «Вільногірськ» і кінцева (прогноз і закреслений розклад),
-// причина й розклад по зупинках (розгортається)
-function uzcTrainHtml(d, i) {
+// графа «коли оновили дані про затримку й коли вона змінилась», причина й розклад по зупинках (розгортається).
+// upd — час оновлення даних УЗ
+function uzcTrainHtml(d, i, upd) {
   const t = d.train, stops = Array.isArray(t.stops) ? t.stops.filter(Boolean) : [], n = stops.length;
   const hi = stops.findIndex(x => x.here), vi = stops.findIndex(x => /^вільногірськ/i.test(x.name || ''));
   const nm = (x) => escapeHTML(x.name || '');
@@ -3665,6 +3706,7 @@ function uzcTrainHtml(d, i) {
     `<div class="uzc-ends"><span>${escapeHTML(ltdShort(t.from))}<small>звідки</small></span><span>${escapeHTML(to)}<small>${toTm}</small></span></div>` +
     track + (pos ? `<div class="uzc-pos">${pos}</div>` : '') +
     `<div class="uzc-tiles">${tile('🚉 Вільногірськ', t.vil || {}, true)}${tile('🏁 ' + escapeHTML(to), { fc: t.fc, sched: t.sched }, false)}</div>` +
+    uzcLogHtml(t, parseDelayMinutes(d), upd) +
     (why ? `<div class="uzc-why">ⓘ ${why}</div>` : '') +
     (n ? `<button type="button" class="ltd-stops-btn uzc-btn" aria-expanded="${open}" aria-controls="${id}" data-ltd-key="${escapeHTML(key)}">` +
       `<span class="ltk-closed">Розклад по зупинках · ${n}</span><span class="ltk-opened">Сховати зупинки</span><span class="ltd-caret" aria-hidden="true">⌄</span></button>` +
