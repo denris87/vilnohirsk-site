@@ -4764,18 +4764,29 @@ const LTD_EVERY = 5 * 1000;
 const LTD_KIND = { long: 'далекий', regional: 'регіональний', suburban: 'електричка' };
 let ltdData = null, ltdOkAt = 0, ltdBusy = false, ltdFails = 0;
 let ltdNumbers = new Set(); // номери поїздів розкладу «Потяги» (лише цифри, без нулів на початку)
+// Поїзди розкладу «Потяги» поодинці (й ті, що в об'єднаній картці): номери й усі зупинки з часом за розкладом.
+// Звідси беремо зупинки, коли Укрзалізниця їх ще не показує (поїзд «Готується») чи пропускає Вільногірськ
+let ltdSched = [];
 const ltdOpenKeys = new Set(); // поїзди з розгорнутим розкладом по зупинках — лишаються розгорнутими після оновлення
 
 const ltdNums = (number) => String(number || '').split('/').map(n => n.replace(/\D/g, '').replace(/^0+(?=\d)/, '')).filter(Boolean);
 function ltdSetNumbers(trains) {
-  const set = new Set();
+  const set = new Set(), list = [];
   (trains || []).forEach(x => {
     if (!x) return;
     ltdNums(x.number).forEach(n => set.add(n));
-    if (Array.isArray(x.variants)) x.variants.forEach(v => ltdNums(v && v.number).forEach(n => set.add(n)));
+    (Array.isArray(x.variants) && x.variants.length ? x.variants : [x]).forEach(v => {
+      if (!v) return;
+      const nums = ltdNums(v.number);
+      nums.forEach(n => set.add(n));
+      const stops = (Array.isArray(v.stops) ? v.stops : []).filter(s => s && s.station && s.time)
+        .map(s => ({ name: String(s.station).trim(), time: String(s.time).trim() }));
+      if (nums.length && stops.length) list.push({ nums, stops, from: v.from || '', until: v.until || '' });
+    });
   });
-  const was = [...ltdNumbers].sort().join(), now = [...set].sort().join();
+  const was = [...ltdNumbers].sort().join() + JSON.stringify(ltdSched), now = [...set].sort().join() + JSON.stringify(list);
   ltdNumbers = set;
+  ltdSched = list;
   if (was !== now && ltdData) renderLtDelays();
 }
 function ltdIsOpen() {
@@ -4823,7 +4834,8 @@ async function loadLtDelays() {
 // Вікно у вигляді «квитків»: кожен поїзд — квиток. Смуга «Поїзд № …» і дата, поля «Звідки / Куди / Вільногірськ /
 // Дніпро / Статус», перфорація, нижче — причина й червоний штамп «Затримка +0:40»; кнопка «Маршрут» розгортає
 // всі зупинки у форматі «Застосунок»: прогноз, закреслений розклад і червона плашка затримки.
-const ltdKey = (t) => `${t.kind}|${t.number}|${t.date || ''}`;
+// УЗ пише ту саму пару номерів («041/042») для обох напрямків — тож і звідки
+const ltdKey = (t) => `${t.kind}|${t.number}|${t.date || ''}|${t.from || ''}`;
 // «Дніпро-Головний» → «Дніпро», «Київ-Пас.» → «Київ», «Дніпро-Гол.» → «Дніпро»
 const ltdShort = (n) => String(n || '').replace(/-Головний$/i, '').replace(/-(Пас|Гол)\.?$/i, '');
 // 40 → «+0:40», 115 → «+1:55»
@@ -4836,11 +4848,12 @@ function ltdDevHtml(d) {
   return late ? `<span class="d">${escapeHTML(String(d).trim())}</span>` : '<span class="d ok">вчасно</span>';
 }
 // Час у форматі «Застосунок»: прогноз (із затримкою) — жирним, поруч чи під ним закреслений час за розкладом.
-// Час лише один (вчасно чи немає розкладу) — тільки він
-function ltdTimeHtml(sched, fc) {
-  if (sched && fc && sched !== fc) return `<b>${escapeHTML(fc)}</b><s><span class="uz-sr"> за розкладом </span>${escapeHTML(sched)}</s>`;
+// Час лише один (вчасно чи немає розкладу) — тільки він. approx — прогноз рахували ми (розклад + затримка): «≈»
+function ltdTimeHtml(sched, fc, approx) {
+  const a = approx && fc ? '<span class="uz-sr">орієнтовно </span><span aria-hidden="true">≈</span>' : '';
+  if (sched && fc && sched !== fc) return `<b>${a}${escapeHTML(fc)}</b><s><span class="uz-sr"> за розкладом </span>${escapeHTML(sched)}</s>`;
   const one = fc || sched;
-  return `<b>${one ? escapeHTML(one) : '—'}</b>`;
+  return `<b>${one ? a + escapeHTML(one) : '—'}</b>`;
 }
 // Розклад по зупинках (спільний для квитків «Потяги» й карток «Електрички»): лінія з точками — пройдені блакитні,
 // назва, прогноз і закреслений розклад, праворуч — червона плашка затримки. Вільногірськ — жовтим, після останньої
@@ -4851,17 +4864,19 @@ function ltdStopsHtml(stops, here = 'поїзд тут') {
     const vil = /^вільногірськ/i.test(x.name || '');
     const row = `<div class="uzs${x.passed ? ' p' : ''}${vil ? ' vil' : ''}${j === 0 ? ' f' : ''}${j === n - 1 ? ' l' : ''}">` +
       `<span class="o" aria-hidden="true"></span><span class="n">${escapeHTML(x.name || '')}</span>` +
-      `<span class="t">${ltdTimeHtml(x.sched, x.fc)}</span>${ltdDevHtml(x.dev)}</div>`;
+      `<span class="t">${ltdTimeHtml(x.sched, x.fc, x.est)}</span>${ltdDevHtml(x.dev)}</div>`;
     return x.here && j < n - 1 ? row + `<div class="uzs-now"><span aria-hidden="true">🚆</span>${here}</div>` : row;
   }).join('');
 }
 
-function ltdTicketHtml(t, i) {
-  const stops = Array.isArray(t.stops) ? t.stops.filter(Boolean) : [];
-  // Статус і де зараз поїзд: між останньою пройденою зупинкою й наступною
+// rt — маршрут із ltdRoute: зупинки УЗ або з розкладу «Потяги» (est)
+function ltdTicketHtml(t, i, rt) {
+  rt = rt || ltdRoute(t);
+  const stops = rt.stops;
+  // Статус і де зараз поїзд: між останньою пройденою зупинкою й наступною. Маршрут лише з розкладу — де поїзд, не знаємо
   const hi = stops.findIndex(x => x.here);
   let status = t.cancelled ? 'Рейс скасовано' : String(t.status || '');
-  if (!t.cancelled) {
+  if (!t.cancelled && rt.est !== 'all') {
     if (hi >= 0 && hi < stops.length - 1) status += ` · між ${stops[hi].name} і ${stops[hi + 1].name}`;
     else if (hi >= 0) status += ` · прибув до ${stops[hi].name}`;
     else if (stops.length && !stops.some(x => x.passed)) status += ` · ще не відправився з ${stops[0].name}`;
@@ -4869,8 +4884,8 @@ function ltdTicketHtml(t, i) {
   // Головний час: Вільногірськ. Поїзд тут не зупиняється — тоді час у Дніпрі (з Дніпра — на кінцевій)
   let when = '';
   if (!t.cancelled) {
-    const v = t.vil;
-    if (v && (v.fc || v.sched)) when = `<div class="ltk-tm${v.passed ? '' : ' vil'}">${v.passed ? 'Проїхав Вільногірськ' : 'Вільногірськ'} ${ltdTimeHtml(v.sched, v.fc)}</div>`;
+    const v = stops.find(x => LTD_VIL.test(String(x.name || '')));
+    if (v && (v.fc || v.sched)) when = `<div class="ltk-tm${v.passed ? '' : ' vil'}">${v.passed ? 'Проїхав Вільногірськ' : 'Вільногірськ'} ${ltdTimeHtml(v.sched, v.fc, v.est)}</div>`;
     else {
       const dn = (Array.isArray(t.line) ? t.line : []).find(x => x && /^дніпро/i.test(x.name || '') && (x.fc || x.sched));
       const st = t.dir === 'from' || !dn ? { fc: t.fc, sched: t.sched } : dn;
@@ -4884,7 +4899,7 @@ function ltdTicketHtml(t, i) {
     : t.delayMin > 0 ? `<div class="ltk-stamp"><span>Затримка</span><b>${ltdHmm(t.delayMin)}</b></div>` : '';
   // Без маршруту (скасований) причину показуємо одразу — розгорнути нічого
   const why = !stops.length && t.reason ? `<div class="ltk-st">${escapeHTML(t.reason)}</div>` : '';
-  const r = ltdRouteHtml(t, stops, i);
+  const r = ltdRouteHtml(t, stops, i, rt.est);
   return `<article class="ltk ltd-row">` +
     `<div class="ltk-band"><span>Поїзд № ${escapeHTML(t.number || '')}</span><span>${band}</span></div>` +
     `<div class="ltk-main"><div class="ltk-info">` +
@@ -4895,16 +4910,21 @@ function ltdTicketHtml(t, i) {
   `</article>`;
 }
 
-// Маршрут: розклад по зупинках у форматі «Застосунок» (ltdStopsHtml). Угорі — причина затримки й надійність прогнозу
-function ltdRouteHtml(t, stops, i) {
+// Маршрут: розклад по зупинках у форматі «Застосунок» (ltdStopsHtml). Угорі — звідки зупинки (якщо з розкладу
+// «Потяги»), причина затримки й надійність прогнозу
+function ltdRouteHtml(t, stops, i, est) {
   if (!stops.length) return { btn: '', list: '' };
   const key = ltdKey(t), open = ltdOpenKeys.has(key), id = `ltd-st-${i}`, n = stops.length;
+  const src = est === 'all' ? 'Укрзалізниця ще не показала зупинки — це розклад «Потяги».'
+    : est === 'vil' ? 'Вільногірськ — з розкладу «Потяги»: в Укрзалізниці його немає.' : '';
+  const approx = stops.some(x => x.est && x.fc) ? ' ≈ — орієнтовний час: розклад + поточна затримка.' : '';
+  const note = src ? `<div class="ltk-why ltk-est">${src}${approx}</div>` : '';
   const why = t.reason ? `<div class="ltk-why">Причина: ${escapeHTML(t.reason.charAt(0).toLowerCase() + t.reason.slice(1))}</div>` : '';
   const rel = t.reliability && !/висок/i.test(t.reliability) ? `<div class="ltk-why ltk-rel">Прогноз: ${escapeHTML(String(t.reliability).toLowerCase())} надійність</div>` : '';
   return {
     btn: `<button type="button" class="ltd-stops-btn ltk-btn" aria-expanded="${open}" aria-controls="${id}" data-ltd-key="${escapeHTML(key)}">` +
       `<span class="ltk-closed">Маршрут · ${n} ${pluralUk(n, 'зупинка', 'зупинки', 'зупинок')}</span><span class="ltk-opened">Сховати маршрут</span><span class="ltd-caret" aria-hidden="true">⌄</span></button>`,
-    list: `<div class="ltk-route" id="${id}"${open ? '' : ' hidden'}>${why}${rel}<div class="uzs-list">${ltdStopsHtml(stops)}</div></div>`
+    list: `<div class="ltk-route" id="${id}"${open ? '' : ' hidden'}>${note}${why}${rel}<div class="uzs-list">${ltdStopsHtml(stops)}</div></div>`
   };
 }
 
@@ -4915,16 +4935,90 @@ const ltdHm = (s) => { const m = /(\d{1,2}:\d{2})\s*$/.exec(String(s || '')); re
 const LTD_DN = /^дніпро(?:[-\s.]|$)/i;
 const LTD_PYAT = /^п['’ʼ`]?ятихатки/i;
 const LTD_LINE = /^(?:кам['’ʼ`]?янське|верхньодніпровськ|вільногірськ|п['’ʼ`]?ятихатки)/i;
+const LTD_VIL = /^вільногірськ/i;
 const ltdStopsOf = (t) => (Array.isArray(t.stops) ? t.stops.filter(Boolean) : []);
 // Номер є в розкладі «Потяги» — отже, поїзд зупиняється у Вільногірську
 const ltdInSchedule = (t) => ltdNums(t.number).some(n => ltdNumbers.has(n));
-// Зупиняється у Вільногірську: така зупинка є в маршруті УЗ. Маршруту немає (скасований) — звіряємо з розкладом «Потяги»
-const ltdStopsAtVil = (t) => (ltdStopsOf(t).length ? !!t.vil : !!t.vil || ltdInSchedule(t));
+
+// «16:37» ↔ хвилини від півночі; «+3:00» → 180, «-0:05» → -5
+const ltdMinOf = (hm) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(hm || '').trim()); return m ? +m[1] * 60 + +m[2] : null; };
+const ltdHmOf = (min) => { const v = ((min % 1440) + 1440) % 1440; return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`; };
+const ltdDevOf = (d) => { const m = /^([+\-−])?\s*(\d{1,2}):(\d{2})$/.exec(String(d || '').trim()); if (!m) return null; const v = +m[2] * 60 + +m[3]; return m[1] === '-' || m[1] === '−' ? -v : v; };
+// Назва для порівняння кінцевих: «Дніпро-Головний» = «Дніпро», «П’ятихатки-Пас.» = «П'ятихатки»
+const ltdNameKey = (s) => String(s || '').toLowerCase().replace(/[’ʼ`]/g, "'").replace(/-(головний|гол|пас|стик)\.?$/, '').trim();
+
+// Поїзд УЗ → запис розкладу «Потяги» з тим самим номером і в той самий бік. УЗ пише пару номерів («041/042»)
+// для обох напрямків, тож звіряємо порядок Дніпра й Вільногірська та кінцеві; запис, що діє сьогодні, — краще
+function ltdSchedFor(t) {
+  const nums = ltdNums(t.number), today = getKyivDateISO();
+  const way = t.dir === 'to' || t.dir === 'from' ? t.dir : '';
+  let best = null, top = -1;
+  ltdSched.forEach(e => {
+    if (!e.nums.some(n => nums.includes(n))) return;
+    const names = e.stops.map(s => s.name);
+    const vil = names.findIndex(n => LTD_VIL.test(n)), dn = names.findIndex(n => LTD_DN.test(n));
+    if (vil < 0) return;
+    const eWay = dn < 0 ? '' : dn < vil ? 'from' : 'to';
+    if (way && eWay && way !== eWay) return; // інший напрямок
+    let score = (ltdNameKey(names[0]) === ltdNameKey(t.from) ? 2 : 0) + (ltdNameKey(names[names.length - 1]) === ltdNameKey(t.to) ? 2 : 0);
+    if (!way && score < 2) return; // транзитний: без збігу кінцевих не вгадуємо
+    if ((!e.from || today >= e.from) && (!e.until || today <= e.until)) score += 1;
+    if (score > top) { best = e; top = score; }
+  });
+  return best;
+}
+// Зупинка з розкладу «Потяги»: орієнтовний прогноз = розклад + затримка. Затримки не знаємо — лише розклад
+function ltdEstStop(name, sched, delay) {
+  const o = { name, sched, est: true }, s = ltdMinOf(sched);
+  if (s != null && delay != null && isFinite(delay)) {
+    const d = Math.max(0, delay);
+    o.fc = ltdHmOf(s + d);
+    o.dev = d > 0 ? ltdHmm(d) : '0:00';
+  }
+  return o;
+}
+// Маршрут поїзда для вікна: { stops, est }. Зупинки Укрзалізниці. Якщо їх ще немає (поїзд «Готується»), а поїзд є
+// в розкладі «Потяги», — усі зупинки з розкладу з поточною затримкою (est: 'all'). Якщо в зупинках УЗ немає
+// Вільногірська, а за розкладом «Потяги» поїзд тут зупиняється, — додаємо його на своє місце (est: 'vil'):
+// між П'ятихатками й Верхньодніпровськом / Кам'янським; затримка — як на сусідній зупинці
+function ltdRoute(t) {
+  const uz = ltdStopsOf(t), plain = { stops: uz, est: '' };
+  if (t.cancelled) return plain;
+  const sc = ltdSchedFor(t);
+  if (!sc) return plain;
+  if (!uz.length) return { stops: sc.stops.map(s => ltdEstStop(s.name, s.time, t.delayMin)), est: 'all' };
+  const name = (x) => String(x.name || '');
+  const vs = sc.stops.find(s => LTD_VIL.test(s.name)), dn = uz.findIndex(x => LTD_DN.test(name(x)));
+  if (uz.some(x => LTD_VIL.test(name(x))) || !vs || dn < 0) return plain;
+  let at = -1;
+  for (const re of [LTD_PYAT, /^верхньодніпровськ/i, /^кам['’ʼ`]?янське/i]) {
+    const k = uz.findIndex(x => re.test(name(x)));
+    if (k < 0) continue;
+    // Від П'ятихаток Вільногірськ — з боку Дніпра, від Верхньодніпровська й Кам'янського — з протилежного
+    at = (k > dn) === (re === LTD_PYAT) ? k : k + 1;
+    break;
+  }
+  if (at < 0) return plain;
+  const prev = uz[at - 1], next = uz[at];
+  let d = prev ? ltdDevOf(prev.dev) : null;
+  if (d == null && next) d = ltdDevOf(next.dev);
+  if (d == null) d = t.delayMin;
+  const v = ltdEstStop(vs.name, vs.time, d);
+  if (next ? next.passed : prev && prev.passed) v.passed = true;
+  return { stops: uz.slice(0, at).concat([v], uz.slice(at)), est: 'vil' };
+}
+// Зупиняється у Вільногірську: така зупинка є в маршруті (УЗ чи доданому з розкладу «Потяги»).
+// Маршруту немає (скасований) — звіряємо номер із розкладом «Потяги»
+function ltdStopsAtVil(t, stops) {
+  const s = stops || ltdRoute(t).stops;
+  return s.length ? s.some(x => LTD_VIL.test(String(x.name || ''))) : !!t.vil || ltdInSchedule(t);
+}
 // Чи поїзд ще показувати. Куди він їде щодо Дніпра — за порядком зупинок (так само й транзитні через Дніпро):
 // до Дніпра — доки не прибуде в Дніпро; з Дніпра — доки не мине П'ятихатки-Пас. чи П'ятихатки-Стик.
 // (у П'ятихатках не зупиняється — доки не мине першу зупинку після нашої лінії). Без маршруту — показуємо
-function ltdOnWay(t) {
-  const stops = ltdStopsOf(t), name = (x) => String(x.name || '');
+function ltdOnWay(t, stops) {
+  stops = stops || ltdStopsOf(t);
+  const name = (x) => String(x.name || '');
   const dn = stops.findIndex(x => LTD_DN.test(name(x)));
   const line = stops.map((x, j) => (LTD_LINE.test(name(x)) ? j : -1)).filter(j => j >= 0);
   if (dn < 0 || !line.length) return true;
@@ -4953,10 +5047,14 @@ function renderLtDelays() {
     return;
   }
   // Електрички — у розділі «Електрички» (банер затримок), тут лише дальні й регіональні. Скасовані дальні без
-  // маршруту — лише якщо номер є в розкладі «Потяги». Хто вже не їде повз нас (ltdOnWay), прибираємо.
-  // Спершу — поїзди із зупинкою у Вільногірську, нижче — решта (усередині групи — як із сервера)
-  const all = (Array.isArray(d.trains) ? d.trains : []).filter(t => t && t.kind !== 'suburban' && (t.pathKnown !== false || ltdInSchedule(t)) && ltdOnWay(t));
-  const ours = all.filter(ltdStopsAtVil), rest = all.filter(t => !ltdStopsAtVil(t));
+  // маршруту — лише якщо номер є в розкладі «Потяги». Маршрут — від УЗ або з розкладу «Потяги» (ltdRoute).
+  // Хто вже не їде повз нас (ltdOnWay), прибираємо. Спершу — поїзди із зупинкою у Вільногірську, нижче — решта
+  // (усередині групи — як із сервера)
+  const all = (Array.isArray(d.trains) ? d.trains : [])
+    .filter(t => t && t.kind !== 'suburban' && (t.pathKnown !== false || ltdInSchedule(t)))
+    .map(t => Object.assign({ t }, ltdRoute(t)))
+    .filter(v => ltdOnWay(v.t, v.stops));
+  const ours = all.filter(v => ltdStopsAtVil(v.t, v.stops)), rest = all.filter(v => !ltdStopsAtVil(v.t, v.stops));
   const trains = ours.concat(rest);
   const pages = d.pages || {};
   const uzHm = Object.keys(pages).map(k => ltdHm(pages[k] && pages[k].updated)).filter(Boolean).sort().pop() || '';
@@ -4972,8 +5070,8 @@ function renderLtDelays() {
   const body = !trains.length
     ? `<div class="ltk ltk-ok"><div class="ltk-ok-txt"><b>Затримок немає</b><span>Поїзди йдуть за розкладом</span></div><div class="ltk-stamp ok"><span>Усі</span><b>вчасно</b></div></div>`
     : grp('', 'Із зупинкою у Вільногірську', ours.length) +
-      (ours.length ? ours.map((t, i) => ltdTicketHtml(t, i)).join('') : `<div class="ltk-none">Затримок немає — їдуть за розкладом</div>`) +
-      (rest.length ? grp(' oth', 'Інші поїзди', rest.length) + rest.map((t, i) => ltdTicketHtml(t, ours.length + i)).join('') : '');
+      (ours.length ? ours.map((v, i) => ltdTicketHtml(v.t, i, v)).join('') : `<div class="ltk-none">Затримок немає — їдуть за розкладом</div>`) +
+      (rest.length ? grp(' oth', 'Інші поїзди', rest.length) + rest.map((v, i) => ltdTicketHtml(v.t, ours.length + i, v)).join('') : '');
   host.className = 'lt-delays ltk-panel';
   host.innerHTML = head + staleNote + body + `<div class="ltk-foot">${escapeHTML(foot)}</div>`;
   host.hidden = false;
