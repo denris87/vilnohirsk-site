@@ -732,6 +732,8 @@ a,
 .ltk-route[hidden]{display:none!important;}
 .ltk-why{font-size:10.5px;color:#6b6f99;line-height:1.35;margin-bottom:4px;}
 .ltk-rel{font-weight:800;color:#b25d00;}
+/* Зупинки з розкладу «Потяги» (Укрзалізниця їх не показала): пояснення над маршрутом */
+.ltk-est{font-style:italic;}
 .ltk .uzs-list{--uzs-line:#dcd9ea;--uzs-line-p:#01A3D9;--uzs-dot:#fffdf6;--uzs-ring:#9a9ec4;--uzs-txt:#1b1f4f;--uzs-mute:#8a8fb8;--uzs-chip-p:#eceaf4;--uzs-chip-p-fg:#8a8fb8;--uzs-vil:#9a6700;--uzs-now:#1a7fb5;--uzs-ok:#0a9f4a;}
 .ltk .uzs .t{font-family:var(--ltk-mono);}
 .ltk .uzs.vil{background:#fff3c4;border-radius:6px;}
