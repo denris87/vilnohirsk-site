@@ -692,6 +692,13 @@ a,
 .ltk-cnt{flex:0 0 auto;background:#ffd84d;color:#262A82;font-weight:900;font-size:11px;border-radius:8px;padding:1px 8px;font-variant-numeric:tabular-nums;}
 .ltk-sub{font-size:10px;color:rgba(255,255,255,0.65);margin:1px 0 0;line-height:1.3;}
 .ltk-note{margin-top:7px;font-size:10.5px;font-weight:700;color:#ffd84d;line-height:1.35;}
+/* Групи: спершу поїзди із зупинкою у Вільногірську (жовті, як Вільногірськ у маршруті), нижче — інші. Назва, лінія, кількість */
+.ltk-grp{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:10px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:#ffd84d;line-height:1.3;}
+.ltk-grp::after{content:"";order:1;flex:1;height:1px;background:currentColor;opacity:0.35;}
+.ltk-grp-n{order:2;font-variant-numeric:tabular-nums;}
+.ltk-grp.oth{color:rgba(255,255,255,0.75);}
+.ltk + .ltk-grp,.ltk-none + .ltk-grp{margin-top:14px;}
+.ltk-none{margin-top:5px;font-size:11px;font-weight:700;color:#3ee08f;line-height:1.35;}
 /* Компактний квиток: смуга з номером, ліворуч — маршрут, час у Вільногірську, статус; праворуч за пунктиром — штамп */
 .ltk{position:relative;margin-top:8px;background:#fffdf6;color:#1b1f4f;border-radius:10px;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.22));}
 .ltk-band{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#3a3fb0;color:#fff;border-radius:10px 10px 0 0;padding:3px 10px;font-family:var(--ltk-mono);font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;line-height:1.5;}
