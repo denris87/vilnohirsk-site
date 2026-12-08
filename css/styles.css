@@ -712,6 +712,10 @@ a,
 /* Компактний квиток: смуга з номером, ліворуч — маршрут, час у Вільногірську, статус; праворуч за пунктиром — штамп */
 .ltk{position:relative;margin-top:8px;background:#fffdf6;color:#1b1f4f;border-radius:10px;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.22));}
 .ltk-band{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#3a3fb0;color:#fff;border-radius:10px 10px 0 0;padding:3px 10px;font-family:var(--ltk-mono);font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;line-height:1.5;}
+/* Поїзд не зупиняється у Вільногірську — окрема смуга одразу під шапкою квитка, на всю ширину: заштрихована, як
+   шлагбаум, моноширинним шрифтом. Не жовта (жовте — це Вільногірськ) і не червона (червоне — затримка) */
+.ltk-nostop{display:flex;align-items:center;gap:6px;padding:3px 10px;background:repeating-linear-gradient(-45deg,#e2e1f5 0 6px,#f1f0fb 6px 12px);border-bottom:1px solid #d3d2ec;color:#2f3399;font-family:var(--ltk-mono);font-size:10px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;line-height:1.5;}
+.ltk-nostop .i{flex:0 0 auto;font-size:13px;line-height:1;}
 .ltk-main{display:flex;align-items:stretch;}
 .ltk-info{flex:1;min-width:0;padding:6px 10px 6px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;}
 .ltk-rt{font-family:var(--ltk-mono);font-size:12.5px;font-weight:800;color:#1b1f4f;line-height:1.3;overflow-wrap:anywhere;}

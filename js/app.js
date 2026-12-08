@@ -4944,16 +4944,20 @@ function ltdTicketHtml(t, i, rt) {
     else if (hi >= 0) status += ` · прибув до ${stops[hi].name}`;
     else if (stops.length && !stops.some(x => x.passed)) status += ` · ще не відправився з ${stops[0].name}`;
   }
-  // Головний час: Вільногірськ. Поїзд тут не зупиняється — тоді час у Дніпрі (з Дніпра — на кінцевій)
+  // Маршрут відомий, а Вільногірська в ньому немає — поїзд тут не зупиняється. Про це — окрема помітна смуга під
+  // шапкою квитка (не в рядку з часом, щоб не загубилось і не сплутали з часом у Вільногірську). Маршруту немає
+  // (скасований) — не знаємо, тож і не пишемо
+  const v = stops.find(x => LTD_VIL.test(String(x.name || '')));
+  const nostop = stops.length > 0 && !v;
+  // Головний час: Вільногірськ. Не зупиняється (чи часу у Вільногірську немає) — час у Дніпрі (з Дніпра — на кінцевій)
   let when = '';
   if (!t.cancelled) {
-    const v = stops.find(x => LTD_VIL.test(String(x.name || '')));
     if (v && (v.fc || v.sched)) when = `<div class="ltk-tm${v.passed ? '' : ' vil'}">${v.passed ? 'Проїхав Вільногірськ' : 'Вільногірськ'} ${ltdTimeHtml(v.sched, v.fc, v.est)}</div>`;
     else {
       const dn = (Array.isArray(t.line) ? t.line : []).find(x => x && /^дніпро/i.test(x.name || '') && (x.fc || x.sched));
       const st = t.dir === 'from' || !dn ? { fc: t.fc, sched: t.sched } : dn;
       const lbl = t.dir === 'from' || !dn ? ltdShort(t.to) : 'Дніпро';
-      when = `<div class="ltk-tm">Без зупинки у Вільногірську${st.fc || st.sched ? ` · ${escapeHTML(lbl)} ${ltdTimeHtml(st.sched, st.fc)}` : ''}</div>`;
+      if (st.fc || st.sched) when = `<div class="ltk-tm">${escapeHTML(lbl)} ${ltdTimeHtml(st.sched, st.fc)}</div>`;
     }
   }
   const kind = t.kind && t.kind !== 'long' ? LTD_KIND[t.kind] : '';
@@ -4965,6 +4969,7 @@ function ltdTicketHtml(t, i, rt) {
   const r = ltdRouteHtml(t, stops, i, rt.est);
   return `<article class="ltk ltd-row">` +
     `<div class="ltk-band"><span>Поїзд № ${escapeHTML(t.number || '')}</span><span>${band}</span></div>` +
+    (nostop ? `<div class="ltk-nostop"><span class="i" aria-hidden="true">⊘</span>Не зупиняється у Вільногірську</div>` : '') +
     `<div class="ltk-main"><div class="ltk-info">` +
       `<div class="ltk-rt">${escapeHTML(ltdShort(t.from))} → ${escapeHTML(ltdShort(t.to))}</div>` +
       when + `<div class="ltk-st">${escapeHTML(status)}</div>` + why + r.btn +
