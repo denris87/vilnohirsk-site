@@ -902,9 +902,10 @@ function switchAppTab(tabId, btn, group) {
   const notifKeys = notifs[tabId];
   if (notifKeys) (Array.isArray(notifKeys) ? notifKeys : [notifKeys]).forEach(clearNotification);
   const drawers = { alert: 'alert-drawer', schedule: 'main-list-widget', market: 'market-drawer' };
-  if (btn.classList.contains('active')) { btn.classList.remove('active'); document.documentElement.classList.remove('alarm-sec'); const groupDrawer = document.getElementById(drawers[group]); if(groupDrawer) groupDrawer.classList.remove('open'); return; }
+  if (btn.classList.contains('active')) { btn.classList.remove('active'); document.documentElement.classList.remove('alarm-sec', 'pr-open'); const groupDrawer = document.getElementById(drawers[group]); if(groupDrawer) groupDrawer.classList.remove('open'); return; }
   // У самому розділі «Повітряна тривога» червона смужка під панеллю «Назад» не потрібна
   document.documentElement.classList.toggle('alarm-sec', tabId === 'air-alarm');
+  document.documentElement.classList.toggle('pr-open', tabId === 'problems-tab'); // «Проблеми міста» — мапа на весь екран (js/problems.js)
   document.querySelectorAll('.main-list-widget, .shopping-drawer, .alert-drawer').forEach(d => d.classList.remove('open'));
   document.querySelectorAll('.tab-btn, .tab-alert').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
@@ -913,6 +914,7 @@ function switchAppTab(tabId, btn, group) {
   btn.classList.add('active'); const targetSection = document.getElementById(tabId); if (targetSection) targetSection.classList.add('active');
   if (tabId === 'alert-volunteers') { try { loadVolunteersData({forceRefresh: true}); } catch(e) { logSectionError('збори ЗСУ', e); } }
   if (tabId === 'map-tab') { try { initCityMap(); } catch(e) { logSectionError('карта міста', e); } }
+  if (tabId === 'problems-tab') { try { prOpen(); } catch(e) { logSectionError('проблеми міста', e); } }
   if (tabId === 'long-trains') { renderLtDelays(); loadLtDelays(); } // затримки поїздів — одразу, далі раз на 5 с
   // затримки електричок від Укрзалізниці — одразу (давні з пам'яті браузера спершу прибираємо), далі раз на 5 с
   if (tabId === 'trains') { renderDelaysBanner(); loadLtDelays(); }
@@ -928,7 +930,8 @@ const TILE_TITLES = {
   'alert-volunteers': 'Допомога ЗСУ', 'alert-promos': 'Акції', 'alert-phoenix': 'ФЕНІКС · розшук',
   'trains': 'Електрички', 'long-trains': 'Потяги', 'buses': 'Автобуси', 'blablacar': 'Попутники', 'map-tab': 'Карта міста',
   'city-guide-tab': 'Міський довідник', 'estate-tab': 'Нерухомість', 'shopping-tab': 'Шопінг', 'flea-market-tab': 'Барахолка',
-  'jobs-tab': 'Вакансії', 'lost-found-tab': 'Знахідки', 'garbage-tab': 'Вивіз сміття', 'air-alarm': 'Повітряна тривога'
+  'jobs-tab': 'Вакансії', 'lost-found-tab': 'Знахідки', 'garbage-tab': 'Вивіз сміття', 'air-alarm': 'Повітряна тривога',
+  'problems-tab': 'Проблеми міста'
 };
 let trainsDelaysKnown = false;   // поки затримки не завантажились, «Мої електрички» в кабінеті не пишуть «без затримки»
 let trainsTileList = null;       // рейси для плитки «Електрички» — ті самі, що в розкладі
@@ -961,7 +964,7 @@ function closeTileSection(fromHistory) {
   if (!root.classList.contains('section-open')) return;
   // Кнопка «Назад» на екрані — це крок назад в історії; закриє вже обробник popstate
   if (!fromHistory && history.state && history.state.tileSection) { history.back(); return; }
-  root.classList.remove('section-open', 'cabinet-open', 'alarm-sec');
+  root.classList.remove('section-open', 'cabinet-open', 'alarm-sec', 'pr-open');
   cabAfter = '';
   document.querySelectorAll('.main-list-widget, .shopping-drawer, .alert-drawer').forEach(d => d.classList.remove('open'));
   document.querySelectorAll('.tab-btn, .tab-alert').forEach(b => b.classList.remove('active'));
@@ -971,6 +974,7 @@ window.addEventListener('popstate', (e) => {
   // У кабінеті «Назад» повертає з підекрана («Сповіщення», «Мої оголошення») на головний екран кабінету
   if (alarmTorchIsOpen()) { alarmTorchClose(true); return; } // «Назад», коли світить ліхтарик, — вимикає його
   const st = e.state || {};
+  if (typeof prOwnsPop === 'function' && prOwnsPop(st)) return; // «Проблеми міста»: крок назад усередині розділу (js/problems.js)
   const root = document.documentElement;
   // Кабінет відкрили з розділу (щоб увійти й подати оголошення) — «Назад» повертає в той самий розділ
   if (root.classList.contains('cabinet-open') && st.tileSection && st.tileSection !== 'cabinet') {
@@ -1288,7 +1292,7 @@ function renderCabinet() {
     top = `
       <div class="cab-hero"><span class="cab-hero-ico">${CAB_USER_ICO}</span><h2>Мій кабінет</h2>
         <p>Увійдіть, щоб подавати оголошення й керувати ними: бачити, що на модерації, і видаляти свої. Сповіщення, «Мій день» і «Обране» працюють і без входу.</p></div>
-      ${cabAfter && CAB_AD_KINDS[cabAfter] ? `<div class="cab-note cab-after"><b>${CAB_AD_KINDS[cabAfter].ico} ${CAB_AD_KINDS[cabAfter].name}: подати оголошення можна лише з входом</b><span>Увійдіть через Google або e-mail — і форма оголошення відкриється сама.</span></div>` : ''}
+      ${cabAfter === 'problems' && typeof prLoginNoteHtml === 'function' ? prLoginNoteHtml() : ''}${cabAfter && CAB_AD_KINDS[cabAfter] ? `<div class="cab-note cab-after"><b>${CAB_AD_KINDS[cabAfter].ico} ${CAB_AD_KINDS[cabAfter].name}: подати оголошення можна лише з входом</b><span>Увійдіть через Google або e-mail — і форма оголошення відкриється сама.</span></div>` : ''}
       <button type="button" class="cab-google" data-act="google">${CAB_G_LOGO}<span>Увійти через Google</span></button>
       ${!cabEmailOpen && !up ? `<button type="button" class="cab-btn cab-btn-ghost cab-wide" data-act="email-open">Увійти через e-mail</button>
       <p class="cab-fine">Входячи, ви погоджуєтеся з <a href="/privacy.html" target="_blank" rel="noopener">політикою конфіденційності</a>.</p>` : `
@@ -1330,6 +1334,7 @@ function renderCabinet() {
   const pushSt = subOn ? `Увімкнено · ${nOn} ${pluralUk(nOn, 'тема', 'теми', 'тем')}` : perm === 'denied' ? 'Заблоковано в браузері' : 'Вимкнено';
   const tiles = `<button type="button" class="th-tile ${cabUser ? 'th-w2' : 'th-w4'}${subOn ? ' th-on' : ''}" data-act="view-push" style="--c:#FFCC00;--rgb:255,204,0">${CAB_BELL_ICO}<span class="th-txt"><span class="th-l">Сповіщення</span><span class="th-d">${pushSt}</span></span></button>`
     + (cabUser ? `<button type="button" class="th-tile th-w2" data-act="view-ads" style="--c:#00FF9C;--rgb:0,255,156">${CAB_ADS_ICO}<span class="th-txt"><span class="th-l">Мої оголошення</span><span class="th-d">${cabAdsTileText()}</span></span></button>` : '')
+    + (cabUser && typeof prCabTileHtml === 'function' ? prCabTileHtml() : '') // «Мої звернення» — «Проблеми міста» (бета)
     + cabMineTilesHtml()
     + `<button type="button" class="th-tile th-w4${cabUser && cabSup.unread ? ' th-on' : ''}" data-act="view-support" style="--c:#00E5FF;--rgb:0,229,255">${CAB_ICO_SUPPORT}<span class="th-txt"><span class="th-l">Техпідтримка</span><span class="th-d">${cabSupTileText()}</span></span></button>`
     + (cabUser && cabIsAdmin ? `<button type="button" class="th-tile th-w4" data-act="view-stats" style="--c:#7cc4ff;--rgb:124,196,255">${CAB_STATS_ICO}<span class="th-txt"><span class="th-l">Статистика</span><span class="th-d">${cabStatsTileText()}</span></span></button>` : '');
@@ -2191,6 +2196,12 @@ function cabLoginFirst(kind) {
 }
 // Щойно ввійшли — повернутися в розділ і відкрити форму, заради якої входили
 function cabRunAfter() {
+  if (cabAfter === 'problems') {
+    cabAfter = '';
+    if (history.state && history.state.back === 'section') { try { history.back(); } catch (e) {} }
+    setTimeout(() => { if (cabUser && typeof prAfterLogin === 'function') prAfterLogin(); }, 150);
+    return;
+  }
   const k = CAB_AD_KINDS[cabAfter];
   cabAfter = '';
   if (!k || !k.form) return;
@@ -2598,6 +2609,7 @@ async function cabAction(act, btn) {
   if (act === 'retry') { cabState = 'idle'; ensureAuth(); return; }
   if (act === 'view-push' || act === 'view-ads' || act === 'view-stats' || act === 'view-fav' || act === 'view-me' || act === 'view-support') { cabShowView(act.slice(5)); return; }
   if (act === 'sup-new') { supportOpen(); return; }
+  if (act === 'view-problems') { if (typeof prOpenMine === 'function') prOpenMine(); return; } // «Проблеми міста» (бета)
   if (act === 'sup-reload') { cabSupLoad(); return; }
   if (act === 'sup-signin') { try { history.back(); } catch (e) { cabShowView('home'); } return; }
   if (/^(day|home|tr|fav|me)-/.test(act)) return cabMineAction(act, btn); // особисте — і без входу

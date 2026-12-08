@@ -1,0 +1,200 @@
+/* «Проблеми міста» (08.12.2026, поки бета: ?tiles=1) — мапа звернень мешканців, картка, нове звернення в 2 кроки,
+   «Мої звернення». Розмітку малює js/problems.js у #pr-root; розділ відкривається плиткою як інші (openTileSection). */
+
+/* Плитка на головній і «Мої звернення» в кабінеті — лише в беті */
+html:not(.beta-mode) .beta-only{display:none!important}
+
+/* Розділ — на весь екран під панеллю «Назад»: мапа без відступів шторки */
+html.tiles-mode.pr-open .main-list-widget.open{padding:0;overflow:hidden}
+html.pr-open #problems-tab.active{height:100%;animation:none}
+.pr{position:relative;height:100%;min-height:420px;overflow:hidden;color:#fff;font-size:14px;line-height:1.4;
+  background:linear-gradient(170deg,#1e3c72 0%,#2a5298 45%,#0d5f9e 100%)}
+html:not(.tiles-mode) .pr{height:75vh;border-radius:18px}
+.pr svg{display:block;flex:0 0 auto}
+.pr button{-webkit-appearance:none;appearance:none;font:inherit;color:inherit;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pr [hidden]{display:none!important}
+
+/* Права частина панелі «Назад»: «Списком» / «Мапою», «Крок 1 з 2» */
+.sb-pr{display:none;margin-left:auto;align-items:center;flex:0 0 auto}
+html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
+.sb-pr-btn{-webkit-appearance:none;appearance:none;border:0;margin:0;font:inherit;display:flex;align-items:center;gap:6px;padding:8px 11px;border-radius:12px;
+  background:rgba(255,255,255,0.12);color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+.sb-pr-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sb-pr-step{font-size:12.5px;font-weight:800;color:rgba(255,255,255,0.7);white-space:nowrap}
+
+/* Мапа */
+.pr-mapwrap{position:absolute;inset:0}
+.pr:not([data-view="map"]):not([data-view="place"]) .pr-mapwrap{display:none}
+.pr-map{position:absolute;inset:0;z-index:0;background:#e8e4dc}
+.pr-map .leaflet-container,.pr-map.leaflet-container{font-family:inherit;background:#e8e4dc}
+.pr-map .leaflet-control-attribution{font-size:9.5px}
+.pr-map .leaflet-top{top:52px}
+.pr-map-err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#1e3c72;font-weight:700}
+
+/* Мітки */
+.pr-pin-ic{background:none;border:0}
+.pr-pin{position:relative;width:36px;height:46px;transition:transform .15s ease}
+.pr-pinb{position:absolute;left:1px;top:1px;width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:2.5px solid #fff;
+  box-shadow:-2px 3px 8px rgba(0,0,0,.38);display:grid;place-items:center;box-sizing:border-box}
+.pr-pinb svg{transform:rotate(45deg);color:#fff}
+.pr-pinb.dark svg{color:#3a2a00}
+.pr-pin.done .pr-pinb{background:color-mix(in srgb,var(--c) 38%,#8a94a3)}
+.pr-pok{position:absolute;right:-4px;top:-4px;width:18px;height:18px;border-radius:50%;background:#16a34a;border:2px solid #fff;display:grid;place-items:center;color:#fff;box-sizing:border-box}
+.pr-pin.big{transform:scale(1.35);transform-origin:18px 42px}
+.pr-ring{position:absolute;left:4px;top:36px;width:28px;height:12px;border-radius:50%;border:3px solid var(--c);background:color-mix(in srgb,var(--c) 30%,transparent);box-sizing:border-box}
+
+/* Фільтри вгорі мапи */
+.pr-top{position:absolute;z-index:1000;top:10px;left:0;right:0;pointer-events:none}
+.pr-chips{display:flex;gap:6px;padding:0 12px;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+.pr-chips::-webkit-scrollbar{display:none}
+.pr-chip{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;height:34px;padding:0 12px;border-radius:17px;background:rgba(10,24,56,.86);border:1px solid rgba(255,255,255,.16);
+  font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.28)}
+.pr-chip.on{background:#ffcc00;color:#061631;border-color:#ffcc00}
+.pr-chip .n{font-weight:900;opacity:.62}
+.pr-chip.mine{margin-left:auto}
+.pr-page .pr-chips{padding:0;margin:0 0 12px}
+.pr-page .pr-chip{box-shadow:none}
+
+/* Підказка «Де проблема?» */
+.pr-hint{margin:0 12px;padding:11px 14px;border-radius:14px;background:rgba(10,24,56,.9);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 16px rgba(0,0,0,.3);pointer-events:auto}
+.pr-hint b{display:block;font-size:15px;font-weight:900;margin-bottom:2px}
+.pr-hint span{font-size:13px;font-weight:600;color:rgba(255,255,255,.85)}
+
+/* Мітка в центрі мапи (крок 1) */
+.pr-pick{position:absolute;z-index:900;left:50%;top:50%;width:44px;height:56px;margin:-54px 0 0 -22px;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
+.pr-pick-dot{position:absolute;z-index:899;left:50%;top:50%;width:10px;height:5px;margin:-2px 0 0 -5px;border-radius:50%;background:rgba(0,0,0,.35);pointer-events:none}
+.pr:not([data-view="place"]) .pr-pick,.pr:not([data-view="place"]) .pr-pick-dot,.pr:not([data-view="place"]) .pr-locate{display:none}
+.pr-locate{position:absolute;z-index:1000;right:12px;display:flex;align-items:center;gap:8px;height:42px;padding:0 15px;border-radius:21px;border:0;background:#fff;color:#0b1d3a;
+  font-size:14px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.pr-locate[disabled]{opacity:.6}
+
+/* Низ мапи: легенда, кнопка, панель місця */
+.pr-bot{position:absolute;z-index:1000;left:0;right:0;bottom:0;padding:40px 16px calc(14px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(to top,rgba(14,32,72,.97) 0%,rgba(14,32,72,.92) 58%,rgba(14,32,72,0) 100%);pointer-events:none}
+.pr-bot>*{pointer-events:auto}
+.pr-bot-in{max-width:760px;margin:0 auto}
+.pr-legend{display:flex;gap:6px;margin:0 -16px 12px;padding:0 16px;overflow-x:auto;scrollbar-width:none}
+.pr-legend::-webkit-scrollbar{display:none}
+.pr-lg{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;height:30px;padding:0 11px;border-radius:15px;background:rgba(10,24,56,.8);border:1px solid rgba(255,255,255,.14);font-size:12px;font-weight:800}
+.pr-lg i{width:10px;height:10px;border-radius:50%;background:var(--c);display:block}
+.pr-lg.off{opacity:.45;text-decoration:line-through}
+.pr-cta{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:54px;border-radius:16px;border:0;background:#ffcc00;color:#061631!important;font-size:16.5px;font-weight:900;
+  letter-spacing:-.2px;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.pr-cta:active{transform:scale(.985)}
+.pr-cta.go{background:linear-gradient(135deg,#00ff9c,#00b8ff);color:#0b1d3a!important}
+.pr-cta[disabled]{opacity:.55;cursor:default}
+.pr-under{margin-top:8px;text-align:center;font-size:12px;font-weight:700;color:rgba(255,255,255,.62)}
+.pr-float{margin:0 0 10px;padding:10px 12px;border-radius:14px;background:rgba(10,24,56,.9);border:1px solid rgba(255,255,255,.16);font-size:13px;font-weight:700;line-height:1.4;
+  display:flex;align-items:center;gap:10px}
+.pr-float.ok{border-color:rgba(0,255,156,.5);background:rgba(6,40,40,.92)}
+.pr-float.ok svg{color:#00ff9c}
+.pr-float>span{flex:1;min-width:0}
+.pr-float .pr-link{white-space:nowrap}
+.pr-place{border-radius:20px 20px 0 0;margin:0 -16px calc(-14px - env(safe-area-inset-bottom,0px));padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));
+  background:#123067;border-top:1px solid rgba(255,255,255,.16);box-shadow:0 -10px 26px rgba(0,0,0,.3)}
+.pr-bot.place{padding-top:0;background:none}
+.pr-place-addr{font-size:17px;font-weight:900;line-height:1.25;margin:2px 0 2px}
+.pr-place-sub{font-size:12px;font-weight:700;color:rgba(255,255,255,.6);margin-bottom:10px}
+.pr-place-sub.bad{color:#ff9aa2}
+
+/* Підписи, поля */
+.pr-flabel{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 2px 6px;font-size:11.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:rgba(255,255,255,.72)}
+.pr-flabel em{font-style:normal;text-transform:none;letter-spacing:0;color:rgba(255,255,255,.5);font-weight:700}
+.pr-input,.pr-ta{width:100%;box-sizing:border-box;margin:0;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.25);color:#fff;font:inherit;font-size:15px;
+  padding:11px 12px;outline:none;-webkit-appearance:none;appearance:none}
+.pr-input:focus,.pr-ta:focus{border-color:#00ff9c;box-shadow:0 0 0 3px rgba(0,255,156,.18)}
+.pr-input::placeholder,.pr-ta::placeholder{color:rgba(255,255,255,.42)}
+.pr-ta{min-height:112px;resize:vertical;line-height:1.42;padding-bottom:24px}
+.pr-ta-wrap{position:relative}
+.pr-ta-cnt{position:absolute;right:10px;bottom:7px;font-size:11px;font-weight:700;color:rgba(255,255,255,.5);pointer-events:none}
+.pr-place .pr-input{margin-bottom:12px}
+
+/* Сторінки: список, форма, «Мої звернення» */
+.pr-page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.pr-page-in{max-width:760px;margin:0 auto;padding:12px 14px calc(120px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
+.pr-page-in.nodock{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+.pr-dock{position:absolute;z-index:1100;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,#0f2b5c 70%,rgba(15,43,92,0))}
+.pr-dock-in{max-width:760px;margin:0 auto}
+.pr-card{background:rgba(6,14,36,.45);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px}
+.pr-locrow{display:flex;align-items:center;gap:10px}
+.pr-locrow>svg{color:#ffcc00}
+.pr-locrow .lt{flex:1;min-width:0;font-size:14px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.pr-locrow .lt span{display:block;font-size:12px;font-weight:700;color:rgba(255,255,255,.6)}
+.pr-link{border:0;background:none;padding:6px 2px;font-size:13.5px;font-weight:800;color:#7dd3fc!important;white-space:nowrap}
+.pr-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pr-slot{position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:rgba(0,0,0,.25)}
+.pr-slot img{width:100%;height:100%;object-fit:cover;display:block}
+.pr-slot .rm{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.62);display:grid;place-items:center;padding:0}
+button.pr-slot.add{border:2px dashed rgba(255,255,255,.38);background:rgba(255,255,255,.05);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  font-size:12.5px;font-weight:800;color:rgba(255,255,255,.9);padding:0;width:100%}
+.pr-hint-s{font-size:12px;font-weight:600;color:rgba(255,255,255,.62);margin:7px 2px 0}
+.pr-cats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.pr-cat{min-height:62px;border-radius:14px;background:rgba(6,14,36,.5);border:1px solid rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  font-size:11.5px;font-weight:800;padding:6px 2px;line-height:1.15;text-align:center}
+.pr-cat svg{color:var(--c)}
+.pr-cat.on{background:color-mix(in srgb,var(--c) 24%,rgba(6,14,36,.5));border:2px solid var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 45%,transparent)}
+@media (max-width:360px){ .pr-cat{font-size:10.5px} }
+.pr-note{display:flex;gap:10px;padding:11px 12px;border-radius:14px;font-size:13px;line-height:1.45;background:rgba(255,204,0,.1);border:1px solid rgba(255,204,0,.45)}
+.pr-note>svg{color:#ffcc00;margin-top:1px}
+.pr-note b{display:block;color:#ffcc00;font-size:14px;margin-bottom:2px}
+
+/* Значки */
+.pr-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pr-pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:12px;font-size:12px;font-weight:900;white-space:nowrap;color:var(--pc);
+  background:color-mix(in srgb,var(--pc) 15%,transparent);border:1px solid color-mix(in srgb,var(--pc) 48%,transparent);box-sizing:border-box}
+.pr-cchip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px 0 7px;border-radius:12px;font-size:12px;font-weight:900;color:#061631;background:var(--c);white-space:nowrap}
+
+/* Картка звернення */
+.pr-sheet{position:absolute;z-index:1200;left:0;right:0;bottom:0;max-height:min(84%,760px);display:flex;flex-direction:column;border-radius:24px 24px 0 0;
+  background:linear-gradient(180deg,#1b3f7c 0%,#132f60 60%,#10295a 100%);border-top:1px solid rgba(255,255,255,.2);box-shadow:0 -12px 30px rgba(0,0,0,.35);
+  animation:prUp .22s ease-out}
+.pr-sheet.full{top:8px;max-height:none}
+@keyframes prUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@media (min-width:800px){ .pr-sheet{left:50%;right:auto;width:760px;margin-left:-380px} }
+.pr-sheet-scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 16px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+.pr-grab{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.35);margin:0 auto 2px;flex:0 0 auto}
+.pr-x{position:absolute;z-index:2;right:12px;top:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.4);display:grid;place-items:center;padding:0}
+.pr-ph{position:relative;border-radius:16px;overflow:hidden;background:#0b1730;flex:0 0 auto}
+.pr-ph-strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:16/10}
+.pr-ph-strip::-webkit-scrollbar{display:none}
+.pr-ph-strip img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center;display:block;cursor:zoom-in}
+.pr-ph .cnt{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.55);font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:10px;pointer-events:none}
+.pr-h1{font-size:19px;font-weight:900;line-height:1.25;letter-spacing:-.2px;margin:0;overflow-wrap:anywhere}
+.pr-addr{display:flex;align-items:flex-start;gap:6px;font-size:13.5px;font-weight:700;color:rgba(255,255,255,.86);overflow-wrap:anywhere}
+.pr-addr svg{color:#ffcc00;margin-top:1px}
+.pr-txt{font-size:14.5px;line-height:1.48;color:rgba(255,255,255,.93);margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.pr-meta{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:rgba(255,255,255,.65)}
+.pr-ava{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;color:rgba(255,255,255,.8)}
+.pr-btns{display:flex;gap:8px}
+.pr-btn{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.26);background:rgba(255,255,255,.12);
+  font-size:14px;font-weight:800;color:#fff}
+.pr-btn.fill{flex:1}
+.pr-btn.sup{border-color:rgba(0,255,156,.55);background:rgba(0,255,156,.12);color:#8ff0c4}
+.pr-btn.sup.on{background:#00d98a;border-color:#00d98a;color:#062a1c}
+.pr-btn[disabled]{opacity:.6}
+.pr-sec{font-size:11.5px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.pr-state{padding:11px 12px;border-radius:14px;font-size:13px;line-height:1.45;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}
+.pr-state.bad{background:rgba(255,77,77,.1);border-color:rgba(255,154,162,.5)}
+.pr-state b{display:block;margin-bottom:2px}
+.pr-tl-i{position:relative;display:grid;grid-template-columns:18px 1fr;gap:9px;padding-bottom:11px}
+.pr-tl-dot{width:12px;height:12px;border-radius:50%;margin:3px 3px 0;background:#00ff9c;box-shadow:0 0 0 3px rgba(0,255,156,.2)}
+.pr-tl-i:not(:last-child)::before{content:'';position:absolute;left:8px;top:18px;bottom:0;width:2px;background:rgba(255,255,255,.2)}
+.pr-tl-t{font-size:13.5px;font-weight:700;line-height:1.35}
+.pr-tl-t small{display:block;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.78);margin-top:1px;white-space:pre-line;overflow-wrap:anywhere}
+.pr-tl-d{font-size:11.5px;color:rgba(255,255,255,.55);font-weight:700;margin-top:1px}
+
+/* Рядки списку й «Моїх звернень» */
+.pr-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:2px 2px -4px;font-size:12px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:rgba(255,255,255,.62)}
+.pr-head em{font-style:normal;color:#6ef2b4}
+.pr-item{display:grid;grid-template-columns:66px 1fr;gap:11px;padding:10px;align-items:start;text-align:left;width:100%;border-radius:16px;background:rgba(6,14,36,.45);
+  border:1px solid rgba(255,255,255,.12)}
+.pr-item .th{width:66px;height:66px;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.25)}
+.pr-item .th img{width:100%;height:100%;object-fit:cover;display:block}
+.pr-item .mt{font-size:14.5px;font-weight:900;line-height:1.25;margin-bottom:5px;overflow-wrap:anywhere}
+.pr-item .ms{font-size:12.5px;font-weight:600;line-height:1.38;color:rgba(255,255,255,.74);margin-top:5px;overflow-wrap:anywhere}
+.pr-item.dim .th{opacity:.6}
+.pr-empty{text-align:center;padding:26px 12px;color:rgba(255,255,255,.8);font-size:14px;font-weight:700;line-height:1.45}
+.pr-empty .pr-btn{margin:12px auto 0}
+.pr-login{display:flex;flex-direction:column;gap:12px;text-align:center;padding:18px 14px}
+.pr-login b{font-size:18px;font-weight:900}
+.pr-login p{margin:0;color:rgba(255,255,255,.82);font-size:14px;line-height:1.45}
