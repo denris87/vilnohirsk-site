@@ -1,6 +1,7 @@
 // «Проблеми міста» (08.12.2026, поки бета: vilnohirsk.online/?tiles=1). Мешканці позначають на мапі проблему —
 // сухе дерево, калюжі, яму, темну вулицю — з фото й описом. Надіслати чи підтримати можна лише з входом
-// у «Мій кабінет»; на мапі — без імені й пошти, підпис «Мешканець». Спершу звернення перевіряє адміністратор
+// у «Мій кабінет» (надіслати тимчасово можна й без входу — так скаже сервер полем noLogin поруч із мапою);
+// на мапі — без імені й пошти, підпис «Мешканець». Спершу звернення перевіряє адміністратор
 // (застосунок «Адмінка ВО»), потім воно на мапі зі станом: Нове → Передано → В роботі → Вирішено.
 // Сервер — воркер «Адмінки ВО» (/public/problems), мапа — Leaflet + OpenStreetMap, адреса за міткою — Nominatim.
 // Розділ відкривається плиткою, як інші (openTileSection('problems-tab', 'schedule')); кроки всередині
@@ -73,6 +74,8 @@ const PR = {
   map: null, layer: null, mapTries: 0, placeTimer: 0, geoSeq: 0,
   mine: null, mineAt: 0, mineUid: '', mineState: 'idle', supported: new Set(),
   draft: null, sending: false, done: 0,
+  doneGuest: false,         // останнє надіслали без входу — у «Моїх» його не буде
+  noLogin: false,           // сервер дозволяє надіслати без входу (тимчасово, з 08.12.2026)
   after: null,              // що зробити, щойно людина ввійде: { kind: 'new' } | { kind: 'support', id }
   mounted: false,
 };
@@ -313,7 +316,7 @@ function prRenderBot() {
     const legend = present.length ? `<div class="pr-legend">${present.map(k => `<button type="button" class="pr-lg${PR.hidden.has(k) ? ' off' : ''}" data-pr="cat" data-v="${k}" aria-pressed="${!PR.hidden.has(k)}"><i style="--c:${PR_CATS[k].c}"></i>${prEsc(PR_CATS[k].name)}</button>`).join('')}</div>` : '';
     let float = '';
     if (PR.done) {
-      float = `<div class="pr-float ok">${prIco('check', 20, 3)}<span>Звернення №${PR.done} надіслано на перевірку. Після перевірки воно з'явиться на мапі.</span><button type="button" class="pr-link" data-pr="mine">Мої звернення</button></div>`;
+      float = `<div class="pr-float ok">${prIco('check', 20, 3)}<span>Звернення №${PR.done} надіслано на перевірку. Після перевірки воно з'явиться на мапі.</span>${PR.doneGuest ? '' : '<button type="button" class="pr-link" data-pr="mine">Мої звернення</button>'}</div>`;
     } else if (PR.loading && !PR.items) {
       float = '<div class="pr-float"><span>Завантаження звернень…</span></div>';
     } else if (PR.error && !PR.items) {
@@ -402,7 +405,7 @@ function prFormHtml() {
     <div><div class="pr-flabel">Фото <em>до ${PR_PHOTOS}</em></div><div class="pr-slots">${slots}</div><div class="pr-hint-s">Людей і номери авто краще не знімати.</div></div>
     <div><div class="pr-flabel">Що сталося?</div><div class="pr-cats">${cats}</div></div>
     <div><label class="pr-flabel" for="pr-text">Опис</label><div class="pr-ta-wrap"><textarea class="pr-ta" id="pr-text" maxlength="${PR_TEXT_MAX}" rows="4" placeholder="Що сталося й чим це заважає? Напр.: після дощу весь тротуар біля зупинки в калюжах">${prEsc(d.text)}</textarea><span class="pr-ta-cnt" id="pr-text-cnt">${d.text.length} / ${PR_TEXT_MAX}</span></div></div>
-    <div class="pr-note">${prIco('shield', 20, 2.2)}<div><b>Ваше ім'я не публікуємо</b>На мапі — лише фото, місце й опис з підписом «Мешканець». Ім'я та пошту бачить тільки адміністратор. Дані з фото (телефон, GPS) видаляємо.</div></div>
+    <div class="pr-note">${prIco('shield', 20, 2.2)}<div><b>Ваше ім'я не публікуємо</b>На мапі — лише фото, місце й опис з підписом «Мешканець».${cabUser ? ' Ім\'я та пошту бачить тільки адміністратор.' : ''} Дані з фото (телефон, GPS) видаляємо.</div></div>
   </div>
   <div class="pr-dock"><div class="pr-dock-in"><button type="button" class="pr-cta go" data-pr="send"${PR.sending ? ' disabled' : ''}>${PR.sending ? 'Надсилаємо…' : `${prIco('check', 20, 3)}Надіслати на перевірку`}</button><div class="pr-under">Після перевірки звернення з'явиться на мапі</div></div></div>`;
 }
@@ -410,7 +413,9 @@ function prFormHtml() {
 function prMineHtml() {
   let body;
   if (!cabUser) {
-    body = `<div class="pr-card pr-login"><b>Мої звернення</b><p>Увійдіть у «Мій кабінет», щоб надсилати звернення й стежити за ними: що на перевірці, передано чи вже вирішено.</p>
+    body = `<div class="pr-card pr-login"><b>Мої звернення</b><p>${PR.noLogin
+      ? 'Увійдіть у «Мій кабінет», щоб стежити за своїми зверненнями: що на перевірці, передано чи вже вирішено. Надіслані без входу тут не з\'являються — їх видно на мапі після перевірки.'
+      : 'Увійдіть у «Мій кабінет», щоб надсилати звернення й стежити за ними: що на перевірці, передано чи вже вирішено.'}</p>
       <button type="button" class="pr-cta" data-pr="login">Увійти</button></div>`;
   } else if (!PR.mine) {
     body = `<div class="pr-empty">${PR.mineState === 'error' ? 'Не вдалося завантажити ваші звернення.<br><button type="button" class="pr-btn" data-pr="minereload">Спробувати ще раз</button>' : 'Завантаження…'}</div>`;
@@ -648,23 +653,26 @@ async function prSend() {
   const ta = document.getElementById('pr-text'); if (ta) PR.draft.text = ta.value.slice(0, PR_TEXT_MAX);
   const err = prCheck();
   if (err) { showToast(err, 'error'); return; }
-  if (!cabUser) { prLoginFirst({ kind: 'form' }); return; }
-  if (prNeedsVerify()) { showToast('Підтвердьте e-mail: лист — у вашій пошті, далі «Я підтвердив» у «Моєму кабінеті»', 'info'); return; }
+  // Тимчасово (сервер: noLogin) — і без входу; хто ввійшов, той надсилає від себе (звернення буде в «Моїх»)
+  if (!cabUser && !PR.noLogin) { prLoginFirst({ kind: 'form' }); return; }
+  if (prNeedsVerify() && !PR.noLogin) { showToast('Підтвердьте e-mail: лист — у вашій пошті, далі «Я підтвердив» у «Моєму кабінеті»', 'info'); return; }
   const d = PR.draft, u = cabUser;
   PR.sending = true; prRenderPage();
   try {
-    const j = await prPost('/new', { idToken: await u.getIdToken(), lat: d.lat, lng: d.lng, address: d.address, landmark: d.landmark.trim(),
+    const j = await prPost('/new', { idToken: u ? await u.getIdToken() : '', lat: d.lat, lng: d.lng, address: d.address, landmark: d.landmark.trim(),
       cat: d.cat, text: d.text.trim(), photos: d.photos }, 90000);
     PR.done = j.id || 0;
+    PR.doneGuest = !u;
     PR.draft = prBlankDraft();
-    if (j.item && PR.mine && PR.mineUid === u.uid) PR.mine.unshift(j.item);
+    if (u && j.item && PR.mine && PR.mineUid === u.uid) PR.mine.unshift(j.item);
     PR.mineAt = 0;
     try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'problem_sent', problem_cat: d.cat }); } catch (e) {}
     PR.sending = false;
     prGoMap();
   } catch (e) {
     PR.sending = false; prRenderPage();
-    if (e.login) { prLoginFirst({ kind: 'form' }); return; }
+    // Сервер знову просить вхід (без входу вже не можна) — до кабінету, як раніше
+    if (e.login) { PR.noLogin = false; prLoginFirst({ kind: 'form' }); return; }
     showToast('⚠️ ' + prErrText(e), 'error');
   }
 }
@@ -679,6 +687,7 @@ function prLoginFirst(after) {
   try { history.pushState({ tileSection: 'cabinet', back: 'section' }, ''); } catch (e) {}
 }
 function prLoginNoteHtml() {
+  if (PR.noLogin) return `<div class="cab-note cab-after"><b>📍 Проблеми міста: підтримати звернення й бачити свої можна лише з входом</b><span>Так підтримку не накрутять. Ваше ім'я та пошту на мапі не показуємо — лише «Мешканець».</span></div>`;
   return `<div class="cab-note cab-after"><b>📍 Проблеми міста: повідомляти й підтримувати можна лише з входом</b><span>Так на мапі не буде фейків і спаму. Ваше ім'я та пошту на мапі не показуємо — лише «Мешканець».</span></div>`;
 }
 function prAfterLogin() {
@@ -692,9 +701,16 @@ function prAfterLogin() {
 }
 
 function prStartNew() {
-  cabWhenKnown(() => {
-    if (!cabUser) { prLoginFirst({ kind: 'new' }); return; }
-    if (prNeedsVerify()) { showToast('Підтвердьте e-mail: лист — у вашій пошті, далі «Я підтвердив» у «Моєму кабінеті»', 'info'); return; }
+  cabWhenKnown(async () => {
+    // Чи можна без входу, сервер каже разом із мапою — якщо вона ще вантажиться, чекаємо
+    if (!cabUser && PR.loading) {
+      await PR.loading;
+      const root = document.documentElement;
+      if (!root.classList.contains('pr-open') || root.classList.contains('cabinet-open')) return; // поки чекали, розділ закрили
+    }
+    if (!cabUser && !PR.noLogin) { prLoginFirst({ kind: 'new' }); return; }
+    if (prNeedsVerify() && !PR.noLogin) { showToast('Підтвердьте e-mail: лист — у вашій пошті, далі «Я підтвердив» у «Моєму кабінеті»', 'info'); return; }
+    if (PR.view === 'place' || PR.view === 'form') return;
     PR.done = 0;
     prGo('place');
   });
@@ -710,6 +726,7 @@ async function prLoad(force) {
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
       PR.items = (Array.isArray(j.items) ? j.items : []).filter(p => p && Number.isFinite(p.lat) && Number.isFinite(p.lng) && p.id);
+      PR.noLogin = j.noLogin === true;
       PR.at = Date.now();
     } catch (e) {
       PR.error = 'Не вдалося завантажити звернення';
