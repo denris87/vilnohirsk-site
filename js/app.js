@@ -914,7 +914,8 @@ function switchAppTab(tabId, btn, group) {
   if (tabId === 'alert-volunteers') { try { loadVolunteersData({forceRefresh: true}); } catch(e) { logSectionError('збори ЗСУ', e); } }
   if (tabId === 'map-tab') { try { initCityMap(); } catch(e) { logSectionError('карта міста', e); } }
   if (tabId === 'long-trains') { renderLtDelays(); loadLtDelays(); } // затримки поїздів — одразу, далі раз на 5 с
-  if (tabId === 'trains') loadLtDelays(); // затримки електричок від Укрзалізниці — одразу, далі раз на 5 с
+  // затримки електричок від Укрзалізниці — одразу (давні з пам'яті браузера спершу прибираємо), далі раз на 5 с
+  if (tabId === 'trains') { renderDelaysBanner(); loadLtDelays(); }
   window.dataLayer = window.dataLayer || []; window.dataLayer.push({ 'event': 'tab_view', 'tab_name': tabId, 'tab_group': group });
 }
 
@@ -3563,10 +3564,11 @@ async function loadDelaysData() {
 // Електрички з даних Укрзалізниці (/api/uz-delays, kind: suburban) — для карток банера. Лише ті, що
 // запізнюються й ще не проїхали Вільногірськ: прогноз прибуття — до Вільногірська, затримка — на цій зупинці,
 // «прямує зі ст.» — остання пройдена станція; train — увесь поїзд (зупинки, кінцева) для картки.
-// Скасовані й ті, що вже проїхали, у банер не потрапляють.
+// Скасовані й ті, що вже проїхали, у банер не потрапляють. Дані несвіжі (ltdPageOk) — жодної: зникла електричка
+// зі сторінки УЗ — зникає й тут
 function ltdSuburbanDelays() {
   const d = ltdData;
-  if (!d || !d.ok || !Array.isArray(d.trains)) return [];
+  if (!d || !d.ok || !Array.isArray(d.trains) || !ltdPageOk('suburban')) return [];
   const upd = ltdHm(d.pages && d.pages.suburban && d.pages.suburban.updated);
   const devMin = (v) => { const m = /^\+\s*(\d{1,2}):(\d{2})$/.exec(String(v || '').trim()); return m ? +m[1] * 60 + +m[2] : 0; };
   return d.trains.filter(t => t && t.kind === 'suburban' && !t.cancelled && t.vil && !t.vil.passed && (t.vil.fc || t.vil.sched)).map(t => {
@@ -3612,28 +3614,35 @@ function renderDelaysBanner() {
     delays.forEach(d => { const k = String(d.number).replace(/\D/g, ''); if (k) trainsTileDelays[k] = parseDelayMinutes(d); });
     renderTrainsTile();
 
+    // Дані УЗ є (сервер їх віддає), але несвіжі — її електричок не показуємо, доки не надійдуть нові: замість
+    // «усі за розкладом» — «перевіряємо», а біля інших карток — примітка
+    const lost = ltdFails >= 2 && (!ltdOkAt || Date.now() - ltdOkAt > 60 * 1000);
+    const uzWait = !!ltdData && !ltdData.off && !ltdPageOk('suburban');
+    const subPg = (ltdData && ltdData.pages && ltdData.pages.suburban) || {};
+    const uzDown = uzWait && !lost && !!(ltdData.ok && subPg.error);
+    const waitTxt = lost ? 'Немає зв\'язку із сервером — спробуємо ще' : uzDown ? 'Укрзалізниця не відповідає — спробуємо ще' : 'Оновлюємо дані Укрзалізниці';
     if (delays.length === 0) {
-      // Затримок немає — показуємо спокійний зелений статус замість порожнечі
-      if (dataChanged('render_delays', 'ok')) {
-        host.className = 'trains-status-ok';
-        host.innerHTML = `<span class="ok-ico">🚆</span><span class="ok-txt"><span class="ok-title">Усі електрички — за розкладом</span><span class="ok-sub">Затримок зараз немає, гарної дороги!</span></span>`;
+      // Затримок немає — спокійний зелений статус замість порожнечі; дані УЗ ще оновлюються — нейтральне «перевіряємо»
+      if (dataChanged('render_delays', uzWait ? 'wait:' + waitTxt : 'ok')) {
+        host.className = 'trains-status-ok' + (uzWait ? ' wait' : '');
+        host.innerHTML = uzWait
+          ? `<span class="ok-ico">🔄</span><span class="ok-txt"><span class="ok-title">Перевіряємо затримки електричок…</span><span class="ok-sub">${escapeHTML(waitTxt)}</span></span>`
+          : `<span class="ok-ico">🚆</span><span class="ok-txt"><span class="ok-title">Усі електрички — за розкладом</span><span class="ok-sub">Затримок зараз немає, гарної дороги!</span></span>`;
       }
       host.style.display = 'flex'; // .trains-status-ok — flex; block тут ламав вирівнювання іконки
       return;
     }
     // Банер затримок — у форматі «Застосунок»: картка на кожну електричку, затримки червоним.
     // Перезбираємо лише коли щось змінилось; розгорнуті зупинки лишаються розгорнутими
-    const lost = ltdFails >= 2 && (!ltdOkAt || Date.now() - ltdOkAt > 60 * 1000);
     const sub = (uzPicked.length && ltdData.pages && ltdData.pages.suburban) || {};
-    const uzStale = uzPicked.length > 0 && (ltdData.fresh === false || lost);
-    const subHm = ltdHm(sub.updated), subAt = Date.parse(sub.at) || +sub.at || 0;
+    const subHm = ltdHm(sub.updated), subAt = +sub.at || Date.parse(sub.at) || 0;
     const foot = uzPicked.length ? `Дані Укрзалізниці${subHm ? ` · оновлено о ${subHm}` : ''}${subAt ? ` · перевірено о ${alarmKyiv(subAt).hms}` : ''}` : '';
-    if (!dataChanged('render_delays', { cards: delays.map(d => ({ d: d, at: stampOf(d) })), foot, uzStale, lost })) { host.style.display = 'block'; return; }
+    if (!dataChanged('render_delays', { cards: delays.map(d => ({ d: d, at: stampOf(d) })), foot, uzWait: uzWait ? waitTxt : '' })) { host.style.display = 'block'; return; }
     host.className = 'uzc-panel';
     const cards = delays.map((d, i) => d.train ? uzcTrainHtml(d, i, subHm) : uzcPlainHtml(d, stampOf(d))).join('');
     host.innerHTML = `<div class="uzc-head"><span class="uzc-title"><span class="delay-live-dot"></span>Затримки електричок</span><span class="uzc-cnt">${delays.length}</span></div>` +
       `<div class="uzc-sub">Дніпро — Кам'янське — Вільногірськ — П'ятихатки</div>` +
-      (uzStale ? `<div class="uzc-note">⚠️ ${lost ? 'Немає зв\'язку із сервером — дані Укрзалізниці могли застаріти' : 'Укрзалізниця давно не оновлювала дані — вони могли застаріти'}</div>` : '') +
+      (uzWait ? `<div class="uzc-note">⚠️ ${escapeHTML(waitTxt)} — затримки з її сайту покажемо, щойно надійдуть</div>` : '') +
       cards + (foot ? `<div class="uzc-foot">${escapeHTML(foot)}</div>` : '');
     host.style.display = 'block';
   } catch (e) { logSectionError('затримки електричок', e); invalidateRender('render_delays'); hide(); }
@@ -4858,6 +4867,18 @@ function ltdFetch() {
   })();
   return ltdPending;
 }
+// Дані сторінки Укрзалізниці key (long / regional / suburban), яким можна вірити зараз. Поїзд, якого вже немає на
+// сторінці УЗ, не має лишатися й у нас, тож показуємо лише свіже. Браузер мав отримати відповідь сервера недавно:
+// поки шторка «Потяги» чи «Електрички» відкрита й питає раз на 5 с — до 30 с; на головній, де дані оновлюються раз
+// на 2 хв, — до 2,5 хв. А сервер мав брати цю сторінку УЗ не давніше 90 с тому (за його ж годинником).
+// Вкладку повернули через годину чи шторку відкрили знову — старий список не показуємо, чекаємо свіжого
+function ltdPageOk(key) {
+  const d = ltdData;
+  if (!d || !d.ok || !ltdOkAt) return false;
+  if (Date.now() - ltdOkAt > (ltdIsOpen() || trainsSecIsOpen() ? 30 : 150) * 1000) return false;
+  const p = d.pages && d.pages[key], at = p ? (+p.at || Date.parse(p.at) || 0) : 0, now = Date.parse(d.serverTime) || 0;
+  return at > 0 && now > 0 && now - at <= 90 * 1000;
+}
 // Шторка «Електрички» відкрита
 function trainsSecIsOpen() {
   const sec = document.getElementById('trains'), drawer = document.getElementById('main-list-widget');
@@ -5079,34 +5100,41 @@ function renderLtDelays() {
   // Вимкнено на сервері — вікна немає
   if (d && d.off) { hide(); return; }
   const lost = ltdFails >= 2 && (!ltdOkAt || Date.now() - ltdOkAt > 60 * 1000);
-  if (!d || !d.ok) {
+  // Свіжість — окремо для дальніх і регіональних (ltdPageOk): поїздів несвіжої сторінки не показуємо, доки сервер
+  // її не оновить. Несвіжі дальні (майже всі наші поїзди) — замість списку «оновлюємо дані…», а не «затримок немає»
+  const okKind = { long: ltdPageOk('long'), regional: ltdPageOk('regional') };
+  if (!d || !d.ok || !okKind.long) {
     if (!d && !ltdFails) { hide(); return; } // перша відповідь ще в дорозі
-    const txt = !d || lost ? 'немає зв\'язку із сервером — спробуємо ще' : 'отримуємо дані Укрзалізниці…';
+    const pg = (d && d.pages) || {};
+    const down = !!(d && d.ok) && !!(pg.long && pg.long.error);
+    const txt = !d || lost ? 'немає зв\'язку із сервером — спробуємо ще' : !d.ok ? 'отримуємо дані Укрзалізниці…'
+      : down ? 'Укрзалізниця не відповідає — спробуємо ще' : 'оновлюємо дані Укрзалізниці…';
     if (!dataChanged('render_ltdelays', { wait: txt })) return;
     host.className = 'lt-delays';
     host.innerHTML = `<div class="ltd-wait">🎫 <span>Затримки поїздів: ${txt}</span></div>`;
     host.hidden = false;
     return;
   }
-  // Електрички — у розділі «Електрички» (банер затримок), тут лише дальні й регіональні. Скасовані дальні без
-  // маршруту — лише якщо номер є в розкладі «Потяги». Маршрут — від УЗ або з розкладу «Потяги» (ltdRoute).
-  // Хто вже не їде повз нас (ltdOnWay), прибираємо. Спершу — поїзди із зупинкою у Вільногірську, нижче — решта
-  // (усередині групи — як із сервера)
+  // Електрички — у розділі «Електрички» (банер затримок), тут лише дальні й регіональні — і лише зі свіжої сторінки УЗ
+  // (зник поїзд зі сторінки УЗ — зникає й тут). Скасовані дальні без маршруту — лише якщо номер є в розкладі «Потяги».
+  // Маршрут — від УЗ або з розкладу «Потяги» (ltdRoute). Хто вже не їде повз нас (ltdOnWay), прибираємо. Спершу —
+  // поїзди із зупинкою у Вільногірську, нижче — решта (усередині групи — як із сервера)
   const all = (Array.isArray(d.trains) ? d.trains : [])
-    .filter(t => t && t.kind !== 'suburban' && (t.pathKnown !== false || ltdInSchedule(t)))
+    .filter(t => t && t.kind !== 'suburban' && okKind[t.kind] && (t.pathKnown !== false || ltdInSchedule(t)))
     .map(t => Object.assign({ t }, ltdRoute(t)))
     .filter(v => ltdOnWay(v.t, v.stops));
   const ours = all.filter(v => ltdStopsAtVil(v.t, v.stops)), rest = all.filter(v => !ltdStopsAtVil(v.t, v.stops));
   const trains = ours.concat(rest);
-  const pages = d.pages || {};
-  const uzHm = Object.keys(pages).map(k => ltdHm(pages[k] && pages[k].updated)).filter(Boolean).sort().pop() || '';
-  const checkedAt = Math.max(0, ...Object.keys(pages).map(k => Date.parse(pages[k] && pages[k].at) || +(pages[k] && pages[k].at) || 0));
-  const stale = d.fresh === false || lost;
+  const pages = d.pages || {}, fresh = ['long', 'regional'].filter(k => okKind[k]);
+  const uzHm = fresh.map(k => ltdHm(pages[k] && pages[k].updated)).filter(Boolean).sort().pop() || '';
+  const checkedAt = Math.max(0, ...fresh.map(k => +(pages[k] && pages[k].at) || Date.parse(pages[k] && pages[k].at) || 0));
+  // Регіональні несвіжі — їхніх поїздів немає в списку; кажемо, що вони з'являться, щойно сервер оновить сторінку
+  const part = okKind.regional ? '' : 'Регіональні';
   const foot = `Дані Укрзалізниці${uzHm ? ` · оновлено о ${uzHm}` : ''}${checkedAt ? ` · перевірено о ${alarmKyiv(checkedAt).hms}` : ''}`;
-  if (!dataChanged('render_ltdelays', { trains, ours: ours.length, foot, stale, lost })) return; // зміна причини попередження теж перемальовує
+  if (!dataChanged('render_ltdelays', { trains, ours: ours.length, foot, part })) return;
   const head = `<div class="ltk-head"><span class="ltk-title">🎫 Затримки поїздів</span>${trains.length ? `<span class="ltk-cnt">${trains.length}</span>` : ''}</div>` +
     `<div class="ltk-sub">До Дніпра — до прибуття, з Дніпра — до П'ятихаток</div>`;
-  const staleNote = stale ? `<div class="ltk-note">⚠️ ${lost ? 'Немає зв\'язку із сервером — дані могли застаріти' : 'Укрзалізниця давно не оновлювала дані — вони могли застаріти'}</div>` : '';
+  const staleNote = part ? `<div class="ltk-note">⚠️ ${part} поїзди: оновлюємо дані Укрзалізниці — покажемо, щойно надійдуть</div>` : '';
   // Підпис групи: назва, тонка лінія, кількість. Немає затримок у поїздів, що зупиняються в нас, — так і пишемо
   const grp = (cls, label, n) => `<div class="ltk-grp${cls}" role="heading" aria-level="3"><span>${label}</span><span class="ltk-grp-n">${n}</span></div>`;
   const body = !trains.length
@@ -5132,7 +5160,11 @@ function initLtDelays() {
   };
   ['lt-delays', 'trains-delays-banner'].forEach(id => { const h = document.getElementById(id); if (h) h.addEventListener('click', toggle); });
   setInterval(loadLtDelays, LTD_EVERY);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadLtDelays(); });
+  // Повернулись на вкладку (чи браузер відновив сторінку з пам'яті): давні дані УЗ одразу прибираємо з екрана —
+  // поїзда, якого вже немає на сторінці УЗ, не має бути видно й на мить, — і тут же питаємо свіжі
+  const back = () => { if (ltdIsOpen()) renderLtDelays(); renderDelaysBanner(); loadLtDelays(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) back(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) back(); });
 }
 
 async function loadBusesData(){ 

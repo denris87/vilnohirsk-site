@@ -760,6 +760,9 @@ a,
 .trains-status-ok .ok-txt{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left;}
 .trains-status-ok .ok-title{font-size:12.5px;font-weight:800;color:#fff;line-height:1.25;}
 .trains-status-ok .ok-sub{font-size:10px;font-weight:600;color:rgba(255,255,255,0.55);line-height:1.2;}
+/* Дані Укрзалізниці ще оновлюються — нейтральний блакитний, не зелене «усі за розкладом» */
+.trains-status-ok.wait{background:linear-gradient(135deg,rgba(56,189,248,0.10),rgba(56,189,248,0.04));border-color:rgba(56,189,248,0.30);box-shadow:none;}
+.trains-status-ok.wait .ok-ico{background:rgba(56,189,248,0.12);border-color:rgba(56,189,248,0.40);box-shadow:none;}
 
 /* === РОЗДІЛ НЕ ЗАВАНТАЖИВСЯ: чесне повідомлення замість порожнього місця === */
 .sec-fail{padding:22px 18px;text-align:center;background:linear-gradient(145deg,rgba(255,77,77,0.10),rgba(255,204,0,0.06));border:1px solid rgba(255,77,77,0.32);border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,0.22);}
