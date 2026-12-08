@@ -130,6 +130,10 @@ function prErrText(e) {
 
 // MARK: - Відкриття розділу й кроки історії
 
+// Мітка цього завантаження сторінки в наших кроках історії. Крок, записаний до оновлення сторінки, — чужий:
+// інакше «Назад» після оновлення посеред «Нового звернення» відкривав би той старий крок замість головної
+const PR_LOAD = Math.random().toString(36).slice(2, 10);
+
 // Викликає switchAppTab, коли відкривають розділ (з плитки, з кабінету чи за посиланням)
 function prOpen() {
   prMount();
@@ -138,12 +142,18 @@ function prOpen() {
   prLoad();
   cabWhenKnown(() => { if (cabUser) prLoadMine(); });
 }
+// Крок розділу, який записав app.js, — теж наш (на нього повертаємося з картки, списку, нового звернення)
+function prTagBase() {
+  const st = history.state;
+  if (st && st.tileSection === 'problems-tab' && !st.prl) { try { history.replaceState(Object.assign({}, st, { prl: PR_LOAD }), ''); } catch (e) {} }
+}
 
 // Крок усередині розділу: окремий запис в історії, «Назад» (і системний) повертає на попередній
 function prGo(view, extra) {
+  prTagBase();
   const st = history.state || {};
   const d = (Number(st.d) || 0) + 1;
-  try { history.pushState(Object.assign({ tileSection: 'problems-tab', pr: view, d: d }, extra || {}), ''); } catch (e) {}
+  try { history.pushState(Object.assign({ tileSection: 'problems-tab', pr: view, d: d, prl: PR_LOAD }, extra || {}), ''); } catch (e) {}
   prApplyState(history.state || Object.assign({ pr: view }, extra || {}));
 }
 // На мапу — скільки кроків треба назад (після надсилання звернення)
@@ -156,7 +166,7 @@ function prGoMap() {
 function prOwnsPop(st) {
   const root = document.documentElement;
   if (!root.classList.contains('pr-open') || !root.classList.contains('section-open') || root.classList.contains('cabinet-open')) return false;
-  if (!st || st.tileSection !== 'problems-tab') return false;
+  if (!st || st.tileSection !== 'problems-tab' || st.prl !== PR_LOAD) return false; // старий крок — розділ закриє app.js
   prApplyState(st);
   return true;
 }
@@ -212,7 +222,7 @@ function prBarSlot() {
   if (!bar) return null;
   el = document.createElement('span');
   el.id = 'sb-pr'; el.className = 'sb-pr';
-  el.addEventListener('click', (e) => { const b = e.target.closest('[data-pr]'); if (b) prAction(b.dataset.pr, b); });
+  el.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('[data-pr]'); if (b) prAction(b.dataset.pr, b); });
   bar.appendChild(el);
   return el;
 }
@@ -230,13 +240,15 @@ function prMount() {
       <div class="pr-top" id="pr-top"></div>
       <svg class="pr-pick" viewBox="0 0 44 56" aria-hidden="true"><path d="M22 2C11 2 3 10.4 3 21c0 13.6 19 33 19 33s19-19.4 19-33C41 10.4 33 2 22 2z" fill="#ffcc00" stroke="#fff" stroke-width="3"/><circle cx="22" cy="21" r="7" fill="#0b1d3a"/></svg>
       <span class="pr-pick-dot"></span>
-      <button type="button" class="pr-locate" id="pr-locate" data-pr="locate">${prIco('locate', 18, 2.2)}Моє місце</button>
       <div class="pr-bot" id="pr-bot"></div>
     </div>
     <div class="pr-page" id="pr-page" hidden></div>
     <div id="pr-sheet-box"></div>
     <input type="file" id="pr-file" accept="image/*" multiple hidden>`;
+  // Наші кнопки й мітки перемальовуються просто під час натискання; загальний обробник кліків сайту (app.js)
+  // бачив би вже «відірвану» кнопку як клік поза розділом і закривав увесь розділ — тож далі клік не йде
   root.addEventListener('click', (e) => {
+    e.stopPropagation();
     const b = e.target.closest('[data-pr]');
     if (b && root.contains(b)) prAction(b.dataset.pr, b, e);
   });
@@ -311,7 +323,8 @@ function prRenderBot() {
     }
     html = `<div class="pr-bot-in">${legend}${float}<button type="button" class="pr-cta" data-pr="new">${prIco('camera', 21, 2.3)}Повідомити про проблему</button></div>`;
   } else if (PR.view === 'place') {
-    html = `<div class="pr-bot-in"><div class="pr-place" id="pr-place-panel">${prPlaceInfoHtml()}
+    html = `<div class="pr-bot-in"><div class="pr-place" id="pr-place-panel">
+      <button type="button" class="pr-locate" data-pr="locate">${prIco('locate', 18, 2.2)}Моє місце</button>${prPlaceInfoHtml()}
       <label class="pr-flabel" for="pr-landmark">Орієнтир <em>необов'язково</em></label>
       <input class="pr-input" id="pr-landmark" type="text" maxlength="${PR_LANDMARK_MAX}" autocomplete="off" enterkeyhint="next" placeholder="Напр.: біля зупинки, за школою, у дворі" value="${prEsc(PR.draft.landmark)}">
       <button type="button" class="pr-cta" data-pr="next">Далі</button></div></div>`;
@@ -509,9 +522,11 @@ function prFocusPin(p) {
     if (!PR.map || PR.card !== p.id) return;
     const size = PR.map.getSize(), pt = PR.map.latLngToContainerPoint([p.lat, p.lng]);
     const sheet = document.querySelector('#pr-sheet-box .pr-sheet');
+    const top = document.getElementById('pr-top');
+    const head = (top ? top.offsetTop + top.offsetHeight : 0) + 64; // збільшена мітка — під фільтрами, а не за ними
     const free = size.y - (sheet ? sheet.offsetHeight : size.y * 0.6);
-    const want = Math.max(60, free * 0.55);
-    if (pt.y < 40 || pt.y > free - 20 || pt.x < 30 || pt.x > size.x - 30) PR.map.panBy([pt.x - size.x / 2, pt.y - want], { animate: true });
+    const want = Math.max(head, Math.min(free * 0.6, free - 12));
+    if (pt.y < head || pt.y > free - 8 || pt.x < 30 || pt.x > size.x - 30) PR.map.panBy([pt.x - size.x / 2, pt.y - want], { animate: true });
   }, 60);
 }
 
@@ -768,7 +783,7 @@ async function prShare(id) {
 // «Мої звернення» з кабінету: розділ одразу на цьому екрані, «Назад» — у кабінет
 function prOpenMine() {
   cabGoSection('problems-tab', 'schedule');
-  try { history.replaceState(Object.assign({}, history.state, { pr: 'mine', d: 0 }), ''); } catch (e) {}
+  try { history.replaceState(Object.assign({}, history.state, { pr: 'mine', d: 0, prl: PR_LOAD }), ''); } catch (e) {}
   prShow('mine');
   prLoadMine(true);
 }

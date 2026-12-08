@@ -63,8 +63,9 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
 /* Мітка в центрі мапи (крок 1) */
 .pr-pick{position:absolute;z-index:900;left:50%;top:50%;width:44px;height:56px;margin:-54px 0 0 -22px;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
 .pr-pick-dot{position:absolute;z-index:899;left:50%;top:50%;width:10px;height:5px;margin:-2px 0 0 -5px;border-radius:50%;background:rgba(0,0,0,.35);pointer-events:none}
-.pr:not([data-view="place"]) .pr-pick,.pr:not([data-view="place"]) .pr-pick-dot,.pr:not([data-view="place"]) .pr-locate{display:none}
-.pr-locate{position:absolute;z-index:1000;right:12px;display:flex;align-items:center;gap:8px;height:42px;padding:0 15px;border-radius:21px;border:0;background:#fff;color:#0b1d3a;
+.pr:not([data-view="place"]) .pr-pick,.pr:not([data-view="place"]) .pr-pick-dot{display:none}
+/* «Моє місце» — справа над панеллю місця, як на макеті */
+.pr-locate{position:absolute;right:12px;bottom:calc(100% + 12px);display:flex;align-items:center;gap:8px;height:42px;padding:0 15px;border-radius:21px;border:0;background:#fff;color:#0b1d3a!important;
   font-size:14px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,.3)}
 .pr-locate[disabled]{opacity:.6}
 
@@ -90,7 +91,7 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
 .pr-float.ok svg{color:#00ff9c}
 .pr-float>span{flex:1;min-width:0}
 .pr-float .pr-link{white-space:nowrap}
-.pr-place{border-radius:20px 20px 0 0;margin:0 -16px calc(-14px - env(safe-area-inset-bottom,0px));padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));
+.pr-place{position:relative;border-radius:20px 20px 0 0;margin:0 -16px calc(-14px - env(safe-area-inset-bottom,0px));padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));
   background:#123067;border-top:1px solid rgba(255,255,255,.16);box-shadow:0 -10px 26px rgba(0,0,0,.3)}
 .pr-bot.place{padding-top:0;background:none}
 .pr-place-addr{font-size:17px;font-weight:900;line-height:1.25;margin:2px 0 2px}
@@ -155,7 +156,7 @@ button.pr-slot.add{border:2px dashed rgba(255,255,255,.38);background:rgba(255,2
 .pr-grab{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.35);margin:0 auto 2px;flex:0 0 auto}
 .pr-x{position:absolute;z-index:2;right:12px;top:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.4);display:grid;place-items:center;padding:0}
 .pr-ph{position:relative;border-radius:16px;overflow:hidden;background:#0b1730;flex:0 0 auto}
-.pr-ph-strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:16/10}
+.pr-ph-strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;width:100%;aspect-ratio:16/10;max-height:min(42vh,360px)} /* на комп'ютері фото не на весь екран */
 .pr-ph-strip::-webkit-scrollbar{display:none}
 .pr-ph-strip img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center;display:block;cursor:zoom-in}
 .pr-ph .cnt{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.55);font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:10px;pointer-events:none}
