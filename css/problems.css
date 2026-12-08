@@ -142,6 +142,27 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
 button.pr-slot.add{border:2px dashed rgba(255,255,255,.38);background:rgba(255,255,255,.05);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
   font-size:12.5px;font-weight:800;color:rgba(255,255,255,.9);padding:0;width:100%}
 .pr-hint-s{font-size:12px;font-weight:600;color:rgba(255,255,255,.62);margin:7px 2px 0}
+/* Відео у формі: «Додати відео» або картка з кадром, поступом і станом */
+button.pr-vadd{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:56px;border-radius:14px;border:2px dashed rgba(255,255,255,.38);
+  background:rgba(255,255,255,.05);font-size:14px;font-weight:800;color:rgba(255,255,255,.9)!important;padding:0}
+.pr-vcard{position:relative;display:grid;grid-template-columns:84px 1fr;gap:11px;align-items:center;padding:8px 46px 8px 8px;border-radius:14px;
+  background:rgba(6,14,36,.45);border:1px solid rgba(255,255,255,.14)}
+.pr-vcard.bad{border-color:rgba(255,128,128,.65)}
+.pr-vth{position:relative;display:block;width:84px;height:63px;border-radius:10px;overflow:hidden;background:rgba(0,0,0,.35)}
+.pr-vth img{width:100%;height:100%;object-fit:cover;display:block}
+.pr-vth i,.pr-item .th i{position:absolute;inset:0;display:grid;place-items:center;color:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.75))}
+.pr-vtx{display:flex;flex-direction:column;gap:5px;min-width:0}
+.pr-vtx b{font-size:14px;font-weight:900}
+.pr-vline{font-size:12.5px;font-weight:700;line-height:1.35;color:rgba(255,255,255,.75)}
+.pr-vline.bad{color:#ffa3a3}
+.pr-vbar{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
+.pr-vbar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#00ff9c,#00b8ff);transition:width .3s}
+.pr-vcard .rm{position:absolute;top:50%;right:9px;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.62);display:grid;place-items:center;padding:0}
+.pr-vcard .rm[disabled]{opacity:.35}
+.pr-vfail{display:flex;gap:11px;padding:14px;font-size:14px;line-height:1.45;color:rgba(255,255,255,.85)}
+.pr-vfail>svg{color:#ffcc00;flex:0 0 auto;margin-top:1px}
+.pr-vfail b{display:block;font-size:15.5px;font-weight:900;color:#fff;margin-bottom:4px}
+.pr .pr-vskip{display:block;width:fit-content;margin:10px auto 0} /* .pr button обнуляє відступи */
 .pr-cats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .pr-cat{min-height:62px;border-radius:14px;background:rgba(6,14,36,.5);border:1px solid rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
   font-size:11.5px;font-weight:800;padding:6px 2px;line-height:1.15;text-align:center}
@@ -172,6 +193,9 @@ button.pr-slot.add{border:2px dashed rgba(255,255,255,.38);background:rgba(255,2
 .pr-ph-strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;width:100%;aspect-ratio:16/10;max-height:min(42vh,360px)} /* на комп'ютері фото не на весь екран */
 .pr-ph-strip::-webkit-scrollbar{display:none}
 .pr-ph-strip img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center;display:block;cursor:zoom-in}
+.pr-ph-strip img.still{cursor:default}
+.pr-ph-strip video{flex:0 0 100%;width:100%;height:100%;object-fit:contain;background:#000;scroll-snap-align:center;display:block}
+.pr-ph.hasv .cnt{bottom:auto;top:8px;right:auto;left:8px} /* унизу праворуч — кнопки відео */
 .pr-ph .cnt{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.55);font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:10px;pointer-events:none}
 .pr-h1{font-size:19px;font-weight:900;line-height:1.25;letter-spacing:-.2px;margin:0;overflow-wrap:anywhere}
 .pr-addr{display:flex;align-items:flex-start;gap:6px;font-size:13.5px;font-weight:700;color:rgba(255,255,255,.86);overflow-wrap:anywhere}
@@ -202,7 +226,7 @@ button.pr-slot.add{border:2px dashed rgba(255,255,255,.38);background:rgba(255,2
 .pr-head em{font-style:normal;color:#6ef2b4}
 .pr-item{display:grid;grid-template-columns:66px 1fr;gap:11px;padding:10px;align-items:start;text-align:left;width:100%;border-radius:16px;background:rgba(6,14,36,.45);
   border:1px solid rgba(255,255,255,.12)}
-.pr-item .th{width:66px;height:66px;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.25)}
+.pr-item .th{position:relative;width:66px;height:66px;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.25)}
 .pr-item .th img{width:100%;height:100%;object-fit:cover;display:block}
 .pr-item .mt{font-size:14.5px;font-weight:900;line-height:1.25;margin-bottom:5px;overflow-wrap:anywhere}
 .pr-item .ms{font-size:12.5px;font-weight:600;line-height:1.38;color:rgba(255,255,255,.74);margin-top:5px;overflow-wrap:anywhere}

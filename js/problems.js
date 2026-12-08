@@ -4,6 +4,9 @@
 // на мапі — без імені й пошти, підпис «Мешканець». Спершу звернення перевіряє адміністратор
 // (застосунок «Адмінка ВО»), потім воно на мапі зі станом: Нове → Передано → В роботі → Вирішено.
 // Сервер — воркер «Адмінки ВО» (/public/problems), мапа — Leaflet + OpenStreetMap, адреса за міткою — Nominatim.
+// Відео (з 08.12.2026): одне на звернення, до хвилини. Телефон сам стискає його до 720p (H.264, MP4) бібліотекою
+// Mediabunny (js/vendor, вантажимо лише тоді, коли людина обрала відео) — без даних про телефон і GPS — і надсилає
+// окремо, слідом за зверненням; кадр з відео (обкладинка) іде в самому зверненні.
 // Розділ відкривається плиткою, як інші (openTileSection('problems-tab', 'schedule')); кроки всередині
 // (картка, список, нове звернення, «Мої звернення») — окремими кроками історії: «Назад» повертає на крок назад.
 
@@ -14,6 +17,9 @@ const PR_CENTER = [48.4790, 34.0180];
 // Межі міста — як на сервері: мітку деінде він не прийме
 const PR_BOUNDS = { south: 48.43, north: 48.53, west: 33.93, east: 34.1 };
 const PR_TEXT_MIN = 10, PR_TEXT_MAX = 500, PR_PHOTOS = 3, PR_LANDMARK_MAX = 120;
+// Відео — до хвилини (довше — надішлемо перші 60 с), 720p ≈ 11 МБ за хвилину; сервер приймає до 25 МБ
+const PR_VIDEO_SEC = 60, PR_VIDEO_BYTES = 25000000, PR_VIDEO_BITRATE = 1500000;
+const PR_MB_URL = new URL('vendor/mediabunny.min.js?v=1.66.5', (document.currentScript && document.currentScript.src) || location.href).href;
 const PR_JSON = { 'Content-Type': 'text/plain;charset=UTF-8' }; // text/plain — браузер не питає сервер окремим запитом
 
 const PR_I = {
@@ -37,6 +43,8 @@ const PR_I = {
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   map: '<path d="M14.1 5.9 9.9 4 3 6.6v13.4l6.9-2.6 4.2 1.9 6.9-2.6V3.3z"/><path d="M9.9 4v13.4M14.1 5.9v13.4"/>',
   image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+  video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/>',
+  play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
 };
 function prIco(n, s = 20, w = 2) {
   return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PR_I[n] || ''}</svg>`;
@@ -78,9 +86,11 @@ const PR = {
   noLogin: false,           // сервер дозволяє надіслати без входу (тимчасово, з 08.12.2026)
   after: null,              // що зробити, щойно людина ввійде: { kind: 'new' } | { kind: 'support', id }
   mounted: false,
+  sendNote: '',             // що пише кнопка, поки надсилаємо («Готуємо відео…», «Надсилаємо відео… 45%»)
+  vfail: null,              // звернення надіслано, а відео — ні: { id, token, blob, err } — «Надіслати відео ще раз»
 };
 PR.draft = prBlankDraft();
-function prBlankDraft() { return { lat: null, lng: null, address: '', addrState: 'idle', landmark: '', cat: '', text: '', photos: [] }; }
+function prBlankDraft() { return { lat: null, lng: null, address: '', addrState: 'idle', landmark: '', cat: '', text: '', photos: [], video: null }; }
 
 // MARK: - Дрібниці
 
@@ -247,7 +257,8 @@ function prMount() {
     </div>
     <div class="pr-page" id="pr-page" hidden></div>
     <div id="pr-sheet-box"></div>
-    <input type="file" id="pr-file" accept="image/*" multiple hidden>`;
+    <input type="file" id="pr-file" accept="image/*" multiple hidden>
+    <input type="file" id="pr-vfile" accept="video/*" hidden>`;
   // Наші кнопки й мітки перемальовуються просто під час натискання; загальний обробник кліків сайту (app.js)
   // бачив би вже «відірвану» кнопку як клік поза розділом і закривав увесь розділ — тож далі клік не йде
   root.addEventListener('click', (e) => {
@@ -268,6 +279,8 @@ function prMount() {
   });
   const file = document.getElementById('pr-file');
   if (file) file.addEventListener('change', () => { const files = Array.from(file.files || []); file.value = ''; prAddPhotos(files); });
+  const vfile = document.getElementById('pr-vfile');
+  if (vfile) vfile.addEventListener('change', () => { const f = vfile.files && vfile.files[0]; vfile.value = ''; if (f) prAddVideo(f); });
   // Гортання фото в картці — лічильник «1 / 3»
   root.addEventListener('scroll', (e) => {
     const s = e.target;
@@ -370,7 +383,7 @@ function prRenderPage() {
 }
 
 function prItemRow(p, mine) {
-  const ph = (p.photos || [])[0];
+  const ph = (p.photos || [])[0] || (p.video && p.video.poster) || '';
   const st = PR_ST[p.status] || PR_ST.new;
   let sub = '';
   if (mine && p.status === 'review') sub = `Надіслано ${prDate(p.created)}. Після перевірки з'явиться на мапі.`;
@@ -380,7 +393,7 @@ function prItemRow(p, mine) {
     sub = [prWhere(p), last && p.status !== 'new' ? last.note : '', p.sup ? `підтримали ${p.sup}` : ''].filter(Boolean).join(' · ');
   }
   return `<button type="button" class="pr-item${p.status === 'done' || p.status === 'rej' ? ' dim' : ''}" data-pr="card" data-id="${p.id}" data-from="${mine ? 'mine' : 'list'}">
-    <span class="th">${ph ? `<img src="${prEsc(ph)}" alt="" loading="lazy" decoding="async">` : ''}</span>
+    <span class="th">${ph ? `<img src="${prEsc(ph)}" alt="" loading="lazy" decoding="async">` : ''}${p.video ? `<i>${prIco('play', 22)}</i>` : ''}</span>
     <span><span class="mt" style="display:block">${prEsc(prTitle(p))}</span><span class="pr-row">${prPill(p.status, st.t)}${prCatChip(p.cat)}</span>${sub ? `<span class="ms" style="display:block">${prEsc(sub)}</span>` : ''}</span></button>`;
 }
 
@@ -395,6 +408,7 @@ function prListHtml() {
 }
 
 function prFormHtml() {
+  if (PR.vfail) return prVfailHtml();
   const d = PR.draft;
   const slots = d.photos.map((src, i) => `<div class="pr-slot"><img src="${src}" alt="Фото ${i + 1}"><button type="button" class="rm" data-pr="rmphoto" data-i="${i}" aria-label="Прибрати фото ${i + 1}">${prIco('x', 14, 3)}</button></div>`).join('')
     + (d.photos.length < PR_PHOTOS ? `<button type="button" class="pr-slot add" data-pr="addphoto">${prIco('camera', 24, 2)}Додати</button>` : '');
@@ -402,12 +416,31 @@ function prFormHtml() {
   const where = d.address || (prInBounds(d.lat, d.lng) ? `${d.lat.toFixed(5)}, ${d.lng.toFixed(5)}` : 'Місце не обрано');
   return `<div class="pr-page-in">
     <div class="pr-card pr-locrow">${prIco('pin', 22, 2.2)}<div class="lt">${prEsc(where)}${d.landmark ? `<span>${prEsc(d.landmark)}</span>` : ''}</div><button type="button" class="pr-link" data-pr="back">Змінити</button></div>
-    <div><div class="pr-flabel">Фото <em>до ${PR_PHOTOS}</em></div><div class="pr-slots">${slots}</div><div class="pr-hint-s">Людей і номери авто краще не знімати.</div></div>
+    <div><div class="pr-flabel">Фото <em>до ${PR_PHOTOS}</em></div><div class="pr-slots">${slots}</div></div>
+    <div><div class="pr-flabel">Відео <em>до 1 хвилини</em></div><div id="pr-vbox">${prVideoHtml()}</div><div class="pr-hint-s">Людей і номери авто краще не знімати.</div></div>
     <div><div class="pr-flabel">Що сталося?</div><div class="pr-cats">${cats}</div></div>
     <div><label class="pr-flabel" for="pr-text">Опис</label><div class="pr-ta-wrap"><textarea class="pr-ta" id="pr-text" maxlength="${PR_TEXT_MAX}" rows="4" placeholder="Що сталося й чим це заважає? Напр.: після дощу весь тротуар біля зупинки в калюжах">${prEsc(d.text)}</textarea><span class="pr-ta-cnt" id="pr-text-cnt">${d.text.length} / ${PR_TEXT_MAX}</span></div></div>
-    <div class="pr-note">${prIco('shield', 20, 2.2)}<div><b>Ваше ім'я не публікуємо</b>На мапі — лише фото, місце й опис з підписом «Мешканець».${cabUser ? ' Ім\'я та пошту бачить тільки адміністратор.' : ''} Дані з фото (телефон, GPS) видаляємо.</div></div>
+    <div class="pr-note">${prIco('shield', 20, 2.2)}<div><b>Ваше ім'я не публікуємо</b>На мапі — лише фото, місце й опис з підписом «Мешканець».${cabUser ? ' Ім\'я та пошту бачить тільки адміністратор.' : ''} Дані з фото й відео (телефон, GPS) видаляємо.</div></div>
   </div>
-  <div class="pr-dock"><div class="pr-dock-in"><button type="button" class="pr-cta go" data-pr="send"${PR.sending ? ' disabled' : ''}>${PR.sending ? 'Надсилаємо…' : `${prIco('check', 20, 3)}Надіслати на перевірку`}</button><div class="pr-under">Після перевірки звернення з'явиться на мапі</div></div></div>`;
+  <div class="pr-dock"><div class="pr-dock-in"><button type="button" class="pr-cta go" id="pr-send" data-pr="send"${PR.sending ? ' disabled' : ''}>${PR.sending ? prEsc(PR.sendNote || 'Надсилаємо…') : `${prIco('check', 20, 3)}Надіслати на перевірку`}</button><div class="pr-under">Після перевірки звернення з'явиться на мапі</div></div></div>`;
+}
+
+// Відео у формі: «Додати відео» або картка — кадр, поступ стискання, готове чи що не так
+function prVideoHtml() {
+  const v = PR.draft.video;
+  if (!v) return `<button type="button" class="pr-vadd" data-pr="addvideo">${prIco('video', 22, 2)}Додати відео</button>`;
+  let title = 'Відео', line = '';
+  if (v.state === 'work') line = `<span class="pr-vline">Готуємо відео… <b class="pr-vpct">${v.pct}%</b></span><span class="pr-vbar"><i style="width:${v.pct}%"></i></span>`;
+  else if (v.state === 'error') line = `<span class="pr-vline bad">${prEsc(v.err)}</span>`;
+  else { title = `Відео · ${prClock(v.seconds)}`; line = `<span class="pr-vline">${v.cut ? 'Довше за хвилину — надішлемо перші 60 секунд' : 'Готове до надсилання'}</span>`; }
+  return `<div class="pr-vcard${v.state === 'error' ? ' bad' : ''}"><span class="pr-vth">${v.poster ? `<img src="${v.poster}" alt="">` : ''}${v.state === 'ready' ? `<i>${prIco('play', 22)}</i>` : ''}</span>`
+    + `<span class="pr-vtx"><b>${title}</b>${line}</span><button type="button" class="rm" data-pr="rmvideo" aria-label="Прибрати відео"${PR.sending ? ' disabled' : ''}>${prIco('x', 14, 3)}</button></div>`;
+}
+// Звернення пішло, а відео — ні (зв'язок): надіслати відео ще раз або завершити без нього
+function prVfailHtml() {
+  const f = PR.vfail;
+  return `<div class="pr-page-in"><div class="pr-card pr-vfail">${prIco('video', 24, 2.2)}<div><b>Звернення №${Number(f.id) || ''} надіслано, а відео — ні</b>${prEsc(f.err)}</div></div></div>
+  <div class="pr-dock"><div class="pr-dock-in"><button type="button" class="pr-cta go" id="pr-send" data-pr="vretry"${PR.sending ? ' disabled' : ''}>${PR.sending ? prEsc(PR.sendNote || 'Надсилаємо…') : 'Надіслати відео ще раз'}</button><button type="button" class="pr-link pr-vskip" data-pr="vskip"${PR.sending ? ' disabled' : ''}>Завершити без відео</button></div></div>`;
 }
 
 function prMineHtml() {
@@ -451,10 +484,14 @@ function prRenderSheet() {
 }
 
 function prCardHtml(p) {
-  const photos = p.photos || [];
+  const photos = p.photos || [], v = p.video;
   const pub = p.status in { new: 1, sent: 1, work: 1, done: 1 };
   const on = prSupported(p.id);
-  const ph = photos.length ? `<div class="pr-ph"><div class="pr-ph-strip">${photos.map((u, i) => `<img src="${prEsc(u)}" alt="Фото ${i + 1}" decoding="async" data-pr="photo" data-i="${i}">`).join('')}</div>${photos.length > 1 ? `<span class="cnt">1 / ${photos.length}</span>` : ''}</div>` : '';
+  // Відео — першим (грає тут же, вантажиться лише після «▶»); ще не дійшло — лише кадр з нього
+  const vid = v && v.url ? `<video src="${prEsc(v.url)}"${v.poster ? ` poster="${prEsc(v.poster)}"` : ''} controls playsinline preload="none" aria-label="Відео"></video>`
+    : v && v.poster ? `<img src="${prEsc(v.poster)}" alt="Кадр з відео" decoding="async" class="still">` : '';
+  const n = photos.length + (vid ? 1 : 0);
+  const ph = n ? `<div class="pr-ph${vid ? ' hasv' : ''}"><div class="pr-ph-strip">${vid}${photos.map((u, i) => `<img src="${prEsc(u)}" alt="Фото ${i + 1}" decoding="async" data-pr="photo" data-i="${i}">`).join('')}</div>${n > 1 ? `<span class="cnt">1 / ${n}</span>` : ''}</div>` : '';
   const hist = (p.history || []).filter(h => h.s !== 'review' && h.s !== 'rej');
   const steps = [{ s: 'review', at: p.created, note: '' }].concat(hist);
   const tl = steps.map(h => `<div class="pr-tl-i"><span class="pr-tl-dot"></span><div><div class="pr-tl-t">${prEsc(PR_STEP[h.s] || '')}${h.note ? `<small>${prEsc(h.note)}</small>` : ''}</div><div class="pr-tl-d">${prEsc(prDate(h.at))}</div></div></div>`).join('');
@@ -642,7 +679,8 @@ function prShrink(file) {
 function prCheck() {
   const d = PR.draft;
   if (!prInBounds(d.lat, d.lng)) return 'Поставте мітку на місце проблеми в місті';
-  if (!d.photos.length) return 'Додайте хоча б одне фото';
+  if (!d.photos.length && !d.video) return 'Додайте хоча б одне фото чи відео';
+  if (d.video && d.video.state === 'error') return 'Відео не вдалося підготувати — приберіть його або оберіть інше';
   if (!d.cat) return 'Оберіть, що сталося';
   if (d.text.trim().length < PR_TEXT_MIN) return 'Опишіть проблему — хоча б кілька слів';
   return '';
@@ -656,25 +694,215 @@ async function prSend() {
   // Тимчасово (сервер: noLogin) — і без входу; хто ввійшов, той надсилає від себе (звернення буде в «Моїх»)
   if (!cabUser && !PR.noLogin) { prLoginFirst({ kind: 'form' }); return; }
   if (prNeedsVerify() && !PR.noLogin) { showToast('Підтвердьте e-mail: лист — у вашій пошті, далі «Я підтвердив» у «Моєму кабінеті»', 'info'); return; }
-  const d = PR.draft, u = cabUser;
-  PR.sending = true; prRenderPage();
+  const d = PR.draft, u = cabUser, v = d.video;
+  PR.sending = true; PR.sendNote = v && v.state === 'work' ? 'Готуємо відео…' : 'Надсилаємо…'; prRenderPage();
+  let j;
   try {
-    const j = await prPost('/new', { idToken: u ? await u.getIdToken() : '', lat: d.lat, lng: d.lng, address: d.address, landmark: d.landmark.trim(),
-      cat: d.cat, text: d.text.trim(), photos: d.photos }, 90000);
-    PR.done = j.id || 0;
-    PR.doneGuest = !u;
-    PR.draft = prBlankDraft();
-    if (u && j.item && PR.mine && PR.mineUid === u.uid) PR.mine.unshift(j.item);
-    PR.mineAt = 0;
-    try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'problem_sent', problem_cat: d.cat }); } catch (e) {}
-    PR.sending = false;
-    prGoMap();
+    // Відео ще стискається — дочекаємося (кнопка каже, що відбувається)
+    if (v && v.state === 'work') await v.done;
+    if (v && v.state !== 'ready') throw new Error(v.err || 'Відео не вдалося підготувати — приберіть його або оберіть інше');
+    prSendNote('Надсилаємо…');
+    j = await prPost('/new', { idToken: u ? await u.getIdToken() : '', lat: d.lat, lng: d.lng, address: d.address, landmark: d.landmark.trim(),
+      cat: d.cat, text: d.text.trim(), photos: d.photos, video: v ? { seconds: v.seconds, size: v.blob.size, poster: v.poster } : null }, 90000);
   } catch (e) {
-    PR.sending = false; prRenderPage();
+    PR.sending = false; PR.sendNote = ''; prRenderPage();
     // Сервер знову просить вхід (без входу вже не можна) — до кабінету, як раніше
     if (e.login) { PR.noLogin = false; prLoginFirst({ kind: 'form' }); return; }
     showToast('⚠️ ' + prErrText(e), 'error');
+    return;
   }
+  PR.done = j.id || 0;
+  PR.doneGuest = !u;
+  if (u && j.item && PR.mine && PR.mineUid === u.uid) PR.mine.unshift(j.item);
+  PR.mineAt = 0;
+  try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'problem_sent', problem_cat: d.cat }); } catch (e) {}
+  // Звернення вже є — тепер саме відео (сервер дав ключ лише для нього)
+  if (v && j.upload && !(await prSendVideo(j.id, j.upload, v.blob))) return;
+  if (PR.draft === d) PR.draft = prBlankDraft();
+  prSendDone();
+}
+// Усе надіслано — на мапу з «Звернення №… надіслано» (якщо людина ще на кроці форми)
+function prSendDone() {
+  PR.sending = false; PR.sendNote = ''; PR.vfail = null;
+  if (PR.view === 'form') prGoMap(); else prRenderAll();
+}
+function prSendNote(t) {
+  PR.sendNote = t;
+  const b = document.getElementById('pr-send');
+  if (b) b.textContent = t;
+}
+// Відео до щойно надісланого звернення; не вийшло й після повторів — крок «Надіслати відео ще раз»
+async function prSendVideo(id, token, blob) {
+  PR.sending = true; prSendNote('Надсилаємо відео… 0%');
+  try {
+    await prUploadVideo(id, token, blob, (n) => prSendNote(`Надсилаємо відео… ${n}%`));
+    return true;
+  } catch (e) {
+    PR.draft = prBlankDraft();
+    PR.vfail = { id, token, blob, err: prErrText(e) };
+    PR.sending = false; PR.sendNote = '';
+    if (PR.view === 'form') prRenderPage(); else showToast(`Звернення №${id} надіслано, а відео — ні: ${prErrText(e)}`, 'error');
+    return false;
+  }
+}
+// Надсилання з поступом (XMLHttpRequest — fetch не каже, скільки вже пішло); зв'язок перервався — ще двічі
+function prUploadOnce(id, token, blob, onPct) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', `${PR_API}/upload?id=${encodeURIComponent(id)}&t=${encodeURIComponent(token)}`);
+    x.setRequestHeader('Content-Type', 'video/mp4');
+    x.timeout = 10 * 60 * 1000;
+    x.upload.onprogress = (e) => { if (e.lengthComputable && e.total) onPct(Math.min(99, Math.floor(e.loaded / e.total * 100))); };
+    x.onload = () => {
+      let r = {}; try { r = JSON.parse(x.responseText || '{}'); } catch (e) {}
+      if (x.status >= 200 && x.status < 300 && r.ok) { resolve(r); return; }
+      const e = new Error(r.error || `HTTP ${x.status}`); e.status = x.status; reject(e);
+    };
+    x.onerror = () => reject(new Error('Failed to fetch'));
+    x.ontimeout = () => { const e = new Error('timeout'); e.name = 'AbortError'; reject(e); };
+    x.send(blob);
+  });
+}
+async function prUploadVideo(id, token, blob, onPct) {
+  let last;
+  for (let i = 0; i < 3; i++) {
+    if (i) await new Promise(r => setTimeout(r, i === 1 ? 2000 : 6000));
+    try { return await prUploadOnce(id, token, blob, onPct); }
+    catch (e) { last = e; if (e.status && e.status < 500 && e.status !== 408 && e.status !== 429) break; } // відмова сервера — повтор не допоможе
+  }
+  throw last;
+}
+
+// MARK: - Відео: стискання на телефоні
+
+const PR_VERR = {
+  open: 'Не вдалося відкрити це відео — оберіть інше',
+  codec: 'Цей браузер не вміє стискати відео — оновіть його або відкрийте сайт у Chrome чи Safari',
+  big: 'Відео завелике навіть після стискання — оберіть коротше',
+  fail: 'Не вдалося підготувати відео — спробуйте ще раз або оберіть інше',
+};
+function prVErr(code) { const e = new Error(PR_VERR[code] || PR_VERR.fail); e.prv = code; return e; }
+function prClock(s) { const t = Math.max(0, Math.round(Number(s) || 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; }
+let PR_MB = null;
+function prMediabunny() {
+  if (!PR_MB) PR_MB = import(PR_MB_URL).catch((e) => { PR_MB = null; throw e; });
+  return PR_MB;
+}
+
+function prAddVideo(file) {
+  prDropVideo();
+  const v = { state: 'work', pct: 0, poster: '', seconds: 0, cut: false, blob: null, err: '', conv: null };
+  PR.draft.video = v;
+  prRenderVideo();
+  v.done = prVideoMake(file, v).then(() => { v.state = 'ready'; }, (e) => {
+    v.state = 'error'; v.err = e && e.prv ? e.message : PR_VERR.fail;
+    if (!(e && e.prv) && PR.draft.video === v) console.warn('video:', e); // прибрали посеред стискання — то не збій
+  }).then(() => { v.conv = null; if (PR.draft.video === v) prRenderVideo(); });
+}
+// Прибрали відео (чи обрали інше) — стискання зупиняємо
+function prDropVideo() {
+  const v = PR.draft.video;
+  PR.draft.video = null;
+  if (v && v.conv) v.conv.cancel().catch(() => {});
+}
+// Перемальовуємо лише картку відео: опис, який людина саме пише, не чіпаємо
+function prRenderVideo() {
+  const box = document.getElementById('pr-vbox');
+  if (box) box.innerHTML = prVideoHtml();
+  const page = document.getElementById('pr-page');
+  if (page) page.dataset.v = '';
+}
+function prVideoPct(v) {
+  if (PR.draft.video !== v) return;
+  const b = document.querySelector('#pr-vbox .pr-vpct'), bar = document.querySelector('#pr-vbox .pr-vbar i');
+  if (b) b.textContent = `${v.pct}%`;
+  if (bar) bar.style.width = `${v.pct}%`;
+}
+
+// Відео → MP4 720p (H.264, звук AAC) не довше хвилини; дані про телефон, GPS і дату зйомки не переносимо
+async function prVideoMake(file, v) {
+  if (file.type && !/^video\//.test(file.type)) throw prVErr('open');
+  let MB;
+  try { MB = await prMediabunny(); } catch (e) { throw prVErr('fail'); }
+  if (PR.draft.video !== v) return;
+  const input = new MB.Input({ source: new MB.BlobSource(file), formats: MB.ALL_FORMATS });
+  try {
+    let track, total, t0;
+    try {
+      track = await input.getPrimaryVideoTrack();
+      if (!track) throw prVErr('open');
+      total = await input.computeDuration();
+      t0 = Math.max(0, await track.getFirstTimestamp());
+    } catch (e) { throw e && e.prv ? e : prVErr('open'); }
+    const W = track.displayWidth, H = track.displayHeight;
+    if (!W || !H) throw prVErr('open');
+    const k = Math.min(1, 720 / Math.min(W, H), 1280 / Math.max(W, H));
+    const w = Math.max(2, 2 * Math.round(W * k / 2)), h = Math.max(2, 2 * Math.round(H * k / 2));
+    v.cut = total - t0 > PR_VIDEO_SEC + 0.5;
+    v.seconds = Math.round(Math.min(PR_VIDEO_SEC, Math.max(0.1, total - t0)) * 10) / 10;
+    // Кадр-обкладинка — одразу, поки відео стискається
+    v.poster = await prVideoPoster(MB, track, w, h, t0).catch(() => prPosterViaVideo(file, w, h)).catch(() => '');
+    if (PR.draft.video !== v) return;
+    prRenderVideo();
+    const encode = await MB.canEncodeVideo('avc', { width: w, height: h, bitrate: PR_VIDEO_BITRATE }).catch(() => false);
+    let fps = 0;
+    try { fps = (await track.computePacketStats(60)).averagePacketRate || 0; } catch (e) {}
+    const output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new MB.BufferTarget() });
+    const conv = await MB.Conversion.init({
+      input, output, tracks: 'primary',
+      // Не вміє стискати — переносимо як є (лише без даних про телефон і GPS); завелике — скажемо нижче
+      video: encode ? Object.assign({ width: w, height: h, fit: 'fill', codec: 'avc', quality: new MB.Quality({ bitrate: PR_VIDEO_BITRATE }), forceTranscode: true }, fps > 32 ? { frameRate: 30 } : {}) : {},
+      audio: { codec: 'aac' },
+      trim: v.cut ? { start: t0, end: t0 + PR_VIDEO_SEC } : undefined,
+      tags: () => ({ creationTime: null }),
+      showWarnings: false,
+    });
+    if (!conv.isValid || conv.discardedTracks.some(t => t.track.type === 'video')) throw prVErr('codec');
+    if (PR.draft.video !== v) return;
+    v.conv = conv;
+    conv.onProgress = (p) => { const n = Math.max(0, Math.min(99, Math.floor(p * 100))); if (n !== v.pct) { v.pct = n; prVideoPct(v); } };
+    await conv.execute();
+    const buf = output.target.buffer;
+    if (!buf || buf.byteLength < 1000) throw prVErr('fail');
+    if (buf.byteLength > PR_VIDEO_BYTES) throw prVErr(encode ? 'big' : 'codec');
+    v.blob = new Blob([buf], { type: 'video/mp4' });
+  } finally {
+    try { input.dispose(); } catch (e) {}
+  }
+}
+// Кадр з відео (трохи від початку — перший буває чорним) → JPEG
+async function prVideoPoster(MB, track, w, h, t0) {
+  if (!(await track.canDecode())) throw new Error('decode');
+  const sink = new MB.CanvasSink(track, { width: w, height: h, fit: 'fill', poolSize: 1 });
+  const wc = (await sink.getCanvas(t0 + 0.3)) || (await sink.getCanvas(t0));
+  if (!wc) throw new Error('frame');
+  return prJpeg(wc.canvas, w, h);
+}
+// Запасний шлях (браузер без WebCodecs): кадр через звичайний <video>
+function prPosterViaVideo(file, w, h) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), el = document.createElement('video');
+    let over = false;
+    const end = (ok, x) => {
+      if (over) return; over = true; clearTimeout(timer);
+      el.removeAttribute('src'); try { el.load(); } catch (e) {}
+      URL.revokeObjectURL(url);
+      if (ok) resolve(x); else reject(x);
+    };
+    const timer = setTimeout(() => end(false, new Error('timeout')), 8000);
+    el.muted = true; el.playsInline = true; el.preload = 'auto';
+    el.onloadeddata = () => { try { el.currentTime = Math.min(0.3, (el.duration || 1) / 2); } catch (e) { end(false, e); } };
+    el.onseeked = () => { try { end(true, prJpeg(el, w, h)); } catch (e) { end(false, e); } };
+    el.onerror = () => end(false, new Error('video'));
+    el.src = url;
+  });
+}
+function prJpeg(src, w, h) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d'); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); ctx.drawImage(src, 0, 0, w, h);
+  const out = cv.toDataURL('image/jpeg', 0.8);
+  if (!/^data:image\/jpeg;base64,/.test(out)) throw new Error('encode');
+  return out;
 }
 
 // MARK: - Вхід, «Мої звернення», «Підтримати»
@@ -712,6 +940,7 @@ function prStartNew() {
     if (prNeedsVerify() && !PR.noLogin) { showToast('Підтвердьте e-mail: лист — у вашій пошті, далі «Я підтвердив» у «Моєму кабінеті»', 'info'); return; }
     if (PR.view === 'place' || PR.view === 'form') return;
     PR.done = 0;
+    PR.vfail = null; // нове звернення — відео до попереднього вже не надсилаємо
     prGo('place');
   });
 }
@@ -842,6 +1071,16 @@ function prAction(act, b, ev) {
   }
   if (act === 'addphoto') { const f = document.getElementById('pr-file'); if (f) f.click(); return; }
   if (act === 'rmphoto') { PR.draft.photos.splice(Number(b.dataset.i) || 0, 1); prRenderPage(); return; }
+  if (act === 'addvideo') { const f = document.getElementById('pr-vfile'); if (f) f.click(); return; }
+  if (act === 'rmvideo') { if (!PR.sending) { prDropVideo(); prRenderVideo(); } return; }
+  if (act === 'vretry') {
+    const f = PR.vfail;
+    if (!f || PR.sending) return;
+    PR.sending = true; PR.sendNote = 'Надсилаємо відео… 0%'; prRenderPage();
+    prSendVideo(f.id, f.token, f.blob).then((ok) => { if (ok) prSendDone(); });
+    return;
+  }
+  if (act === 'vskip') { if (!PR.sending) prSendDone(); return; }
   if (act === 'pickcat') { PR.draft.cat = b.dataset.v; prRenderPage(); return; }
   if (act === 'send') { prSend(); return; }
 }
