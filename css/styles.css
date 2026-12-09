@@ -666,7 +666,7 @@ a,
 
 /* Розклад по зупинках у форматі «Застосунок» — спільний: темний у картках «Електрички», світлий у квитках «Потяги».
    Лінія з точками (пройдені — блакитні), назва, прогноз і під ним закреслений розклад, червона плашка затримки */
-.uzs-list{--uzs-line:rgba(255,255,255,0.14);--uzs-line-p:#01B6EF;--uzs-dot:#0b1342;--uzs-ring:rgba(255,255,255,0.45);--uzs-txt:#fff;--uzs-mute:#9EA7C9;--uzs-chip:#D9342B;--uzs-chip-fg:#fff;--uzs-chip-p:rgba(255,255,255,0.12);--uzs-chip-p-fg:#cfd6f5;--uzs-vil:#ffd84d;--uzs-now:#7fe0ff;--uzs-ok:#3ee08f;max-width:560px;}
+.uzs-list{--uzs-day:#7fe0ff;--uzs-line:rgba(255,255,255,0.14);--uzs-line-p:#01B6EF;--uzs-dot:#0b1342;--uzs-ring:rgba(255,255,255,0.45);--uzs-txt:#fff;--uzs-mute:#9EA7C9;--uzs-chip:#D9342B;--uzs-chip-fg:#fff;--uzs-chip-p:rgba(255,255,255,0.12);--uzs-chip-p-fg:#cfd6f5;--uzs-vil:#ffd84d;--uzs-now:#7fe0ff;--uzs-ok:#3ee08f;max-width:560px;}
 .uzs-list[hidden]{display:none!important;}
 .uzs{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) auto 48px;column-gap:8px;align-items:center;padding:5px 0;font-size:12px;color:var(--uzs-txt);}
 .uzs::before{content:"";position:absolute;left:9.5px;top:0;bottom:0;width:3px;background:var(--uzs-line);}
@@ -690,6 +690,12 @@ a,
 .uzs-now{position:relative;display:flex;align-items:center;gap:8px;padding:4px 0;font-size:11px;font-weight:800;color:var(--uzs-now);}
 .uzs-now::before{content:"";position:absolute;left:9.5px;top:0;bottom:0;width:3px;background:linear-gradient(var(--uzs-line-p),var(--uzs-line));}
 .uzs-now span{position:relative;width:22px;font-size:15px;line-height:1;text-align:center;}
+/* Нова доба в маршруті: «завтра, 10.12» — лінія маршруту йде далі, праворуч підпис і тонка риска */
+.uzs-day{position:relative;display:flex;align-items:center;gap:8px;padding:5px 0 3px 30px;font-size:9.5px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:var(--uzs-day);line-height:1.3;}
+.uzs-day::before{content:"";position:absolute;left:9.5px;top:0;bottom:0;width:3px;background:var(--uzs-line);}
+.uzs-day.p::before{background:var(--uzs-line-p);}
+.uzs-day.top::before{display:none;}
+.uzs-day::after{content:"";flex:1;height:1px;background:currentColor;opacity:0.3;}
 /* Підказка для екранних читалок («за розкладом» перед закресленим часом) — на екрані не видно */
 .uz-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;}
 
@@ -724,6 +730,8 @@ a,
 .ltk-tm b{margin-left:2px;font-family:var(--ltk-mono);font-size:13.5px;font-weight:800;color:#1b1f4f;}
 .ltk-tm s{margin-left:5px;font-family:var(--ltk-mono);font-size:11px;font-weight:700;color:#8a8fb8;}
 .ltk-tm.vil{background:#fff3c4;border-radius:6px;padding:0 6px;margin-left:-6px;color:#7a5a00;}
+/* «завтра» / «вчора» / дата біля часу: ранковий час завтрашнього прибуття не має здаватися давнім */
+.ltk-day{display:inline-block;margin:0 1px 0 3px;padding:0 5px;border-radius:4px;background:#3a3fb0;color:#fff;font-family:var(--ltk-mono);font-size:9.5px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;line-height:1.6;vertical-align:1px;}
 .ltk-st{font-size:10.5px;color:#6b6f99;line-height:1.35;overflow-wrap:anywhere;}
 .ltk-side{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:84px;border-left:2px dashed #d9d6c8;padding:4px 4px;}
 /* Штамп — як гумова печатка */
@@ -748,8 +756,9 @@ a,
 .ltk-rel{font-weight:800;color:#b25d00;}
 /* Зупинки з розкладу «Потяги» (Укрзалізниця їх не показала): пояснення над маршрутом */
 .ltk-est{font-style:italic;}
-.ltk .uzs-list{--uzs-line:#dcd9ea;--uzs-line-p:#01A3D9;--uzs-dot:#fffdf6;--uzs-ring:#9a9ec4;--uzs-txt:#1b1f4f;--uzs-mute:#8a8fb8;--uzs-chip-p:#eceaf4;--uzs-chip-p-fg:#8a8fb8;--uzs-vil:#9a6700;--uzs-now:#1a7fb5;--uzs-ok:#0a9f4a;}
+.ltk .uzs-list{--uzs-day:#3a3fb0;--uzs-line:#dcd9ea;--uzs-line-p:#01A3D9;--uzs-dot:#fffdf6;--uzs-ring:#9a9ec4;--uzs-txt:#1b1f4f;--uzs-mute:#8a8fb8;--uzs-chip-p:#eceaf4;--uzs-chip-p-fg:#8a8fb8;--uzs-vil:#9a6700;--uzs-now:#1a7fb5;--uzs-ok:#0a9f4a;}
 .ltk .uzs .t{font-family:var(--ltk-mono);}
+.ltk .uzs-day{font-family:var(--ltk-mono);}
 .ltk .uzs.vil{background:#fff3c4;border-radius:6px;}
 .ltk-ok{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;}
 .ltk-ok-txt{display:flex;flex-direction:column;gap:1px;min-width:0;}
