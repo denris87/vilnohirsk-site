@@ -4933,14 +4933,24 @@ function ltdTimeHtml(sched, fc, approx) {
 // Розклад по зупинках (спільний для квитків «Потяги» й карток «Електрички»): лінія з точками — пройдені блакитні,
 // назва, прогноз і закреслений розклад, праворуч — червона плашка затримки. Вільногірськ — жовтим, після останньої
 // пройденої — «🚆 поїзд тут» (для електричок — «електричка тут»)
-function ltdStopsHtml(stops, here = 'поїзд тут') {
+// days — доби зупинок (ltdStopDays): перед першою зупинкою нової доби — підпис «завтра, 10.12»; маршрут почався не
+// сьогодні — такий підпис і над першою зупинкою (зупинки без часу на початку — тієї ж доби, що й перша з часом)
+function ltdStopsHtml(stops, here = 'поїзд тут', days) {
   const n = stops.length;
-  return stops.map((x, j) => {
+  let last = days ? days.find(d => d != null) : null;
+  const top = last != null && last !== 0 ? `<div class="uzs-day top">${ltdDayWord(last, true)}</div>` : '';
+  return top + stops.map((x, j) => {
     const vil = /^вільногірськ/i.test(x.name || '');
+    const d = days ? days[j] : null;
+    let sep = '';
+    if (d != null) {
+      if (d !== last) sep = `<div class="uzs-day${x.passed ? ' p' : ''}">${ltdDayWord(d, true)}</div>`;
+      last = d;
+    }
     const row = `<div class="uzs${x.passed ? ' p' : ''}${vil ? ' vil' : ''}${j === 0 ? ' f' : ''}${j === n - 1 ? ' l' : ''}">` +
       `<span class="o" aria-hidden="true"></span><span class="n">${escapeHTML(x.name || '')}</span>` +
       `<span class="t">${ltdTimeHtml(x.sched, x.fc, x.est)}</span>${ltdDevHtml(x.dev)}</div>`;
-    return x.here && j < n - 1 ? row + `<div class="uzs-now"><span aria-hidden="true">🚆</span>${here}</div>` : row;
+    return sep + (x.here && j < n - 1 ? row + `<div class="uzs-now"><span aria-hidden="true">🚆</span>${here}</div>` : row);
   }).join('');
 }
 
@@ -4961,19 +4971,23 @@ function ltdTicketHtml(t, i, rt) {
   // (скасований) — не знаємо, тож і не пишемо
   const v = stops.find(x => LTD_VIL.test(String(x.name || '')));
   const nostop = stops.length > 0 && !v;
-  // Головний час: Вільногірськ. Не зупиняється (чи часу у Вільногірську немає) — час у Дніпрі (з Дніпра — на кінцевій)
+  // Головний час: Вільногірськ. Не зупиняється (чи часу у Вільногірську немає) — час у Дніпрі (з Дніпра — на кінцевій).
+  // Не сьогодні — поруч «завтра» / «вчора» / дата, щоб ранковий час завтрашнього прибуття не здавався давнім
+  const days = ltdStopDays(t, stops);
   let when = '';
   if (!t.cancelled) {
-    if (v && (v.fc || v.sched)) when = `<div class="ltk-tm${v.passed ? '' : ' vil'}">${v.passed ? 'Проїхав Вільногірськ' : 'Вільногірськ'} ${ltdTimeHtml(v.sched, v.fc, v.est)}</div>`;
+    if (v && (v.fc || v.sched)) when = `<div class="ltk-tm${v.passed ? '' : ' vil'}">${v.passed ? 'Проїхав Вільногірськ' : 'Вільногірськ'} ${ltdDayBadge(days[stops.indexOf(v)])}${ltdTimeHtml(v.sched, v.fc, v.est)}</div>`;
     else {
       const dn = (Array.isArray(t.line) ? t.line : []).find(x => x && /^дніпро/i.test(x.name || '') && (x.fc || x.sched));
       const st = t.dir === 'from' || !dn ? { fc: t.fc, sched: t.sched } : dn;
       const lbl = t.dir === 'from' || !dn ? ltdShort(t.to) : 'Дніпро';
-      if (st.fc || st.sched) when = `<div class="ltk-tm">${escapeHTML(lbl)} ${ltdTimeHtml(st.sched, st.fc)}</div>`;
+      const di = t.dir === 'from' || !dn ? stops.length - 1 : stops.findIndex(x => LTD_DN.test(String(x.name || '')));
+      if (st.fc || st.sched) when = `<div class="ltk-tm">${escapeHTML(lbl)} ${ltdDayBadge(di >= 0 ? days[di] : null)}${ltdTimeHtml(st.sched, st.fc)}</div>`;
     }
   }
   const kind = t.kind && t.kind !== 'long' ? LTD_KIND[t.kind] : '';
-  const band = [t.date, kind].filter(Boolean).map(escapeHTML).join(' · ');
+  // Дата УЗ — день відправлення з першої станції (не день, коли поїзд буде в нас): так і підписуємо
+  const band = [t.date ? 'відпр. ' + t.date : '', kind].filter(Boolean).map(escapeHTML).join(' · ');
   const stamp = t.cancelled ? `<div class="ltk-stamp x"><span>Рейс</span><b>скасовано</b></div>`
     : t.delayMin > 0 ? `<div class="ltk-stamp"><span>Затримка</span><b>${ltdHmm(t.delayMin)}</b></div>` : '';
   // Без маршруту (скасований) причину показуємо одразу — розгорнути нічого
@@ -5004,7 +5018,7 @@ function ltdRouteHtml(t, stops, i, est) {
   return {
     btn: `<button type="button" class="ltd-stops-btn ltk-btn" aria-expanded="${open}" aria-controls="${id}" data-ltd-key="${escapeHTML(key)}">` +
       `<span class="ltk-closed">Маршрут · ${n} ${pluralUk(n, 'зупинка', 'зупинки', 'зупинок')}</span><span class="ltk-opened">Сховати маршрут</span><span class="ltd-caret" aria-hidden="true">⌄</span></button>`,
-    list: `<div class="ltk-route" id="${id}"${open ? '' : ' hidden'}>${note}${why}${rel}<div class="uzs-list">${ltdStopsHtml(stops)}</div></div>`
+    list: `<div class="ltk-route" id="${id}"${open ? '' : ' hidden'}>${note}${why}${rel}<div class="uzs-list">${ltdStopsHtml(stops, 'поїзд тут', ltdStopDays(t, stops))}</div></div>`
   };
 }
 
@@ -5026,6 +5040,61 @@ const ltdHmOf = (min) => { const v = ((min % 1440) + 1440) % 1440; return `${Str
 const ltdDevOf = (d) => { const m = /^([+\-−])?\s*(\d{1,2}):(\d{2})$/.exec(String(d || '').trim()); if (!m) return null; const v = +m[2] * 60 + +m[3]; return m[1] === '-' || m[1] === '−' ? -v : v; };
 // Назва для порівняння кінцевих: «Дніпро-Головний» = «Дніпро», «П’ятихатки-Пас.» = «П'ятихатки»
 const ltdNameKey = (s) => String(s || '').toLowerCase().replace(/[’ʼ`]/g, "'").replace(/-(головний|гол|пас|стик)\.?$/, '').trim();
+
+// Доби: ранковий час завтрашнього прибуття ввечері легко прийняти за давній («старий розклад»), тож біля часу
+// пишемо «завтра», а в маршруті — де настає нова доба.
+// Сьогодні за Києвом + n діб → «10.12»
+function ltdDateOf(n) {
+  const d = getKyivNow();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + n);
+  return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+// Дата УЗ «09.12» → скільки діб від сьогодні (0 — сьогодні, -1 — учора); рік — найближчий до сьогодні
+function ltdDayDiff(ddmm) {
+  const m = /^(\d{1,2})\.(\d{1,2})/.exec(String(ddmm || '').trim());
+  if (!m) return null;
+  const n = getKyivNow(), today = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate());
+  let best = null;
+  [n.getFullYear() - 1, n.getFullYear(), n.getFullYear() + 1].forEach(y => {
+    const v = Math.round((Date.UTC(y, +m[2] - 1, +m[1]) - today) / 86400000);
+    if (best == null || Math.abs(v) < Math.abs(best)) best = v;
+  });
+  return best;
+}
+// 1 → «завтра», -1 → «вчора», 0 → «сьогодні», інше — дата; full — ще й з датою: «завтра, 10.12»
+const ltdDayWord = (d, full) => {
+  const w = d === 0 ? 'сьогодні' : d === 1 ? 'завтра' : d === -1 ? 'вчора' : '', dt = ltdDateOf(d);
+  return full ? (w ? `${w}, ${dt}` : dt) : (w || dt);
+};
+// Доба кожної зупинки відносно сьогодні (0 — сьогодні, 1 — завтра, -1 — вчора; null — невідомо). Беремо час, який
+// показуємо: прогноз (а якщо прогнозу немає в жодної зупинки — розклад). Зупинками він іде вперед, і менший за
+// попередній — це вже наступна доба. Зупинки без прогнозу (полустанки, де поїзд не відмічається) пропускаємо: їхній
+// розклад раніший за прогноз і збив би лік. Опора — остання пройдена зупинка: її час уже минув, тож це сьогодні
+// (помітно пізніший за «зараз» — учора). Жодної пройденої — перша зупинка в день відправлення (дата УЗ); прогноз
+// раніший за її розклад — затримка перенесла відправлення за північ
+function ltdStopDays(t, stops) {
+  const useFc = stops.some(x => x.fc);
+  const mins = stops.map(x => ltdMinOf(useFc ? x.fc : x.sched));
+  const rel = [];
+  let d = 0, prev = null, hi = -1;
+  mins.forEach((m, j) => { if (m != null) { if (prev != null && m < prev) d++; prev = m; } rel[j] = m != null ? d : null; });
+  stops.forEach((x, j) => { if (x.passed && rel[j] != null) hi = j; });
+  let base = null;
+  if (hi >= 0) {
+    const n = getKyivNow();
+    base = (mins[hi] - (n.getHours() * 60 + n.getMinutes()) > 30 ? -1 : 0) - rel[hi];
+  } else {
+    const dep = ltdDayDiff(t.date), j0 = rel.findIndex(r => r != null);
+    if (dep != null && j0 >= 0) {
+      const s0 = ltdMinOf(stops[j0].sched);
+      base = dep + (useFc && s0 != null && mins[j0] < s0 ? 1 : 0) - rel[j0];
+    }
+  }
+  return rel.map(r => (r == null || base == null ? null : base + r));
+}
+// Позначка доби біля часу у квитку: сьогодні — нічого, інакше «завтра» / «вчора» / дата
+const ltdDayBadge = (d) => (d == null || d === 0 ? '' : `<span class="ltk-day">${ltdDayWord(d)}</span> `);
 
 // Поїзд УЗ → запис розкладу «Потяги» з тим самим номером і в той самий бік. УЗ пише пару номерів («041/042»)
 // для обох напрямків, тож звіряємо порядок Дніпра й Вільногірська та кінцеві; запис, що діє сьогодні, — краще
