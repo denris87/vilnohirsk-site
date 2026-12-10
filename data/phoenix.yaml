@@ -445,3 +445,10 @@ phoenix:
       - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-11-30_14-34-54.jpg?raw=true"
     active: true
 
+  - name: "Нечес Олександр Іванович"
+    dob: "12.10.1997"
+    date_missing: "12.03.2026"
+    callsign: "Ріо"
+    photos:
+      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-12-10_20-00-30.jpg?raw=true"
+    active: true
