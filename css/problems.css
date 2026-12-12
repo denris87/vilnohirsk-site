@@ -24,7 +24,9 @@ html.pr-open #problems-tab.active{height:100%;animation:none}
   background:linear-gradient(170deg,#1e3c72 0%,#2a5298 45%,#0d5f9e 100%)}
 html:not(.tiles-mode) .pr{height:75vh;border-radius:18px}
 .pr svg{display:block;flex:0 0 auto}
-.pr button{-webkit-appearance:none;appearance:none;font:inherit;color:inherit;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* :where — скидання слабше за класи кнопок: «.pr button» перебивало розмір і товщину шрифту в .pr-cta, .pr-chip, .pr-cat…
+   і кнопки були звичайним 14px замість макета (12.12.2026) */
+.pr :where(button){-webkit-appearance:none;appearance:none;font:inherit;color:inherit;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pr [hidden]{display:none!important}
 
 /* Права частина панелі «Назад»: «Списком» / «Мапою», «Крок 1 з 2» */
@@ -34,6 +36,8 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
   background:rgba(255,255,255,0.12);color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap}
 .sb-pr-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .sb-pr-step{font-size:12.5px;font-weight:800;color:rgba(255,255,255,0.7);white-space:nowrap}
+/* Вузький Android (360): без значка в «Списком», інакше назва обрізалась до «Проблеми мі…» (12.12.2026) */
+@media (max-width:374px){ .sb-pr-btn svg{display:none} }
 
 /* Мапа */
 .pr-mapwrap{position:absolute;inset:0}
@@ -124,10 +128,14 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
 .pr-place .pr-input{margin-bottom:12px}
 
 /* Сторінки: список, форма, «Мої звернення» */
-.pr-page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.pr-page-in{max-width:760px;margin:0 auto;padding:12px 14px calc(120px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
+.pr-page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column}
+.pr-page-in{flex:1 0 auto;width:100%;box-sizing:border-box;max-width:760px;margin:0 auto;padding:12px 14px 14px;display:flex;flex-direction:column;gap:14px}
 .pr-page-in.nodock{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
-.pr-dock{position:absolute;z-index:1100;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,#0f2b5c 70%,rgba(15,43,92,0))}
+/* Кнопка внизу «липка»: стоїть унизу екрана, поки гортають, і не їде разом зі сторінкою — absolute у прокрутці
+   їхала б і на малому телефоні назавжди закривала «Опис» (12.12.2026); коротка сторінка — кнопка однаково внизу (flex) */
+.pr-dock{position:sticky;z-index:1100;bottom:0;flex:0 0 auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,#0f2b5c 70%,rgba(15,43,92,0))}
+/* Поки пишуть опис — кнопка на своєму місці в кінці форми, щоб над клавіатурою не закривала поле */
+.pr-page:has(.pr-ta:focus) .pr-dock{position:relative}
 .pr-dock-in{max-width:760px;margin:0 auto}
 .pr-card{background:rgba(6,14,36,.45);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px}
 .pr-locrow{display:flex;align-items:center;gap:10px}
@@ -169,6 +177,8 @@ button.pr-vadd{display:flex;align-items:center;justify-content:center;gap:8px;wi
 .pr-cat svg{color:var(--c)}
 .pr-cat.on{background:color-mix(in srgb,var(--c) 24%,rgba(6,14,36,.5));border:2px solid var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 45%,transparent)}
 @media (max-width:360px){ .pr-cat{font-size:10.5px} }
+/* Зовсім вузький Android (320, 288 — великий масштаб екрана): у 4 колонки «Майданчики» не влазили — по 3 */
+@media (max-width:350px){ .pr-cats{grid-template-columns:repeat(3,1fr)} .pr-cat{font-size:11px} }
 .pr-note{display:flex;gap:10px;padding:11px 12px;border-radius:14px;font-size:13px;line-height:1.45;background:rgba(255,204,0,.1);border:1px solid rgba(255,204,0,.45)}
 .pr-note>svg{color:#ffcc00;margin-top:1px}
 .pr-note b{display:block;color:#ffcc00;font-size:14px;margin-bottom:2px}
@@ -210,6 +220,8 @@ button.pr-vadd{display:flex;align-items:center;justify-content:center;gap:8px;wi
 .pr-btn.sup{border-color:rgba(0,255,156,.55);background:rgba(0,255,156,.12);color:#8ff0c4}
 .pr-btn.sup.on{background:#00d98a;border-color:#00d98a;color:#062a1c}
 .pr-btn[disabled]{opacity:.6}
+/* 288–330: «Підтримати» й «Поділитися» в рядок не влазять — одна під одною на всю ширину; велика кнопка — в один рядок */
+@media (max-width:330px){ .pr-btns{flex-wrap:wrap} .pr-btn:not(.fill){flex:1 1 auto} .pr-cta{font-size:15px} }
 .pr-sec{font-size:11.5px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:rgba(255,255,255,.6)}
 .pr-state{padding:11px 12px;border-radius:14px;font-size:13px;line-height:1.45;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}
 .pr-state.bad{background:rgba(255,77,77,.1);border-color:rgba(255,154,162,.5)}

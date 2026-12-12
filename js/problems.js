@@ -113,7 +113,7 @@ function prDate(ms) {
 function prTitle(p) {
   if (p.title) return p.title;
   const t = String(p.text || '').replace(/\s+/g, ' ').trim();
-  return t.length > 70 ? t.slice(0, 68).replace(/\s+\S*$/, '') + '…' : t;
+  return t.length > 70 ? t.slice(0, 68).replace(/\s+\S*$/, '').replace(/[\s.,;:!?…—–-]+$/, '') + '…' : t; // без «№3.…»
 }
 function prWhere(p) { return [p.address, p.landmark].filter(Boolean).join(' — '); }
 const prCat = (p) => PR_CATS[p && p.cat] || PR_CATS.other;
@@ -483,6 +483,7 @@ function prRenderSheet() {
   if (p && PR.cardFrom === 'map' && PR.view === 'map') prFocusPin(p);
 }
 
+// Без «Назви на мапі» заголовок — початок опису (до 70 знаків), тож довгий опис показуємо ще й повністю під ним
 function prCardHtml(p) {
   const photos = p.photos || [], v = p.video;
   const pub = p.status in { new: 1, sent: 1, work: 1, done: 1 };
@@ -504,7 +505,7 @@ function prCardHtml(p) {
     <div class="pr-row">${prCatChip(p.cat, true)}${prPill(p.status)}</div>
     <h3 class="pr-h1">${prEsc(prTitle(p))}</h3>
     ${prWhere(p) ? `<div class="pr-addr">${prIco('pin', 16, 2.4)}<span>${prEsc(prWhere(p))}</span></div>` : ''}
-    ${p.title && p.text ? `<p class="pr-txt">${prEsc(p.text)}</p>` : ''}
+    ${p.text && prTitle(p) !== String(p.text).replace(/\s+/g, ' ').trim() ? `<p class="pr-txt">${prEsc(p.text)}</p>` : ''}
     <div class="pr-meta"><span class="pr-ava">${prIco('user', 15, 2.2)}</span>Мешканець · ${prEsc(prDate(p.created))}</div>
     ${state}${btns}
     ${pub ? `<div class="pr-sec">Історія</div><div>${tl}</div>` : ''}
