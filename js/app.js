@@ -835,10 +835,12 @@ function initCityMap() {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   });
 
-  // Базовий шар «Супутник» (Esri World Imagery — безкоштовно, без ключа)
+  // Базовий шар «Супутник» (Esri World Imagery — безкоштовно, без ключа). 19-го масштабу над містом в Esri нема —
+  // сіра заглушка «Map data not yet available»; на 19-му збільшуємо знімки 18-го (12.12.2026)
   const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 19,
-    attribution: 'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics'
+    maxNativeZoom: 18,
+    attribution: 'Tiles &copy; Esri — Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community'
   });
 
   mapLayer.addTo(cityMapInstance);

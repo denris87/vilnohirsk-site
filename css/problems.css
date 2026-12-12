@@ -45,7 +45,14 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
 .pr-map{position:absolute;inset:0;z-index:0;background:#e8e4dc}
 .pr-map .leaflet-container,.pr-map.leaflet-container{font-family:inherit;background:#e8e4dc}
 .pr-map .leaflet-control-attribution{font-size:9.5px}
-.pr-map .leaflet-top{top:52px}
+.pr-map .leaflet-top{top:calc(var(--pr-top-h,44px) + 8px)}
+/* Підпис мапи (© OpenStreetMap, Esri) — над нижньою панеллю, а не під нею (12.12.2026; --pr-bot-h рахує prMapRoom) */
+.pr-map .leaflet-bottom{bottom:var(--pr-bot-h,0px)}
+.pr-map.pr-sat,.pr-map.pr-sat.leaflet-container{background:#3c4637}
+/* …а на кроці «Де проблема?» — одним рядком ліворуч: у центрі мітка, праворуч «Моє місце»; торкнутися — весь підпис */
+.pr[data-view="place"] .pr-map .leaflet-bottom.leaflet-right{left:0;right:calc(50% + 28px)}
+.pr[data-view="place"] .pr-map .leaflet-control-attribution{float:left;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.pr[data-view="place"] .pr-map.pr-attr-open .leaflet-control-attribution{white-space:normal}
 .pr-map-err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#1e3c72;font-weight:700}
 
 /* Мітки */
@@ -71,6 +78,13 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
 .pr-chip.mine{margin-left:auto}
 .pr-page .pr-chips{padding:0;margin:0 0 12px}
 .pr-page .pr-chip{box-shadow:none}
+
+/* «Мапа | Супутник» (12.12.2026) — праворуч під фільтрами; на кроці «Де проблема?» — під підказкою */
+.pr-bms{display:flex;gap:2px;width:max-content;margin:8px 12px 0 auto;padding:3px;border-radius:19px;background:rgba(10,24,56,.86);
+  border:1px solid rgba(255,255,255,.16);box-shadow:0 4px 12px rgba(0,0,0,.28);pointer-events:auto}
+.pr-bm{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border:0;border-radius:15px;background:none;
+  font-size:12.5px;font-weight:800;white-space:nowrap}
+.pr-bm.on{background:#ffcc00;color:#061631}
 
 /* Підказка «Де проблема?» */
 .pr-hint{margin:0 12px;padding:11px 14px;border-radius:14px;background:rgba(10,24,56,.9);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 16px rgba(0,0,0,.3);pointer-events:auto}

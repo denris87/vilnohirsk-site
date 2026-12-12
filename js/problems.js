@@ -44,6 +44,7 @@ const PR_I = {
   map: '<path d="M14.1 5.9 9.9 4 3 6.6v13.4l6.9-2.6 4.2 1.9 6.9-2.6V3.3z"/><path d="M9.9 4v13.4M14.1 5.9v13.4"/>',
   image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/>',
+  sat: '<path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/>',
   play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
 };
 function prIco(n, s = 20, w = 2) {
@@ -80,6 +81,9 @@ const PR = {
   view: 'map',              // map | list | place | form | mine
   card: 0, cardFrom: 'map', // відкрита картка (0 — жодної) і звідки її відкрили
   map: null, layer: null, mapTries: 0, placeTimer: 0, geoSeq: 0,
+  tiles: null,              // { map, sat } — шари мапи й супутника
+  roomObs: null,            // стежить за висотою верхніх кнопок і нижньої панелі (prMapRoom)
+  base: 'map',              // map | sat — що показує мапа (вибір запам'ятовуємо, з 12.12.2026)
   mine: null, mineAt: 0, mineUid: '', mineState: 'idle', supported: new Set(),
   draft: null, sending: false, done: 0,
   doneGuest: false,         // останнє надіслали без входу — у «Моїх» його не буде
@@ -90,6 +94,7 @@ const PR = {
   vfail: null,              // звернення надіслано, а відео — ні: { id, token, blob, err } — «Надіслати відео ще раз»
 };
 PR.draft = prBlankDraft();
+try { if (localStorage.getItem('pr_base') === 'sat') PR.base = 'sat'; } catch (e) {} // минулого разу дивилися супутник
 function prBlankDraft() { return { lat: null, lng: null, address: '', addrState: 'idle', landmark: '', cat: '', text: '', photos: [], video: null }; }
 
 // MARK: - Дрібниці
@@ -314,8 +319,8 @@ function prRenderTop() {
   const el = document.getElementById('pr-top');
   if (!el) return;
   let html = '';
-  if (PR.view === 'map') html = prChipsHtml(true);
-  else if (PR.view === 'place') html = '<div class="pr-hint"><b>Де проблема?</b><span>Пересуньте мапу, щоб мітка стала точно на місці.</span></div>';
+  if (PR.view === 'map') html = prChipsHtml(true) + prBaseHtml();
+  else if (PR.view === 'place') html = '<div class="pr-hint"><b>Де проблема?</b><span>Пересуньте мапу, щоб мітка стала точно на місці.</span></div>' + prBaseHtml();
   if (el.dataset.v !== html) { el.dataset.v = html; el.innerHTML = html; }
 }
 
@@ -525,14 +530,57 @@ function prEnsureMap() {
   }
   PR.map = L.map(el, { center: PR_CENTER, zoom: 14, minZoom: 12, maxZoom: 19, zoomControl: false, attributionControl: true,
     maxBounds: [[48.36, 33.8], [48.6, 34.24]], maxBoundsViscosity: 0.7 });
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'
-  }).addTo(PR.map);
+  // Мапа чи супутник (з 12.12.2026). Супутник — Esri World Imagery: над містом знімки 17.08.2025, 31 см на точку.
+  // 19-го масштабу в Esri тут нема (сіра заглушка «Map data not yet available») — на 19-му збільшуємо знімки 18-го.
+  PR.tiles = {
+    map: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }),
+    sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, maxNativeZoom: 18, attribution: 'Tiles &copy; Esri — Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community' }),
+  };
+  prSetBase(PR.base, false);
+  // Підпис мапи на кроці «Де проблема?» — одним рядком ліворуч (css); торкнулися — розгортається весь
+  PR.map.attributionControl.getContainer().addEventListener('click', (e) => { if (!e.target.closest('a')) el.classList.toggle('pr-attr-open'); });
   if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) L.control.zoom({ position: 'topright' }).addTo(PR.map);
   PR.layer = L.layerGroup().addTo(PR.map);
   PR.map.on('moveend', prPlaceMoved);
   // Торкнулися мапи поза міткою — картка закривається
   PR.map.on('click', () => { if (PR.view === 'map' && PR.card) history.back(); });
+  prWatchRoom();
+}
+
+// «Мапа | Супутник» — праворуч під фільтрами (на кроці «Де проблема?» — під підказкою)
+function prBaseHtml() {
+  const b = (v, ico, t) => `<button type="button" class="pr-bm${PR.base === v ? ' on' : ''}" data-pr="base" data-v="${v}" aria-pressed="${PR.base === v}">${prIco(ico, 15, 2.3)}${t}</button>`;
+  return `<div class="pr-bms" role="group" aria-label="Вигляд мапи">${b('map', 'map', 'Мапа')}${b('sat', 'sat', 'Супутник')}</div>`;
+}
+function prSetBase(v, save = true) {
+  PR.base = v === 'sat' ? 'sat' : 'map';
+  if (save) { try { if (PR.base === 'sat') localStorage.setItem('pr_base', 'sat'); else localStorage.removeItem('pr_base'); } catch (e) {} }
+  if (PR.map && PR.tiles) {
+    const on = PR.tiles[PR.base], off = PR.tiles[PR.base === 'sat' ? 'map' : 'sat'];
+    if (PR.map.hasLayer(off)) PR.map.removeLayer(off);
+    if (!PR.map.hasLayer(on)) on.addTo(PR.map);
+    PR.map.getContainer().classList.toggle('pr-sat', PR.base === 'sat');
+  }
+  prRenderTop();
+}
+
+// Кнопки масштабу (на комп'ютері) — під верхніми кнопками, а підпис мапи (© OpenStreetMap, Esri) — над нижньою
+// панеллю, не під нею: висоту обох панелей стежимо (вони міняються з кроком, шириною екрана, адресою)
+function prWatchRoom() {
+  const top = document.getElementById('pr-top'), bot = document.getElementById('pr-bot');
+  if (!top || !bot || PR.roomObs || typeof ResizeObserver === 'undefined') return;
+  PR.roomObs = new ResizeObserver(prMapRoom);
+  PR.roomObs.observe(top);
+  PR.roomObs.observe(bot);
+}
+function prMapRoom() {
+  const wrap = document.querySelector('#pr-root .pr-mapwrap'), top = document.getElementById('pr-top'), inner = document.querySelector('#pr-bot .pr-bot-in');
+  if (!wrap || !top || !wrap.offsetHeight) return; // мапу сховано (інший крок) — порахуємо, щойно з'явиться
+  wrap.style.setProperty('--pr-top-h', (top.offsetTop + top.offsetHeight) + 'px');
+  const w = wrap.getBoundingClientRect();
+  wrap.style.setProperty('--pr-bot-h', (inner ? Math.max(0, Math.round(w.bottom - inner.getBoundingClientRect().top)) : 0) + 'px');
 }
 
 function prPinIcon(p, big) {
@@ -1024,6 +1072,7 @@ function prCabTileHtml() {
 
 function prAction(act, b, ev) {
   if (act === 'status') { PR.status = b.dataset.v || 'all'; prRenderAll(); return; }
+  if (act === 'base') { prSetBase(b.dataset.v); return; }
   if (act === 'cat') { const k = b.dataset.v; if (PR.hidden.has(k)) PR.hidden.delete(k); else PR.hidden.add(k); prRenderAll(); return; }
   if (act === 'list') { PR.done = 0; prGo('list'); return; }
   if (act === 'tomap' || act === 'back' || act === 'close') { history.back(); return; }
