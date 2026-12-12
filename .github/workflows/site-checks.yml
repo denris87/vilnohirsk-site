@@ -47,9 +47,10 @@ jobs:
 
       - name: JavaScript syntax
         run: |
-          node --check js/app.js
-          node --check sw.js
-          node --check firebase-messaging-sw.js
+          # Усі власні скрипти сайту (js/vendor — сторонні бібліотеки, їх не чіпаємо)
+          for f in js/*.js sw.js firebase-messaging-sw.js; do
+            node --check "$f" || exit 1
+          done
 
       - name: JSON syntax
         run: |
