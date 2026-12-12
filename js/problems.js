@@ -648,32 +648,10 @@ function prLocate(btn) {
 async function prAddPhotos(files) {
   for (const f of files) {
     if (PR.draft.photos.length >= PR_PHOTOS) { showToast(`Не більше ${PR_PHOTOS} фото`, 'info'); break; }
-    try { PR.draft.photos.push(await prShrink(f)); }
+    try { PR.draft.photos.push(await shrinkPhoto(f)); } // 1600 px, JPEG — спільне з техпідтримкою (app.js)
     catch (e) { showToast('Не вдалося прочитати фото — оберіть інше (JPG чи PNG)', 'error'); }
   }
   prRenderPage();
-}
-// Зменшуємо до 1600 px і перекодовуємо в JPEG: так фото швидше йде й без даних про телефон і GPS
-function prShrink(file) {
-  return new Promise((resolve, reject) => {
-    if (!file || !/^image\//.test(file.type || 'image/')) { reject(new Error('not an image')); return; }
-    const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => {
-      try {
-        const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
-        const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
-        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-        const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
-        let q = 0.82, out = cv.toDataURL('image/jpeg', q);
-        while (out.length > 2400000 && q > 0.45) { q -= 0.1; out = cv.toDataURL('image/jpeg', q); }
-        URL.revokeObjectURL(url);
-        if (!/^data:image\/jpeg;base64,/.test(out)) { reject(new Error('encode')); return; }
-        resolve(out);
-      } catch (e) { URL.revokeObjectURL(url); reject(e); }
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')); };
-    img.src = url;
-  });
 }
 
 function prCheck() {
