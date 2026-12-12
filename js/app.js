@@ -1,3 +1,32 @@
+// Сховище браузера (localStorage / sessionStorage) буває недоступне: заборонені cookies (Firefox, Chrome), деякі
+// вбудовані браузери — тоді будь-яке звернення до нього кидає SecurityError, а у вебперегляді без сховища його просто
+// немає. Без сховища сайт зупинявся: не відкривався «Мій кабінет», падали частини завантаження. Тож підставляємо
+// тимчасове сховище в пам'яті сторінки — усе працює, лише налаштування не запам'ятовуються між відкриттями.
+// Переповнене сховище, у якому вже є дані, лишаємо як є (інакше «забули б» підписку на сповіщення тощо)
+(function () {
+  const memory = () => {
+    let m = {};
+    const has = (k) => Object.prototype.hasOwnProperty.call(m, String(k));
+    return {
+      getItem: (k) => (has(k) ? m[String(k)] : null),
+      setItem: (k, v) => { m[String(k)] = String(v); },
+      removeItem: (k) => { delete m[String(k)]; },
+      clear: () => { m = {}; },
+      key: (i) => Object.keys(m)[i] || null,
+      get length() { return Object.keys(m).length; }
+    };
+  };
+  ['localStorage', 'sessionStorage'].forEach((name) => {
+    try {
+      const s = window[name];
+      s.getItem('__sv_check');
+      try { s.setItem('__sv_check', '1'); s.removeItem('__sv_check'); } catch (e) { if (s.length) return; throw e; }
+      return;
+    } catch (e) {}
+    try { Object.defineProperty(window, name, { value: memory(), configurable: true }); } catch (e) {}
+  });
+})();
+
 const APP_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxRH8Fg2WThVyFqO3AoMS9cNsz_-G8jI4AkP2Pn6i4PrKnWkB3C6sBcc_6Qhnq_LiAR/exec';
 const ESTATE_CSV_URL = 'https://docs.google.com/spreadsheets/d/10MgSaPFFh0mDE094UkrG1BQwHabmGvSg124F5B4T1lg/gviz/tq?tqx=out:csv&gid=622618191';
 const PROMOS_API_URL = 'https://vilnohirsk-promos-api-production.up.railway.app/api/promos';
