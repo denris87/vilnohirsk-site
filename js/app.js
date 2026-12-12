@@ -630,6 +630,30 @@ const compressAndGetBase64 = (file) => new Promise((resolve, reject) => {
         img.onerror = () => reject(new Error('Не вдалося обробити фото. Спробуйте інший файл (JPG або PNG).'));
     }; reader.onerror = error => reject(error);
 });
+// Фото з телефона → data:image/jpeg: не більше max px по довшій стороні, перекодоване в JPEG — так фото
+// швидше йде й без даних про телефон і GPS. Завелике — якість нижче, поки не вкладеться в limit знаків.
+// («Проблеми міста» — 1600 px; техпідтримка — 2000 px, щоб на скріншотах читався текст.)
+function shrinkPhoto(file, max = 1600, limit = 2400000) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\//.test(file.type || 'image/')) { reject(new Error('not an image')); return; }
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+        let q = 0.82, out = cv.toDataURL('image/jpeg', q);
+        while (out.length > limit && q > 0.45) { q -= 0.1; out = cv.toDataURL('image/jpeg', q); }
+        URL.revokeObjectURL(url);
+        if (!/^data:image\/jpeg;base64,/.test(out)) { reject(new Error('encode')); return; }
+        resolve(out);
+      } catch (e) { URL.revokeObjectURL(url); reject(e); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')); };
+    img.src = url;
+  });
+}
 
 async function submitGenericForm(event, formId, modalId, btnId, type, maxPhotos) {
   event.preventDefault(); if (cabBlockedSubmit() || !validateCaptcha(formId)) return;
@@ -1444,10 +1468,10 @@ function cabSupThreadHtml(it) {
   const n = Number(it.n) || 0, msgs = Array.isArray(it.msgs) ? it.msgs : [];
   const fresh = msgs.some(m => m.fresh), answered = msgs.some(m => !m.me);
   const st = fresh ? ['new', 'Нова відповідь'] : answered ? ['ok', 'Є відповідь'] : it.mode === 'telegram' ? ['', 'Відповімо в Telegram'] : it.mode === 'none' ? ['', 'Без відповіді'] : ['wait', 'Очікує відповіді'];
-  const bubble = (m) => `<div class="sup-msg ${m.me ? 'sup-me' : 'sup-them'}${m.fresh ? ' sup-fresh' : ''}">${m.me ? '' : `<span class="sup-who">Техпідтримка${m.fresh ? ' · нове' : ''}</span>`}<p>${escapeHTML(m.text || '')}</p><time>${cabSupTime(m.when)}</time></div>`;
+  const bubble = (m) => `<div class="sup-msg ${m.me ? 'sup-me' : 'sup-them'}${m.fresh ? ' sup-fresh' : ''}">${m.me ? '' : `<span class="sup-who">Техпідтримка${m.fresh ? ' · нове' : ''}</span>`}<p>${escapeHTML(m.text || '')}</p>${Number(m.photos) > 0 ? `<span class="sup-att">📎 ${Number(m.photos)} фото</span>` : ''}<time>${cabSupTime(m.when)}</time></div>`;
   return `<article class="cab-card sup-th${fresh ? ' sup-th-new' : ''}" data-n="${n}">
       <header class="sup-th-head"><b>№${n}</b><span class="sup-th-topic">${escapeHTML(it.topic || '')}</span><span class="sup-st${st[0] ? ' sup-st-' + st[0] : ''}">${st[1]}</span></header>
-      ${bubble({ me: true, text: it.text, when: it.when })}${msgs.map(bubble).join('')}
+      ${bubble({ me: true, text: it.text, when: it.when, photos: it.photos })}${msgs.map(bubble).join('')}
       <form class="sup-th-form" data-n="${n}" novalidate><textarea rows="2" maxlength="2000" placeholder="Написати ще…" aria-label="Повідомлення до звернення №${n}"></textarea><button type="submit" class="cab-btn cab-btn-sm">Надіслати</button></form>
     </article>`;
 }
@@ -1986,8 +2010,8 @@ async function cabFetchSheetAds(token) {
   } catch (e) { logSectionError('мої оголошення', e); return { adsState: 'error' }; }
 }
 // Запит до Apps Script, відповідь якого треба прочитати. text/plain — щоб браузер не слав окремий CORS-запит наперед
-async function cabScript(payload) {
-  const r = await fetchWithTimeout(APP_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), cache: 'no-store' }, 30000);
+async function cabScript(payload, ms = 30000) {
+  const r = await fetchWithTimeout(APP_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), cache: 'no-store' }, ms);
   const text = await r.text();
   try { return JSON.parse(text); } catch (e) { throw new Error('Apps Script відповів не JSON — скрипт ще не оновлено?'); }
 }
@@ -6216,7 +6240,35 @@ const SUPPORT_TOPIC_LABEL = { bug: '🐞 Помилка', question: '❓ Пит�
 const SUPPORT_BAD = 'Не схоже на нік чи номер. Нік — як @ivan, номер — як +380971234567.';
 // Контакт більше не запам'ятовуємо (поле щоразу порожнє) — прибираємо збережений раніше
 try { localStorage.removeItem('support_contact'); } catch (e) {}
-let supportDraft = null; // пішли входити в кабінет — текст звернення повернемо, коли знову відкриють вікно
+let supportDraft = null; // пішли входити в кабінет — текст звернення (і фото) повернемо, коли знову відкриють вікно
+// Фото до звернення (09.12.2026: «чтобы в техподдержку можно было отправлять фото чтобы информировали про
+// ошибки на сайте»): до 3 скріншотів чи фото, зменшених тут же (shrinkPhoto). Скрипт кладе їх на Диск
+// адміністратора й надсилає в бот під зверненням (Support.gs).
+const SUP_PHOTOS = 3;
+let supPhotos = [], supPhotosBusy = false; // data:image/jpeg;base64,…
+const SUP_ICO_CAMERA = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const SUP_ICO_X = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+function supPhotosRender() {
+  const box = document.getElementById('sup-photos');
+  if (!box) return;
+  box.innerHTML = supPhotos.map((src, i) => `<div class="sup-ph"><img src="${src}" alt="Фото ${i + 1}"><button type="button" class="sup-ph-rm" data-sup-rm="${i}" aria-label="Прибрати фото ${i + 1}">${SUP_ICO_X}</button></div>`).join('')
+    + (supPhotos.length < SUP_PHOTOS ? `<button type="button" class="sup-ph sup-ph-add" id="sup-ph-add"${supPhotosBusy ? ' disabled' : ''}>${SUP_ICO_CAMERA}<span>${supPhotosBusy ? 'Обробляємо…' : 'Додати'}</span></button>` : '');
+}
+async function supPhotosAdd(files) {
+  supPhotosBusy = true; supPhotosRender();
+  try {
+    for (const f of files) {
+      if (supPhotos.length >= SUP_PHOTOS) { showToast(`Не більше ${SUP_PHOTOS} фото`, 'info'); break; }
+      try { supPhotos.push(await shrinkPhoto(f, 2000, 1200000)); }
+      catch (e) { showToast('Не вдалося прочитати фото — оберіть інше (JPG чи PNG)', 'error'); }
+    }
+  } finally { supPhotosBusy = false; supPhotosRender(); }
+}
+document.addEventListener('change', (e) => {
+  if (!e.target || e.target.id !== 'sup-file') return;
+  const files = Array.from(e.target.files || []); e.target.value = '';
+  if (files.length) supPhotosAdd(files);
+});
 // «@nick», «t.me/nick», «nick» → «@nick»; «097…», «+380…», «380…» → «+380…»; інше — null
 function supportContactParse(raw) {
   const s = String(raw == null ? '' : raw).trim().slice(0, 64).replace(/^(https?:\/\/)?(www\.)?(t\.me|telegram\.me)\//i, '@');
@@ -6249,6 +6301,7 @@ function supportModeInit() {
     const t = document.getElementById('beta-feedback-text'); if (t && !t.value) t.value = d.text || '';
     const tp = d.topic && document.querySelector(`#custom-feedback-form input[name="topic"][value="${d.topic}"]`); if (tp) tp.checked = true;
   }
+  if (!supPhotosBusy) { supPhotos = d && Array.isArray(d.photos) ? d.photos : []; supPhotosRender(); }
   let signedIn = !!cabUser;
   if (!signedIn && !cabKnown) { try { signedIn = localStorage.getItem('cab_auth') === '1'; } catch (e) {} } // вхід ще підтягується
   supportModeSet(d ? 'cabinet' : signedIn ? 'cabinet' : 'none');
@@ -6296,12 +6349,18 @@ document.addEventListener('change', (e) => {
 document.addEventListener('focusout', (e) => { if (e.target && e.target.id === 'beta-feedback-contact') supportReplyRender(true); });
 // Вікно техпідтримки зупиняє спливання кліків (event.stopPropagation) — ловимо їх на етапі занурення
 document.addEventListener('click', (e) => {
+  const p = e.target.closest && e.target.closest('#sup-ph-add, [data-sup-rm]');
+  if (p) {
+    if (p.id === 'sup-ph-add') { const f = document.getElementById('sup-file'); if (f && !supPhotosBusy) f.click(); }
+    else { supPhotos.splice(Number(p.dataset.supRm) || 0, 1); supPhotosRender(); }
+    return;
+  }
   const b = e.target.closest && e.target.closest('#sup-google, #sup-email');
   if (!b) return;
   if (b.id === 'sup-google') { supportSignIn(b); return; }
-  // Інший спосіб входу — у кабінеті; текст звернення збережемо до наступного відкриття вікна
+  // Інший спосіб входу — у кабінеті; текст звернення (і фото) збережемо до наступного відкриття вікна
   const t = document.getElementById('beta-feedback-text'), tp = document.querySelector('#custom-feedback-form input[name="topic"]:checked');
-  supportDraft = { text: t ? t.value : '', topic: tp ? tp.value : '' };
+  supportDraft = { text: t ? t.value : '', topic: tp ? tp.value : '', photos: supPhotos.slice() };
   closeModalForm(null, 'feedback-modal');
   openCabinet();
 }, true);
@@ -6328,6 +6387,7 @@ async function submitSupport(event) {
   const mode = supportMode();
   if (text.length < 3) { textEl.classList.add('sup-bad'); textEl.focus(); showToast('Напишіть кілька слів — що сталося чи що хочете запропонувати', 'error'); return; }
   if (!supportReplyRender(true)) { const f = mode === 'telegram' ? contactEl : document.getElementById('sup-google'); if (f) f.focus(); return; }
+  if (supPhotosBusy) { showToast('Зачекайте секунду — фото ще обробляється', 'info'); return; }
   if (!validateCaptcha('custom-feedback-form')) return;
   const contact = mode === 'telegram' ? supportContactParse(contactEl.value) : '';
   const topicEl = form.querySelector('input[name="topic"]:checked'), topic = topicEl ? topicEl.value : 'other';
@@ -6335,13 +6395,18 @@ async function submitSupport(event) {
   btn.textContent = 'Надсилаємо…'; btn.disabled = true;
   try {
     const payload = { formType: 'support', text: text, contact: contact, replyTo: mode, topic: topic, device: supportDevice() };
+    const photos = supPhotos.map(s => s.slice(s.indexOf(',') + 1));
+    if (photos.length) payload.photosBase64 = photos;
     const tok = await cabAdsToken();
     if (tok) { payload.idToken = tok; const pt = supportPushTokenNow(); if (pt) payload.pushToken = pt; } // сповіщення про відповідь — на цей пристрій
-    let d = null;
-    try { d = await cabScript(payload); } catch (e) { d = null; }
+    let d = null, offline = false;
+    // З фото запит більший — на повільному інтернеті чекаємо довше
+    try { d = await cabScript(payload, photos.length ? 120000 : 30000); } catch (e) { d = null; offline = !/не JSON/.test(String(e && e.message)); }
     if (d && d.status === 'limit') { showToast('⏳ Забагато повідомлень поспіль — спробуйте за 10 хвилин', 'error'); return; }
     if (d && d.status === 'auth') { showToast('Увійдіть у кабінет ще раз — і надішліть знову', 'error'); supportReplyRender(true); return; }
     if (d && d.status === 'error' && contact) { showToast('❌ ' + (d.message || 'Не вдалося надіслати'), 'error'); return; }
+    // З фото й без зв'язку — не запасним шляхом (там фото загубились би): хай спробують ще раз, усе лишається у формі
+    if (!d && offline && photos.length) { showToast('❌ Не вдалося надіслати — перевірте інтернет і спробуйте ще раз', 'error'); return; }
     if (!d || d.status !== 'ok') {
       // Apps Script ще без техпідтримки (або стара версія, де контакт обов'язковий) — запасний шлях:
       // у таблицю «Відгуки», як раніше, щоб повідомлення не загубилось
@@ -6352,6 +6417,10 @@ async function submitSupport(event) {
     showToast(inCab ? `✅ Надіслано! Звернення №${d.n} — відповідь прийде в «Мій кабінет» → «Техпідтримка»`
       : contact ? (contact.charAt(0) === '@' ? '✅ Надіслано! Відповімо вам у Telegram' : '✅ Надіслано! Напишемо в Telegram або зателефонуємо')
       : mode === 'none' ? '✅ Надіслано! Дякуємо — ми все прочитаємо' : '✅ Надіслано! Дякуємо', 'success');
+    // Скрипт каже, скільки фото прийняв; менше, ніж додали (чи старий скрипт без фото) — сказати
+    const got = d && d.status === 'ok' ? Number(d.photos) || 0 : 0;
+    if (photos.length && got < photos.length) showToast(got ? `Дійшли не всі фото (${got} з ${photos.length}) — опишіть словами, що на решті` : 'Фото не дійшли — опишіть, будь ласка, словами, що не так', 'info');
+    supPhotos = []; supPhotosRender();
     textEl.value = ''; contactEl.value = '';
     form.querySelectorAll('input[name="topic"], input[name="replyTo"]').forEach(i => { i.checked = false; });
     closeModalForm(null, 'feedback-modal'); setupCaptcha('custom-feedback-form');

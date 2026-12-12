@@ -96,7 +96,7 @@ document.addEventListener('touchend', function(e){
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js" integrity="sha384-+pxiN6T7yvpryuJmE1gM9PX7yQit15auDb+ZwwvJOd/4be2Cie5/IuVXgQb/S9du" crossorigin="anonymous" defer></script>
-<link rel="stylesheet" href="./css/styles.css?v=20261209a">
+<link rel="stylesheet" href="./css/styles.css?v=20261212s">
 <link rel="stylesheet" href="./css/problems.css?v=20261208v">
 </head>
 <body>
@@ -284,6 +284,11 @@ document.addEventListener('touchend', function(e){
       </fieldset>
       <label class="sup-field" for="beta-feedback-text"><span>Повідомлення</span></label>
       <textarea class="form-input sup-input" id="beta-feedback-text" rows="4" maxlength="2000" placeholder="Що сталося чи що хочете запропонувати?" required></textarea>
+      <!-- Фото до звернення (09.12.2026): до 3, зменшуються на телефоні; мініатюри малює supPhotosRender (app.js) -->
+      <div class="sup-field"><span>Фото чи скріншот</span><em>до 3, за бажанням</em></div>
+      <div class="sup-phs" id="sup-photos"><button type="button" class="sup-ph sup-ph-add" id="sup-ph-add"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Додати</span></button></div>
+      <small class="sup-hint sup-ph-hint">Скріншот допоможе швидше знайти й виправити помилку.</small>
+      <input type="file" id="sup-file" accept="image/*" multiple hidden>
       <fieldset class="sup-topics sup-reply">
         <legend>Куди відповісти?</legend>
         <div class="sup-chips">
@@ -627,7 +632,7 @@ document.addEventListener('touchend', function(e){
 <!-- Firebase SDK для push-уведомлений (lazy: загружается всегда, но используется только при подписке) -->
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-messaging-compat.js" defer></script>
-<script src="./js/app.js?v=20261212a" defer></script>
-<script src="./js/problems.js?v=20261208v" defer></script>
+<script src="./js/app.js?v=20261212t" defer></script>
+<script src="./js/problems.js?v=20261212s" defer></script>
 </body>
 </html>
