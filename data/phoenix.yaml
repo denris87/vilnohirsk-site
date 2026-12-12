@@ -452,3 +452,11 @@ phoenix:
     photos:
       - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-12-10_20-00-30.jpg?raw=true"
     active: true
+
+  - name: "Пашан Валерій Володимирович"
+    dob: "25.01.1976"
+    date_missing: ""
+    callsign: "Паша"
+    photos:
+      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-12-12_17-47-33.jpg?raw=true"
+    active: true
