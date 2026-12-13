@@ -61,6 +61,10 @@ const MAINTENANCE_TABS = {
   'map-tab': '«Карта міста» тимчасово недоступна: оновлюємо карту.',
   'city-guide-tab': '«Міський довідник» тимчасово недоступний: оновлюємо номери й служби.'
 };
+// Плитки, які тимчасово не натискаються (13.12.2026: «отключи временно раздел "карта города"… или просто сделай
+// раздел неактивный для нажатия»): плитка лишається на головній — притушена, зі значком 🛠, — але не відкривається.
+// Щоб знову дозволити натискати, приберіть розділ звідси (і оновіть версії app.js та styles.css в index.html).
+const INACTIVE_TILES = ['map-tab'];
 // Поки довідник на обслуговуванні, екстрені номери лишаються під рукою
 const MAINT_SOS = [['101', 'пожежна'], ['102', 'поліція'], ['103', 'швидка'], ['104', 'газова'], ['112', 'екстрена']];
 function maintCardHtml(tabId) {
@@ -83,6 +87,10 @@ function applyMaintenance() {
       const d = tile.querySelector('.th-d');
       if (d) d.textContent = 'На обслуговуванні';
     }
+  });
+  INACTIVE_TILES.forEach(tabId => {
+    const tile = document.querySelector(`#tile-home .th-tile[data-tab="${tabId}"]`);
+    if (tile) { tile.disabled = true; tile.classList.add('th-off'); }
   });
 }
 let phonebookSearchTimer = null;
@@ -999,6 +1007,7 @@ function tileSourceTab(tabId) {
 
 function openTileSection(tabId, group, ev) {
   if (ev) ev.stopPropagation(); // інакше загальний обробник кліків одразу закрив би шторку: клік поза групою
+  if (INACTIVE_TILES.includes(tabId)) return; // плитка тимчасово неактивна
   const tab = tileSourceTab(tabId);
   if (!tab) return;
   if (!tab.classList.contains('active')) switchAppTab(tabId, tab, group);

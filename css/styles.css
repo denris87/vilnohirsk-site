@@ -1425,6 +1425,12 @@ button.sup-ph-add:disabled{opacity:0.6;cursor:default}
 .maint-sos a:focus-visible{outline:2px solid #ffcc00;outline-offset:2px}
 .th-tile.th-maint{opacity:0.8}
 .th-tile .th-pill.th-pill-maint{background:#ffcc00;color:#061631;font-size:10px}
+/* Плитка, яку тимчасово не можна натиснути (INACTIVE_TILES в app.js): притушена, значок 🛠 лишається яскравим */
+.th-tile.th-off{opacity:1;cursor:default;box-shadow:none;background:rgba(6,14,36,0.3);border-color:rgba(255,255,255,0.06)}
+.th-tile.th-off:active{transform:none}
+.th-tile.th-off>svg{filter:grayscale(1);opacity:0.35}
+.th-tile.th-off>.th-l{opacity:0.45;-webkit-text-fill-color:#fff}
+.th-tile.th-off .th-pill{pointer-events:none}
 .tab-btn.maint .map-new-badge{display:none}
 
 /* Вікно «Графік відключень» — компактне: менші відступи й шрифти, черги постачальників в один рядок,
