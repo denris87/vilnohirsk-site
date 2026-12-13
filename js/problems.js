@@ -75,6 +75,9 @@ const PR_ST = {
 };
 // Рядок історії на картці
 const PR_STEP = { review: 'Надіслано мешканцем', new: 'Перевірено й опубліковано', sent: 'Передано', work: 'В роботі', done: 'Вирішено', rej: 'Відхилено' };
+// Етапи по черзі (з 13.12.2026, ідея мешканця: «шоб я розумів які наступні етапи моєї заявки»): пройдені — зелені
+// з часом, наступні — сірі; позеленіють, коли адміни переведуть звернення далі (prSteps)
+const PR_FLOW = ['review', 'new', 'sent', 'work', 'done'];
 const PR_MONTHS = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
 
 const PR = {
@@ -535,6 +538,17 @@ function prRenderSheet() {
   if (p && PR.cardFrom === 'map' && PR.view === 'map') prFocusPin(p);
 }
 
+// Етапи звернення для картки: що вже було (з часом) і що далі (next: true — сірим, без часу).
+// Пропущений етап (з «Передано» одразу «Вирішено») зникає — його ж не було. Відхилене — лише те, що було.
+function prSteps(p) {
+  const done = [{ s: 'review', at: p.created, note: '' }].concat((p.history || []).filter(h => h.s !== 'review' && h.s !== 'rej'));
+  const at = PR_FLOW.indexOf(p.status);
+  if (at < 0) return done;
+  // Давнє звернення без запису в історії — нинішній етап однаково пройдений (лише без часу)
+  if (at > 0 && done[done.length - 1].s !== p.status) done.push({ s: p.status, at: 0, note: '' });
+  return done.concat(PR_FLOW.slice(at + 1).map(s => ({ s, next: true })));
+}
+
 // Без «Назви на мапі» заголовок — початок опису (до 70 знаків), тож довгий опис показуємо ще й повністю під ним.
 // З мапи картка невелика (з 13.12.2026: «очень большое окно. уменьши») — мініатюра, поруч назва й адреса, одразу
 // кнопки, нижче опис та історія; торкнулися мініатюри — фото на весь екран, відео — картка розгортається (cardBig).
@@ -543,9 +557,12 @@ function prCardHtml(p) {
   const photos = p.photos || [], v = p.video;
   const pub = p.status in { new: 1, sent: 1, work: 1, done: 1 };
   const on = prSupported(p.id);
-  const hist = (p.history || []).filter(h => h.s !== 'review' && h.s !== 'rej');
-  const steps = [{ s: 'review', at: p.created, note: '' }].concat(hist);
-  const tl = steps.map(h => `<div class="pr-tl-i"><span class="pr-tl-dot"></span><div><div class="pr-tl-t">${prEsc(PR_STEP[h.s] || '')}${h.note ? `<small>${prEsc(h.note)}</small>` : ''}</div><div class="pr-tl-d">${prEsc(prDate(h.at))}</div></div></div>`).join('');
+  // Етапи: між пройденими — зелена лінія (lk), останній пройдений, поки є що далі, — пульсує (cur), наступні — сірі
+  const steps = prSteps(p), last = steps.filter(h => !h.next).length - 1;
+  const tl = steps.map((h, i) => {
+    const nx = steps[i + 1], cls = h.next ? ' next' : (nx && !nx.next ? ' lk' : '') + (i === last && nx ? ' cur' : '');
+    return `<div class="pr-tl-i${cls}"><span class="pr-tl-dot"></span><div><div class="pr-tl-t">${prEsc(PR_STEP[h.s] || '')}${h.note ? `<small>${prEsc(h.note)}</small>` : ''}</div>${h.next ? '' : `<div class="pr-tl-d">${prEsc(prDate(h.at))}</div>`}</div></div>`;
+  }).join('');
   let state = '';
   if (p.status === 'review') state = '<div class="pr-state"><b>На перевірці</b>Звернення бачите лише ви. Після перевірки воно з\'явиться на мапі.</div>';
   else if (p.status === 'rej') state = `<div class="pr-state bad"><b>Відхилено</b>${prEsc(p.reason || 'Не пройшло перевірку.')}</div>`;
@@ -554,7 +571,8 @@ function prCardHtml(p) {
   const addr = where ? `<div class="pr-addr">${prIco('pin', 16, 2.4)}<span>${prEsc(where)}</span></div>` : '';
   const txt = p.text && prTitle(p) !== String(p.text).replace(/\s+/g, ' ').trim() ? `<p class="pr-txt">${prEsc(p.text)}</p>` : '';
   const meta = `<div class="pr-meta"><span class="pr-ava">${prIco('user', 15, 2.2)}</span>Мешканець · ${prEsc(prDate(p.created))}</div>`;
-  const histHtml = pub ? `<div class="pr-sec">Історія</div><div>${tl}</div>` : '';
+  // На перевірці (бачить лише автор у «Моїх») — теж: що буде далі
+  const histHtml = pub || p.status === 'review' ? `<div class="pr-sec">Історія</div><div>${tl}</div>` : '';
   const close = `<button type="button" class="pr-x" data-pr="close" aria-label="Закрити">${prIco('x', 16, 2.6)}</button>`;
   const mineAfter = prAfterHtml(p);
   const hasV = !!(v && (v.url || v.poster));
