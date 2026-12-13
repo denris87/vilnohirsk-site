@@ -44,6 +44,7 @@ const PR_I = {
   map: '<path d="M14.1 5.9 9.9 4 3 6.6v13.4l6.9-2.6 4.2 1.9 6.9-2.6V3.3z"/><path d="M9.9 4v13.4M14.1 5.9v13.4"/>',
   image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/>',
+  tap: '<path d="M22 14a8 8 0 0 1-8 8"/><path d="M18 11v-1a2 2 0 0 0-4 0"/><path d="M14 10V9a2 2 0 0 0-4 0v1"/><path d="M10 9.5V4a2 2 0 0 0-4 0v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
   sat: '<path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/>',
   play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
 };
@@ -81,6 +82,7 @@ const PR = {
   view: 'map',              // map | list | place | form | mine
   card: 0, cardFrom: 'map', // відкрита картка (0 — жодної) і звідки її відкрили
   map: null, layer: null, mapTries: 0, placeTimer: 0, geoSeq: 0,
+  tapTimer: 0,              // дотик до мапи чекає мить — раптом це подвійний дотик (наближення), prMapClick
   tiles: null,              // { map, sat } — шари мапи й супутника
   roomObs: null,            // стежить за висотою верхніх кнопок і нижньої панелі (prMapRoom)
   base: 'map',              // map | sat — що показує мапа (вибір запам'ятовуємо, з 12.12.2026)
@@ -320,7 +322,7 @@ function prRenderTop() {
   if (!el) return;
   let html = '';
   if (PR.view === 'map') html = prChipsHtml(true) + prBaseHtml();
-  else if (PR.view === 'place') html = '<div class="pr-hint"><b>Де проблема?</b><span>Пересуньте мапу, щоб мітка стала точно на місці.</span></div>' + prBaseHtml();
+  else if (PR.view === 'place') html = '<div class="pr-hint"><b>Де проблема?</b><span>Торкніться потрібного місця — мітка стане туди.</span></div>' + prBaseHtml();
   if (el.dataset.v !== html) { el.dataset.v = html; el.innerHTML = html; }
 }
 
@@ -342,7 +344,7 @@ function prRenderBot() {
     } else if (PR.items && !PR.items.length) {
       float = '<div class="pr-float"><span>Поки що звернень немає. Побачили проблему — повідомте першим.</span></div>';
     }
-    html = `<div class="pr-bot-in">${legend}${float}<button type="button" class="pr-cta" data-pr="new">${prIco('camera', 21, 2.3)}Повідомити про проблему</button></div>`;
+    html = `<div class="pr-bot-in">${legend}${float}<div class="pr-tap">${prIco('tap', 16, 2.2)}<span>Або просто торкніться мапи в потрібному місці</span></div><button type="button" class="pr-cta" data-pr="new">${prIco('camera', 21, 2.3)}Повідомити про проблему</button></div>`;
   } else if (PR.view === 'place') {
     html = `<div class="pr-bot-in"><div class="pr-place" id="pr-place-panel">
       <button type="button" class="pr-locate" data-pr="locate">${prIco('locate', 18, 2.2)}Моє місце</button>${prPlaceInfoHtml()}
@@ -544,9 +546,28 @@ function prEnsureMap() {
   if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) L.control.zoom({ position: 'topright' }).addTo(PR.map);
   PR.layer = L.layerGroup().addTo(PR.map);
   PR.map.on('moveend', prPlaceMoved);
-  // Торкнулися мапи поза міткою — картка закривається
-  PR.map.on('click', () => { if (PR.view === 'map' && PR.card) history.back(); });
+  PR.map.on('click', prMapClick);
+  PR.map.on('dblclick dragstart zoomstart', () => clearTimeout(PR.tapTimer)); // наближення чи рух мапи — не мітка
   prWatchRoom();
+}
+
+// Дотик до мапи поза мітками (з 13.12.2026): відкрита картка — закривається, як і раніше; на мапі звернень — нове
+// звернення одразу з міткою там, де торкнулися; на кроці «Де проблема?» — мітка переходить туди (тягнути мапу не треба).
+// Чекаємо мить: другий дотик — це наближення, тоді мітку не ставимо
+function prMapClick(e) {
+  if (PR.view === 'map' && PR.card) { history.back(); return; }
+  clearTimeout(PR.tapTimer);
+  const view = PR.view, at = e.latlng;
+  if ((view !== 'map' && view !== 'place') || !at) return;
+  PR.tapTimer = setTimeout(() => {
+    if (PR.view !== view || !PR.map || (view === 'map' && PR.card)) return; // поки чекали, все змінилося
+    if (view === 'place') { PR.map.setView(at, Math.max(PR.map.getZoom(), 17)); return; } // адресу визначить prPlaceMoved
+    const lat = Math.round(at.lat * 1e6) / 1e6, lng = Math.round(at.lng * 1e6) / 1e6;
+    if (!prInBounds(lat, lng)) return; // поза Вільногірськом звернень не приймаємо
+    const d = PR.draft;
+    d.lat = lat; d.lng = lng; d.address = ''; d.addrState = 'idle';
+    prStartNew(); // крок «Де проблема?» стане на цю мітку (prPlaceStart) і наблизить мапу
+  }, 320);
 }
 
 // «Мапа | Супутник» — праворуч під фільтрами (на кроці «Де проблема?» — під підказкою)

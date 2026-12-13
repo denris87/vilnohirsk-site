@@ -115,6 +115,9 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
 .pr-cta:active{transform:scale(.985)}
 .pr-cta.go{background:linear-gradient(135deg,#00ff9c,#00b8ff);color:#0b1d3a!important}
 .pr-cta[disabled]{opacity:.55;cursor:default}
+/* «Або просто торкніться мапи…» — над жовтою кнопкою (13.12.2026) */
+.pr-tap{margin:0 0 9px;font-size:12.5px;font-weight:700;line-height:1.35;color:rgba(255,255,255,.8);text-align:center;text-wrap:balance}
+.pr-tap svg{display:inline-block;vertical-align:-3px;margin-right:6px;color:#ffcc00}
 .pr-under{margin-top:8px;text-align:center;font-size:12px;font-weight:700;color:rgba(255,255,255,.62)}
 .pr-float{margin:0 0 10px;padding:10px 12px;border-radius:14px;background:rgba(10,24,56,.9);border:1px solid rgba(255,255,255,.16);font-size:13px;font-weight:700;line-height:1.4;
   display:flex;align-items:center;gap:10px}
