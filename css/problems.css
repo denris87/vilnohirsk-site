@@ -53,6 +53,14 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
 .pr[data-view="place"] .pr-map .leaflet-bottom.leaflet-right{left:0;right:calc(50% + 28px)}
 .pr[data-view="place"] .pr-map .leaflet-control-attribution{float:left;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .pr[data-view="place"] .pr-map.pr-attr-open .leaflet-control-attribution{white-space:normal}
+/* Об'ємна мапа (MapLibre, з 13.12.2026): кнопки — під верхніми, підпис і «i» — над нижньою панеллю (як у пласкої) */
+.pr-map.maplibregl-map{position:absolute;inset:0;font-family:inherit} /* у maplibre-gl.css — position:relative, мапа зникала б */
+.pr-map .maplibregl-ctrl-top-right{top:calc(var(--pr-top-h,44px) + 2px)}
+.pr-map .maplibregl-ctrl-bottom-right,.pr-map .maplibregl-ctrl-bottom-left{bottom:var(--pr-bot-h,0px)}
+.pr-map .maplibregl-ctrl-attrib{font-size:9.5px}
+.pr-map.pr-flat .maplibregl-ctrl-compass,.pr-map.pr-flat .pr-nav-c{display:none} /* рівна мапа — компас не потрібен */
+.maplibregl-marker.pr-pin-ic{width:36px;height:46px;cursor:pointer}
+.maplibregl-marker.pr-pin-ic:hover,.maplibregl-marker.pr-pin-ic:focus-visible{z-index:5!important}
 .pr-map-err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#1e3c72;font-weight:700}
 
 /* Мітки */

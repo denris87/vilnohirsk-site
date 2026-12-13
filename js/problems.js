@@ -15,6 +15,19 @@ const PR_API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
   ? 'http://127.0.0.1:8799/public/problems'   // перевірка на своєму комп'ютері — тестовий сервер
   : 'https://dopysy-scheduler.dopysy-scheduler.workers.dev/public/problems';
 const PR_CENTER = [48.4790, 34.0180];
+// Мапа з об'ємними будинками (з 13.12.2026, він обрав «Liberty»: «давай первый вариант») — OpenFreeMap: безкоштовно,
+// без ключів і лімітів, дані OpenStreetMap. Бібліотеку MapLibre вантажимо, лише коли відкрили мапу звернень.
+// Не вийшло (телефон без WebGL, бібліотека чи мапа не дійшли) — стара пласка мапа Leaflet, як до 13.12 (prMapLeaflet).
+// Масштаби в коді — як у Leaflet (14 — усе місто, 17 — вулиця); MapLibre рахує на 1 менше (prMapGL).
+const PR_GL = {
+  js: 'https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js', jsSri: 'sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL',
+  css: 'https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css', cssSri: 'sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK',
+  style: 'https://tiles.openfreemap.org/styles/liberty',
+  pitch: 50, // нахил мапи — будинки видно збоку
+};
+// Супутник — Esri World Imagery: над містом знімки 17.08.2025, 31 см на точку; 19-го масштабу тут нема — збільшуємо 18-й
+const PR_SAT = { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  attr: 'Tiles &copy; Esri — Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community' };
 // Межі міста — як на сервері: мітку деінде він не прийме
 const PR_BOUNDS = { south: 48.43, north: 48.53, west: 33.93, east: 34.1 };
 const PR_TEXT_MIN = 10, PR_TEXT_MAX = 500, PR_PHOTOS = 3, PR_LANDMARK_MAX = 120;
@@ -87,9 +100,12 @@ const PR = {
   view: 'map',              // map | list | place | form | mine
   card: 0, cardFrom: 'map', // відкрита картка (0 — жодної) і звідки її відкрили
   cardBig: 0,               // картку з мапи розгорнули (торкнулися відео) — номер звернення; інакше вона невелика
-  map: null, layer: null, mapTries: 0, placeTimer: 0, geoSeq: 0,
+  map: null,                // мапа: об'ємна (prMapGL) чи пласка (prMapLeaflet) — однакові дії, див. «MARK: - Мапа»
+  mapBusy: false,           // бібліотека об'ємної мапи ще вантажиться
+  useLeaflet: /[?&]prflat=1/.test(location.search), // пласка мапа Leaflet замість об'ємної (?prflat=1 — перевірка запасного шляху)
+  markKey: '',              // які мітки вже на мапі (prSyncMarkers)
+  mapTries: 0, placeTimer: 0, geoSeq: 0,
   tapTimer: 0,              // дотик до мапи чекає мить — раптом це подвійний дотик (наближення), prMapClick
-  tiles: null,              // { map, sat } — шари мапи й супутника
   roomObs: null,            // стежить за висотою верхніх кнопок і нижньої панелі (prMapRoom)
   base: 'map',              // map | sat — що показує мапа (вибір запам'ятовуємо, з 12.12.2026)
   mine: null, mineAt: 0, mineUid: '', mineState: 'idle', supported: new Set(),
@@ -256,9 +272,10 @@ function prShow(view) {
   root.dataset.view = view;
   if (view === 'map' || view === 'place') {
     prEnsureMap();
-    if (PR.map) setTimeout(() => { if (PR.map) PR.map.invalidateSize(); }, 30);
+    if (PR.map) setTimeout(() => { if (PR.map) PR.map.resize(); }, 30);
   }
   if (view === 'place' && prev !== 'place') prPlaceStart();
+  else if (view === 'map' && PR.map) PR.map.place(false); // після кроку «Де проблема?» мапа знову нахилена
   if (view === 'mine' && cabUser) prLoadMine();
   prRenderAll();
   const page = document.getElementById('pr-page');
@@ -684,48 +701,256 @@ async function prAfterSend() {
 }
 
 // MARK: - Мапа
+// Дві мапи з однаковими діями (PR.map): об'ємна MapLibre (prMapGL) і запасна пласка Leaflet (prMapLeaflet).
+// Масштаб z — як у Leaflet. resize(), setBase('map'|'sat'), view(lat, lng, z, animate), zoom(), setZoom(z), center(),
+// point(lat, lng) → {x, y} на екрані, size() → {x, y}, panBy(dx, dy), place(on) — крок «Де проблема?» (мапа рівна згори),
+// markers(items, card) — мітки звернень.
 
 function prEnsureMap() {
-  if (PR.map) return;
+  if (PR.map || PR.mapBusy) return;
   const el = document.getElementById('pr-map');
   if (!el) return;
+  if (PR.useLeaflet || !prCanGL()) { PR.useLeaflet = true; prEnsureLeaflet(el); return; }
+  PR.mapBusy = true;
+  prLoadGL().then(() => {
+    PR.mapBusy = false;
+    if (PR.map) return;
+    try { PR.map = prMapGL(el); prAfterMap(); } catch (e) { prGLFail(el, e); }
+  }, (e) => { PR.mapBusy = false; prGLFail(el, e); });
+}
+// Об'ємна не вийшла — пласка, як до 13.12.2026
+function prGLFail(el, e) {
+  console.warn('[Проблеми міста] об\'ємна мапа не відкрилася — показуємо пласку:', e && e.message ? e.message : e);
+  if (PR.map && PR.map.kind === 'gl') { try { PR.map.remove(); } catch (x) {} }
+  PR.map = null; PR.useLeaflet = true; PR.markKey = '';
+  el.innerHTML = ''; el.className = 'pr-map';
+  prEnsureLeaflet(el);
+}
+// Чи вміє браузер WebGL (без нього MapLibre не малює) — перевіряємо до того, як вантажити бібліотеку (~300 КБ)
+function prCanGL() {
+  try {
+    const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl');
+    if (!g) return false;
+    const lose = g.getExtension('WEBGL_lose_context');
+    if (lose) lose.loseContext(); // перевірили — звільняємо
+    return true;
+  } catch (e) { return false; }
+}
+function prLoadGL() {
+  if (window.maplibregl) return Promise.resolve();
+  if (PR.glLoad) return PR.glLoad;
+  PR.glLoad = new Promise((ok, no) => {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = PR_GL.css; css.integrity = PR_GL.cssSri; css.crossOrigin = 'anonymous';
+    document.head.appendChild(css);
+    const s = document.createElement('script');
+    s.src = PR_GL.js; s.integrity = PR_GL.jsSri; s.crossOrigin = 'anonymous'; s.async = true;
+    const t = setTimeout(() => no(new Error('бібліотека мапи не дійшла за 20 с')), 20000);
+    s.onload = () => { clearTimeout(t); if (window.maplibregl) ok(); else no(new Error('немає maplibregl')); };
+    s.onerror = () => { clearTimeout(t); no(new Error('бібліотека мапи не завантажилась')); };
+    document.head.appendChild(s);
+  });
+  return PR.glLoad;
+}
+// Мапа щойно з'явилась (об'ємна — коли довантажилась бібліотека): мітки, крок «Де проблема?», відкрита картка
+function prAfterMap() {
+  if (!PR.map) return;
+  PR.markKey = ''; PR._focused = 0;
+  PR.map.setBase(PR.base);
+  prWatchRoom();
+  setTimeout(() => { if (PR.map) PR.map.resize(); }, 30);
+  if (PR.view === 'place') prPlaceStart();
+  prRenderAll();
+  const p = PR.card && PR.view === 'map' && PR.cardFrom === 'map' ? prFind(PR.card) : null;
+  if (p) prFocusPin(p);
+}
+function prEnsureLeaflet(el) {
+  if (PR.map) return;
   if (typeof L === 'undefined') { // Leaflet ще вантажиться — почекаємо, але не вічно
-    if (PR.mapTries++ < 40) { setTimeout(() => { if (PR.view === 'map' || PR.view === 'place') prShow(PR.view); }, 250); return; }
+    if (PR.mapTries++ < 40) { setTimeout(() => { if (!PR.map && (PR.view === 'map' || PR.view === 'place')) prEnsureLeaflet(el); }, 250); return; }
     el.innerHTML = '<div class="pr-map-err">Не вдалося завантажити мапу. Перевірте інтернет і оновіть сторінку.</div>';
     return;
   }
-  PR.map = L.map(el, { center: PR_CENTER, zoom: 14, minZoom: 12, maxZoom: 19, zoomControl: false, attributionControl: true,
+  PR.map = prMapLeaflet(el);
+  prAfterMap();
+}
+
+// Підказки кнопок мапи — українською
+const PR_GL_LOCALE = {
+  'NavigationControl.ZoomIn': 'Збільшити', 'NavigationControl.ZoomOut': 'Зменшити', 'NavigationControl.ResetBearing': 'Повернути мапу на північ',
+  'AttributionControl.ToggleAttribution': 'Джерела мапи', 'AttributionControl.MapFeedback': 'Виправити мапу', 'Map.Title': 'Мапа', 'Marker.Title': 'Мітка',
+};
+function prSatStyle() {
+  return { version: 8, sources: { sat: { type: 'raster', tiles: [PR_SAT.url], tileSize: 256, maxzoom: 18, attribution: PR_SAT.attr } },
+    layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#3c4637' } }, { id: 'sat', type: 'raster', source: 'sat' }] };
+}
+// Підписи — лише українською (у стилі — латиницею й кирилицею разом); значки без назви (безіменні «громадські будівлі»
+// мало не на кожному будинку) — геть, щоб не заважали міткам
+function prGLTune(m) {
+  const st = m.getStyle();
+  if (!st || !st.sources || !st.sources.openmaptiles) return; // супутник
+  for (const l of st.layers) {
+    const tf = l.layout && l.layout['text-field'];
+    if (tf && JSON.stringify(tf).includes('name')) m.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:uk'], ['get', 'name']]);
+    if (l['source-layer'] === 'poi') m.setFilter(l.id, l.filter ? ['all', l.filter, ['has', 'name']] : ['has', 'name']);
+  }
+}
+
+// Об'ємна мапа (MapLibre). Її масштаб на 1 менший за Leaflet (плитки 512 точок), тож z - 1 туди і z + 1 назад
+function prMapGL(el) {
+  const gl = window.maplibregl, fine = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
+  const styleOf = (b) => (b === 'sat' ? prSatStyle() : PR_GL.style);
+  // Об'ємна (нахилена) — лише мапа; супутник — рівний згори, як був (він: «без спутника в 3д. а со спутника 2д», 13.12.2026),
+  // і крок «Де проблема?» — теж рівно й на північ, щоб жовта мітка стала точно (будинок збоку не заважав)
+  let base = PR.base === 'sat' ? 'sat' : 'map', onPlace = false, isFlat = base === 'sat', marks = [], loaded = false;
+  let tilt = { pitch: PR_GL.pitch, bearing: 0 }; // нахил мапи, до якого повертаємось із рівної
+  let back = false; // мапа саме нахиляється назад — тоді нахил беремо збережений, а не проміжний з анімації
+  const m = new gl.Map({
+    // Спершу — центр міста ближче, ніж у пласкої (там 14): так будинки вже об'ємні, а нахил показує й дальші квартали
+    container: el, style: styleOf(base), center: [PR_CENTER[1], PR_CENTER[0]], zoom: 14.2, minZoom: 11, maxZoom: 18,
+    pitch: isFlat ? 0 : PR_GL.pitch, maxPitch: 70, maxBounds: [[33.8, 48.36], [34.24, 48.6]],
+    attributionControl: false, locale: PR_GL_LOCALE,
+  });
+  // Підпис джерел мапи — ліворуч унизу: праворуч на кроці «Де проблема?» кнопка «Моє місце»
+  m.addControl(new gl.AttributionControl({ compact: true }), 'bottom-left');
+  // Повертати й нахиляти мапу (двома пальцями, правою кнопкою, клавішами) — лише коли вона об'ємна
+  const turn = (on) => {
+    if (on) { m.dragRotate.enable(); m.touchPitch.enable(); m.touchZoomRotate.enableRotation(); m.keyboard.enableRotation(); }
+    else { m.dragRotate.disable(); m.touchPitch.disable(); m.touchZoomRotate.disableRotation(); m.keyboard.disableRotation(); }
+  };
+  const applyFlat = () => {
+    const want = base === 'sat' || onPlace;
+    if (want === isFlat) return;
+    isFlat = want;
+    el.classList.toggle('pr-flat', want);
+    turn(!want);
+    if (want) {
+      if (!back) tilt = { pitch: m.getPitch(), bearing: m.getBearing() };
+      back = false;
+      if (m.getPitch() || m.getBearing()) m.easeTo({ pitch: 0, bearing: 0, duration: 450 });
+    } else { m.easeTo({ pitch: tilt.pitch, bearing: tilt.bearing, duration: 450 }); back = true; } // після easeTo: перерваний рух уже скінчився (moveend)
+  };
+  el.classList.toggle('pr-flat', isFlat);
+  if (isFlat) turn(false);
+  // Стиль мапи не дійшов (сервер мапи недоступний чи відповів помилкою) — пласка
+  const guard = setTimeout(() => { if (!loaded && PR.map === api) prGLFail(el, new Error('мапа не завантажилась за 15 с')); }, 15000);
+  m.on('style.load', () => { loaded = true; clearTimeout(guard); prGLTune(m); });
+  m.on('error', (ev) => { if (!loaded && PR.map === api) prGLFail(el, (ev && ev.error) || new Error('помилка мапи')); });
+  // Кількох значків (офіс, спорт) у наборі стилю нема — порожній замість попереджень у консолі
+  m.on('styleimagemissing', (ev) => { if (!m.hasImage(ev.id)) m.addImage(ev.id, { width: 1, height: 1, data: new Uint8Array(4) }); });
+  // Кнопки масштабу — лише на комп'ютері; компас — на об'ємній: двома пальцями її можна повернути, він — назад на північ
+  // (на рівній повертати нічого — ховаємо, css .pr-flat; на телефоні там лише компас — тоді й усю рамку, .pr-nav-c)
+  m.addControl(new gl.NavigationControl({ showZoom: fine, showCompass: true, visualizePitch: false }), 'top-right');
+  if (!fine) { const g = el.querySelector('.maplibregl-ctrl-top-right .maplibregl-ctrl-group'); if (g) g.classList.add('pr-nav-c'); }
+  m.on('click', (e) => {
+    const t = e.originalEvent && e.originalEvent.target;
+    if (t && t.closest && t.closest('.maplibregl-marker')) return; // торкнулися мітки — її картка, не нове звернення
+    // Подвійний дотик на телефоні: мапа наближається вже з другого дотику, а його «клік» приходить слідом — не мітка
+    if (m.isZooming()) return;
+    prMapClick({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+  });
+  m.on('moveend', () => { back = false; prPlaceMoved(); });
+  for (const ev of ['dblclick', 'dragstart', 'zoomstart', 'rotatestart', 'pitchstart']) m.on(ev, () => clearTimeout(PR.tapTimer)); // рух мапи — не мітка
+  const api = {
+    kind: 'gl',
+    remove() { clearTimeout(guard); m.remove(); },
+    resize() { m.resize(); },
+    setBase(v) {
+      v = v === 'sat' ? 'sat' : 'map';
+      el.classList.toggle('pr-sat', v === 'sat');
+      if (v !== base) { base = v; m.setStyle(styleOf(v), { diff: false }); } // мітки — не частина стилю, лишаються
+      applyFlat(); // супутник — рівний, мапа — знову нахилена
+    },
+    view(lat, lng, z, animate) { const o = { center: [lng, lat], zoom: z - 1 }; if (animate === false) m.jumpTo(o); else m.easeTo(o); },
+    zoom() { return m.getZoom() + 1; },
+    setZoom(z) { m.jumpTo({ zoom: z - 1 }); },
+    center() { const c = m.getCenter(); return { lat: c.lat, lng: c.lng }; },
+    point(lat, lng) { const p = m.project([lng, lat]); return { x: p.x, y: p.y }; },
+    size() { const c = m.getContainer(); return { x: c.clientWidth, y: c.clientHeight }; },
+    panBy(dx, dy) { m.panBy([dx, dy], { duration: 350 }); },
+    // «Де проблема?» — рівна; повернулися на мапу — знову як була (на супутнику — лишається рівною).
+    // Підпис джерел мапи тут — лише значком «i» (розгорнутий ліз би під «Моє місце»), як після першого руху мапи
+    place(on) {
+      onPlace = !!on;
+      applyFlat();
+      const a = on && el.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show');
+      if (a) a.classList.remove('maplibregl-compact-show');
+    },
+    markers(items, card) {
+      marks.forEach(x => x.remove());
+      marks = [];
+      for (const p of items) {
+        const big = p.id === card, e = document.createElement('div');
+        e.className = 'pr-pin-ic'; e.innerHTML = prPinHtml(p, big); e.title = prTitle(p);
+        e.style.zIndex = big ? '3' : p.status === 'done' ? '1' : '2'; // відкрита — згори, вирішені — під іншими
+        const open = (ev) => { ev.stopPropagation(); prOpenCard(p.id, 'map'); };
+        e.addEventListener('click', open);
+        e.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(ev); } });
+        marks.push(new gl.Marker({ element: e, anchor: 'bottom', offset: [0, 2] }).setLngLat([p.lng, p.lat]).addTo(m));
+        e.setAttribute('role', 'button'); e.setAttribute('aria-label', prTitle(p)); e.tabIndex = 0;
+      }
+    },
+  };
+  return api;
+}
+
+// Пласка мапа (Leaflet, як до 13.12.2026) — коли об'ємна не може: OpenStreetMap чи супутник Esri
+function prMapLeaflet(el) {
+  const map = L.map(el, { center: PR_CENTER, zoom: 14, minZoom: 12, maxZoom: 19, zoomControl: false, attributionControl: true,
     maxBounds: [[48.36, 33.8], [48.6, 34.24]], maxBoundsViscosity: 0.7 });
-  // Мапа чи супутник (з 12.12.2026). Супутник — Esri World Imagery: над містом знімки 17.08.2025, 31 см на точку.
-  // 19-го масштабу в Esri тут нема (сіра заглушка «Map data not yet available») — на 19-му збільшуємо знімки 18-го.
-  PR.tiles = {
+  const tiles = {
     map: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }),
-    sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19, maxNativeZoom: 18, attribution: 'Tiles &copy; Esri — Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community' }),
+    sat: L.tileLayer(PR_SAT.url, { maxZoom: 19, maxNativeZoom: 18, attribution: PR_SAT.attr }),
   };
-  prSetBase(PR.base, false);
   // Підпис мапи на кроці «Де проблема?» — одним рядком ліворуч (css); торкнулися — розгортається весь
-  PR.map.attributionControl.getContainer().addEventListener('click', (e) => { if (!e.target.closest('a')) el.classList.toggle('pr-attr-open'); });
-  if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) L.control.zoom({ position: 'topright' }).addTo(PR.map);
-  PR.layer = L.layerGroup().addTo(PR.map);
-  PR.map.on('moveend', prPlaceMoved);
-  PR.map.on('click', prMapClick);
-  PR.map.on('dblclick dragstart zoomstart', () => clearTimeout(PR.tapTimer)); // наближення чи рух мапи — не мітка
-  prWatchRoom();
+  map.attributionControl.getContainer().addEventListener('click', (e) => { if (!e.target.closest('a')) el.classList.toggle('pr-attr-open'); });
+  if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) L.control.zoom({ position: 'topright', zoomInTitle: 'Збільшити', zoomOutTitle: 'Зменшити' }).addTo(map);
+  const layer = L.layerGroup().addTo(map);
+  map.on('moveend', prPlaceMoved);
+  map.on('click', (e) => prMapClick({ lat: e.latlng.lat, lng: e.latlng.lng }));
+  map.on('dblclick dragstart zoomstart', () => clearTimeout(PR.tapTimer)); // наближення чи рух мапи — не мітка
+  return {
+    kind: 'flat',
+    remove() { map.remove(); },
+    resize() { map.invalidateSize(); },
+    setBase(v) {
+      const on = tiles[v === 'sat' ? 'sat' : 'map'], off = tiles[v === 'sat' ? 'map' : 'sat'];
+      if (map.hasLayer(off)) map.removeLayer(off);
+      if (!map.hasLayer(on)) on.addTo(map);
+      el.classList.toggle('pr-sat', v === 'sat');
+    },
+    view(lat, lng, z, animate) { map.setView([lat, lng], z, animate === false ? { animate: false } : undefined); },
+    zoom() { return map.getZoom(); },
+    setZoom(z) { map.setZoom(z, { animate: false }); },
+    center() { const c = map.getCenter(); return { lat: c.lat, lng: c.lng }; },
+    point(lat, lng) { const p = map.latLngToContainerPoint([lat, lng]); return { x: p.x, y: p.y }; },
+    size() { const s = map.getSize(); return { x: s.x, y: s.y }; },
+    panBy(dx, dy) { map.panBy([dx, dy], { animate: true }); },
+    place() {},
+    markers(items, card) {
+      layer.clearLayers();
+      items.forEach(p => {
+        const big = p.id === card;
+        const icon = L.divIcon({ className: 'pr-pin-ic', iconSize: [36, 46], iconAnchor: [18, 44], html: prPinHtml(p, big) });
+        L.marker([p.lat, p.lng], { icon, title: prTitle(p), keyboard: true, riseOnHover: true, zIndexOffset: big ? 1000 : p.status === 'done' ? -200 : 0 })
+          .on('click', () => prOpenCard(p.id, 'map')).addTo(layer);
+      });
+    },
+  };
 }
 
 // Дотик до мапи поза мітками (з 13.12.2026): відкрита картка — закривається, як і раніше; на мапі звернень — нове
 // звернення одразу з міткою там, де торкнулися; на кроці «Де проблема?» — мітка переходить туди (тягнути мапу не треба).
-// Чекаємо мить: другий дотик — це наближення, тоді мітку не ставимо
-function prMapClick(e) {
+// Чекаємо мить: другий дотик — це наближення, тоді мітку не ставимо. at — { lat, lng }, де торкнулися
+function prMapClick(at) {
   if (PR.view === 'map' && PR.card) { history.back(); return; }
   clearTimeout(PR.tapTimer);
-  const view = PR.view, at = e.latlng;
+  const view = PR.view;
   if ((view !== 'map' && view !== 'place') || !at) return;
   PR.tapTimer = setTimeout(() => {
     if (PR.view !== view || !PR.map || (view === 'map' && PR.card)) return; // поки чекали, все змінилося
-    if (view === 'place') { PR.map.setView(at, Math.max(PR.map.getZoom(), 17)); return; } // адресу визначить prPlaceMoved
+    if (view === 'place') { PR.map.view(at.lat, at.lng, Math.max(PR.map.zoom(), 17)); return; } // адресу визначить prPlaceMoved
     const lat = Math.round(at.lat * 1e6) / 1e6, lng = Math.round(at.lng * 1e6) / 1e6;
     if (!prInBounds(lat, lng)) return; // поза Вільногірськом звернень не приймаємо
     const d = PR.draft;
@@ -742,12 +967,7 @@ function prBaseHtml() {
 function prSetBase(v, save = true) {
   PR.base = v === 'sat' ? 'sat' : 'map';
   if (save) { try { if (PR.base === 'sat') localStorage.setItem('pr_base', 'sat'); else localStorage.removeItem('pr_base'); } catch (e) {} }
-  if (PR.map && PR.tiles) {
-    const on = PR.tiles[PR.base], off = PR.tiles[PR.base === 'sat' ? 'map' : 'sat'];
-    if (PR.map.hasLayer(off)) PR.map.removeLayer(off);
-    if (!PR.map.hasLayer(on)) on.addTo(PR.map);
-    PR.map.getContainer().classList.toggle('pr-sat', PR.base === 'sat');
-  }
+  if (PR.map) PR.map.setBase(PR.base);
   prRenderTop();
 }
 
@@ -768,26 +988,19 @@ function prMapRoom() {
   wrap.style.setProperty('--pr-bot-h', (inner ? Math.max(0, Math.round(w.bottom - inner.getBoundingClientRect().top)) : 0) + 'px');
 }
 
-function prPinIcon(p, big) {
+// Мітка звернення (36×46, вістря — на 2 точки вище низу): колір виду, вирішене — блідіше з ✓, відкрита — більша з кільцем
+function prPinHtml(p, big) {
   const c = prCat(p), done = p.status === 'done';
-  return L.divIcon({ className: 'pr-pin-ic', iconSize: [36, 46], iconAnchor: [18, 44],
-    html: `<div class="pr-pin${done ? ' done' : ''}${big ? ' big' : ''}" style="--c:${c.c}">${big ? '<span class="pr-ring"></span>' : ''}<div class="pr-pinb${c.dark && !done ? ' dark' : ''}">${prIco(c.i, 17, 2.4)}</div>${done ? `<span class="pr-pok">${prIco('check', 10, 4)}</span>` : ''}</div>` });
+  return `<div class="pr-pin${done ? ' done' : ''}${big ? ' big' : ''}" style="--c:${c.c}">${big ? '<span class="pr-ring"></span>' : ''}<div class="pr-pinb${c.dark && !done ? ' dark' : ''}">${prIco(c.i, 17, 2.4)}</div>${done ? `<span class="pr-pok">${prIco('check', 10, 4)}</span>` : ''}</div>`;
 }
 
 function prSyncMarkers() {
-  if (!PR.map || !PR.layer) return;
+  if (!PR.map) return;
   const items = PR.view === 'map' ? prVisible() : [];
   const key = items.map(p => `${p.id}:${p.status}:${p.cat}:${p.lat}:${p.lng}:${p.id === PR.card ? 1 : 0}`).join('|');
-  if (PR.layer._prKey === key) return;
-  PR.layer._prKey = key;
-  PR.layer.clearLayers();
-  items.forEach(p => {
-    const big = p.id === PR.card;
-    const m = L.marker([p.lat, p.lng], { icon: prPinIcon(p, big), title: prTitle(p), keyboard: true, riseOnHover: true,
-      zIndexOffset: big ? 1000 : p.status === 'done' ? -200 : 0 });
-    m.on('click', () => prOpenCard(p.id, 'map'));
-    m.addTo(PR.layer);
-  });
+  if (PR.markKey === key) return;
+  PR.markKey = key;
+  PR.map.markers(items, PR.card);
 }
 
 // Мітку відкритої картки — над карткою, не під нею
@@ -796,13 +1009,13 @@ function prFocusPin(p) {
   PR._focused = p.id;
   setTimeout(() => {
     if (!PR.map || PR.card !== p.id) return;
-    const size = PR.map.getSize(), pt = PR.map.latLngToContainerPoint([p.lat, p.lng]);
+    const size = PR.map.size(), pt = PR.map.point(p.lat, p.lng);
     const sheet = document.querySelector('#pr-sheet-box .pr-sheet');
     const top = document.getElementById('pr-top');
     const head = (top ? top.offsetTop + top.offsetHeight : 0) + 64; // збільшена мітка — під фільтрами, а не за ними
     const free = size.y - (sheet ? sheet.offsetHeight : size.y * 0.6);
     const want = Math.max(head, Math.min(free * 0.6, free - 12));
-    if (pt.y < head || pt.y > free - 8 || pt.x < 30 || pt.x > size.x - 30) PR.map.panBy([pt.x - size.x / 2, pt.y - want], { animate: true });
+    if (pt.y < head || pt.y > free - 8 || pt.x < 30 || pt.x > size.x - 30) PR.map.panBy(pt.x - size.x / 2, pt.y - want);
   }, 60);
 }
 
@@ -823,13 +1036,14 @@ function prOpenCard(id, from) {
 function prPlaceStart() {
   if (!PR.map) return;
   const d = PR.draft;
-  if (prInBounds(d.lat, d.lng)) PR.map.setView([d.lat, d.lng], Math.max(PR.map.getZoom(), 17), { animate: false });
-  else if (PR.map.getZoom() < 16) PR.map.setZoom(16, { animate: false });
+  if (prInBounds(d.lat, d.lng)) PR.map.view(d.lat, d.lng, Math.max(PR.map.zoom(), 17), false);
+  else if (PR.map.zoom() < 16) PR.map.setZoom(16);
+  PR.map.place(true);
   setTimeout(prPlaceMoved, 60);
 }
 function prPlaceMoved() {
   if (PR.view !== 'place' || !PR.map) return;
-  const c = PR.map.getCenter(), d = PR.draft;
+  const c = PR.map.center(), d = PR.draft;
   const lat = Math.round(c.lat * 1e6) / 1e6, lng = Math.round(c.lng * 1e6) / 1e6;
   if (lat === d.lat && lng === d.lng && d.addrState !== 'idle') return;
   d.lat = lat; d.lng = lng; d.address = ''; d.addrState = 'loading';
@@ -870,7 +1084,7 @@ function prLocate(btn) {
     if (btn) btn.disabled = false;
     const lat = pos.coords.latitude, lng = pos.coords.longitude;
     if (!prInBounds(lat, lng)) { showToast('Ви зараз поза Вільногірськом — пересуньте мапу до місця проблеми', 'info'); return; }
-    if (PR.map && PR.view === 'place') PR.map.setView([lat, lng], 18);
+    if (PR.map && PR.view === 'place') PR.map.view(lat, lng, 18);
   }, (err) => {
     if (btn) btn.disabled = false;
     showToast(err && err.code === 1 ? 'Доступ до місця заборонено — пересуньте мапу самі' : 'Не вдалося визначити місце — пересуньте мапу самі', 'info');
