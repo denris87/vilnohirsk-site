@@ -234,6 +234,33 @@ button.pr-vadd{display:flex;align-items:center;justify-content:center;gap:8px;wi
 .pr-sheet.peek .pr-h1{font-size:17px;line-height:1.28}
 .pr-sheet.peek .pr-addr{font-size:13px}
 .pr-sheet.peek .pr-txt{font-size:14px;line-height:1.45}
+.pr-peek-i.wide{flex:0 0 auto}
+/* «До → Після» (з 13.12.2026): два фото поруч, між ними — стрілка; під ними — коли вирішено */
+.pr-ba{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:0 0 auto}
+.pr-ba-t{position:relative;height:122px;padding:0;border:0;border-radius:14px;overflow:hidden;background:#0b1730;color:#fff;
+  display:grid;place-items:center;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+.pr-ba.big .pr-ba-t{height:auto;aspect-ratio:4/5;max-height:min(44vh,380px)}
+.pr-ba-t[disabled]{cursor:default}
+.pr-ba-t img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pr-ba-t .lab{position:absolute;left:7px;bottom:7px;padding:3px 10px;border-radius:10px;background:rgba(0,0,0,.66);font-size:12px;font-weight:900;line-height:1.35}
+.pr-ba-t.a .lab{background:#00d98a;color:#062a1c}
+.pr-ba-t .n{position:absolute;right:6px;top:6px;display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:9px;
+  background:rgba(0,0,0,.62);font-size:11px;font-weight:800;line-height:1.35}
+.pr-ba-t .pl{position:relative;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.7);box-shadow:0 0 0 2px rgba(255,255,255,.9);display:grid;place-items:center}
+.pr-ba-t .pl svg{margin-left:3px;fill:#fff}
+.pr-ba .arr{position:absolute;z-index:1;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#fff;color:#15366d;
+  display:grid;place-items:center;box-shadow:0 0 0 3px #15366d;pointer-events:none}
+.pr-ba-cap{display:flex;align-items:flex-start;gap:6px;margin-top:-4px;font-size:12.5px;font-weight:700;line-height:1.4;color:#8ff0c4;overflow-wrap:anywhere}
+.pr-ba-cap svg{flex:0 0 auto;margin-top:1px}
+/* Автор: «Додати фото «після»» і ті, що на перевірці */
+.pr-af{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:16px;background:rgba(0,255,156,.06);border:1px dashed rgba(0,255,156,.42)}
+.pr-btn.pr-afbtn{width:100%;border-color:rgba(0,255,156,.55);background:rgba(0,255,156,.1);color:#8ff0c4}
+.pr-btn.go{border-color:#00d98a;background:#00d98a;color:#062a1c}
+.pr-afhint{margin:-2px 2px 0;font-size:12.5px;font-weight:600;line-height:1.4;color:rgba(255,255,255,.7)}
+.pr-aw{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:600;line-height:1.4;color:rgba(255,255,255,.78)}
+.pr-aw b{display:block;font-size:13px;color:#ffd666}
+.pr-aw .th{display:flex;gap:4px;flex:0 0 auto}
+.pr-aw .th img{width:46px;height:46px;border-radius:10px;object-fit:cover;display:block}
 .pr-ph{position:relative;border-radius:16px;overflow:hidden;background:#0b1730;flex:0 0 auto}
 .pr-ph-strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;width:100%;aspect-ratio:16/10;max-height:min(42vh,360px)} /* на комп'ютері фото не на весь екран */
 .pr-ph-strip::-webkit-scrollbar{display:none}
