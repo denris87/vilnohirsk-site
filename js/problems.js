@@ -1,6 +1,7 @@
 // «Проблеми міста» (08.12.2026, поки бета: vilnohirsk.online/?tiles=1). Мешканці позначають на мапі проблему —
-// сухе дерево, калюжі, яму, темну вулицю — з фото й описом. Надіслати чи підтримати можна лише з входом
-// у «Мій кабінет» (надіслати тимчасово можна й без входу — так скаже сервер полем noLogin поруч із мапою);
+// сухе дерево, калюжі, яму, темну вулицю — з фото й описом. Надіслати можна лише з входом у «Мій кабінет»
+// (08.12–13.12.2026 можна було й без входу — так каже сервер полем noLogin поруч із мапою); «Підтримати» —
+// будь-хто, з 13.12.2026 й без входу: один телефон (ключ браузера pr_dev) — один голос;
 // на мапі — без імені й пошти, підпис «Мешканець». Спершу звернення перевіряє адміністратор
 // (застосунок «Адмінка ВО»), потім воно на мапі зі станом: Нове → Передано → В роботі → Вирішено.
 // Сервер — воркер «Адмінки ВО» (/public/problems), мапа — Leaflet + OpenStreetMap, адреса за міткою — Nominatim.
@@ -81,15 +82,17 @@ const PR = {
   hidden: new Set(),        // види, вимкнені в легенді
   view: 'map',              // map | list | place | form | mine
   card: 0, cardFrom: 'map', // відкрита картка (0 — жодної) і звідки її відкрили
+  cardBig: 0,               // картку з мапи розгорнули (торкнулися відео) — номер звернення; інакше вона невелика
   map: null, layer: null, mapTries: 0, placeTimer: 0, geoSeq: 0,
   tapTimer: 0,              // дотик до мапи чекає мить — раптом це подвійний дотик (наближення), prMapClick
   tiles: null,              // { map, sat } — шари мапи й супутника
   roomObs: null,            // стежить за висотою верхніх кнопок і нижньої панелі (prMapRoom)
   base: 'map',              // map | sat — що показує мапа (вибір запам'ятовуємо, з 12.12.2026)
   mine: null, mineAt: 0, mineUid: '', mineState: 'idle', supported: new Set(),
+  devSup: null,             // що підтримали з цього телефону без входу (localStorage pr_sup), prDevSup
   draft: null, sending: false, done: 0,
   doneGuest: false,         // останнє надіслали без входу — у «Моїх» його не буде
-  noLogin: false,           // сервер дозволяє надіслати без входу (тимчасово, з 08.12.2026)
+  noLogin: false,           // сервер дозволяє надіслати без входу (було 08.12–13.12.2026)
   after: null,              // що зробити, щойно людина ввійде: { kind: 'new' } | { kind: 'support', id }
   mounted: false,
   sendNote: '',             // що пише кнопка, поки надсилаємо («Готуємо відео…», «Надсилаємо відео… 45%»)
@@ -130,8 +133,35 @@ function prFind(id) {
   id = Number(id);
   return (PR.items || []).find(p => p.id === id) || (PR.mine || []).find(p => p.id === id) || null;
 }
-// Чи підтримав саме той, хто зараз увійшов (після виходу — ні)
-function prSupported(id) { return !!(cabUser && PR.mineUid === cabUser.uid && PR.supported.has(Number(id))); }
+// Чи підтримали: акаунтом (той, хто зараз увійшов; після виходу — ні) або з цього телефону без входу
+function prSupported(id) {
+  id = Number(id);
+  return !!(cabUser && PR.mineUid === cabUser.uid && PR.supported.has(id)) || prDevSup().has(id);
+}
+// «Підтримати» без входу (з 13.12.2026): ключ цього браузера — сервер рахує один голос з одного телефону
+// (зберігає не ключ, а його відбиток). Без localStorage (приватний режим) — ключ до перезавантаження.
+function prDevKey() {
+  const ok = (k) => /^[A-Za-z0-9_-]{16,64}$/.test(k || '');
+  let k = '';
+  try { k = localStorage.getItem('pr_dev') || ''; } catch (e) {}
+  if (ok(k)) return k;
+  if (!ok(PR._dev)) {
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    PR._dev = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  }
+  try { localStorage.setItem('pr_dev', PR._dev); } catch (e) {}
+  return PR._dev;
+}
+function prDevSup() {
+  if (!PR.devSup) {
+    let a = [];
+    try { a = JSON.parse(localStorage.getItem('pr_sup') || '[]'); } catch (e) {}
+    PR.devSup = new Set((Array.isArray(a) ? a : []).map(Number).filter((n) => n > 0));
+  }
+  return PR.devSup;
+}
+function prDevSupSave() { try { localStorage.setItem('pr_sup', JSON.stringify([...prDevSup()].slice(-500))); } catch (e) {} }
 function prNeedsVerify() {
   const u = cabUser;
   return !!(u && !u.emailVerified && (u.providerData || []).some(p => p && p.providerId === 'password'));
@@ -192,8 +222,12 @@ function prOwnsPop(st) {
 }
 function prApplyState(st) {
   const view = st.pr || 'map';
-  if (view === 'card') { PR.card = Number(st.id) || 0; PR.cardFrom = st.from || 'map'; prShow(PR.cardFrom); return; }
-  PR.card = 0;
+  if (view === 'card') {
+    const id = Number(st.id) || 0;
+    if (id !== PR.card) PR.cardBig = 0;
+    PR.card = id; PR.cardFrom = st.from || 'map'; prShow(PR.cardFrom); return;
+  }
+  PR.card = 0; PR.cardBig = 0;
   prShow(view);
 }
 // Після «Назад» із кабінету (app.js ставить заголовок розділу) — заголовок і кнопка нашого кроку
@@ -490,16 +524,14 @@ function prRenderSheet() {
   if (p && PR.cardFrom === 'map' && PR.view === 'map') prFocusPin(p);
 }
 
-// Без «Назви на мапі» заголовок — початок опису (до 70 знаків), тож довгий опис показуємо ще й повністю під ним
+// Без «Назви на мапі» заголовок — початок опису (до 70 знаків), тож довгий опис показуємо ще й повністю під ним.
+// З мапи картка невелика (з 13.12.2026: «очень большое окно. уменьши») — мініатюра, поруч назва й адреса, одразу
+// кнопки, нижче опис та історія; торкнулися мініатюри — фото на весь екран, відео — картка розгортається (cardBig).
+// Зі списку й «Моїх» — велика, як сторінка.
 function prCardHtml(p) {
   const photos = p.photos || [], v = p.video;
   const pub = p.status in { new: 1, sent: 1, work: 1, done: 1 };
   const on = prSupported(p.id);
-  // Відео — першим (грає тут же, вантажиться лише після «▶»); ще не дійшло — лише кадр з нього
-  const vid = v && v.url ? `<video src="${prEsc(v.url)}"${v.poster ? ` poster="${prEsc(v.poster)}"` : ''} controls playsinline preload="none" aria-label="Відео"></video>`
-    : v && v.poster ? `<img src="${prEsc(v.poster)}" alt="Кадр з відео" decoding="async" class="still">` : '';
-  const n = photos.length + (vid ? 1 : 0);
-  const ph = n ? `<div class="pr-ph${vid ? ' hasv' : ''}"><div class="pr-ph-strip">${vid}${photos.map((u, i) => `<img src="${prEsc(u)}" alt="Фото ${i + 1}" decoding="async" data-pr="photo" data-i="${i}">`).join('')}</div>${n > 1 ? `<span class="cnt">1 / ${n}</span>` : ''}</div>` : '';
   const hist = (p.history || []).filter(h => h.s !== 'review' && h.s !== 'rej');
   const steps = [{ s: 'review', at: p.created, note: '' }].concat(hist);
   const tl = steps.map(h => `<div class="pr-tl-i"><span class="pr-tl-dot"></span><div><div class="pr-tl-t">${prEsc(PR_STEP[h.s] || '')}${h.note ? `<small>${prEsc(h.note)}</small>` : ''}</div><div class="pr-tl-d">${prEsc(prDate(h.at))}</div></div></div>`).join('');
@@ -507,16 +539,38 @@ function prCardHtml(p) {
   if (p.status === 'review') state = '<div class="pr-state"><b>На перевірці</b>Звернення бачите лише ви. Після перевірки воно з\'явиться на мапі.</div>';
   else if (p.status === 'rej') state = `<div class="pr-state bad"><b>Відхилено</b>${prEsc(p.reason || 'Не пройшло перевірку.')}</div>`;
   const btns = pub ? `<div class="pr-btns"><button type="button" class="pr-btn fill sup${on ? ' on' : ''}" data-pr="sup" data-id="${p.id}" aria-pressed="${on}">${prIco('thumb', 18, 2.2)}${on ? 'Ви підтримали' : 'Підтримати'} · ${Number(p.sup) || 0}</button><button type="button" class="pr-btn" data-pr="share" data-id="${p.id}">${prIco('share', 18, 2.2)}Поділитися</button></div>` : '';
+  const where = prWhere(p);
+  const addr = where ? `<div class="pr-addr">${prIco('pin', 16, 2.4)}<span>${prEsc(where)}</span></div>` : '';
+  const txt = p.text && prTitle(p) !== String(p.text).replace(/\s+/g, ' ').trim() ? `<p class="pr-txt">${prEsc(p.text)}</p>` : '';
+  const meta = `<div class="pr-meta"><span class="pr-ava">${prIco('user', 15, 2.2)}</span>Мешканець · ${prEsc(prDate(p.created))}</div>`;
+  const histHtml = pub ? `<div class="pr-sec">Історія</div><div>${tl}</div>` : '';
+  const close = `<button type="button" class="pr-x" data-pr="close" aria-label="Закрити">${prIco('x', 16, 2.6)}</button>`;
+  if (PR.cardFrom === 'map' && PR.cardBig !== p.id) {
+    const hasV = !!(v && (v.url || v.poster)), n = photos.length + (hasV ? 1 : 0);
+    const src = (hasV && v.poster) || photos[0] || '';
+    const thumb = n ? `<button type="button" class="pr-thumb${hasV ? ' v' : ''}" ${hasV ? 'data-pr="big" aria-label="Відео"' : 'data-pr="photo" data-i="0" aria-label="Фото 1"'}>${src ? `<img src="${prEsc(src)}" alt="" decoding="async">` : ''}${hasV ? `<span class="pl">${prIco('play', 18, 2.4)}</span>` : ''}${n > 1 ? `<span class="n">${prIco('image', 12, 2.4)}${n}</span>` : ''}</button>` : '';
+    return `<div class="pr-sheet peek" role="dialog" aria-label="${prEsc(prTitle(p))}"><div class="pr-sheet-scroll"><div class="pr-grab"></div>
+    <div class="pr-peek">${thumb}<div class="pr-peek-i">
+      <div class="pr-row">${prCatChip(p.cat)}${prPill(p.status)}</div>
+      <h3 class="pr-h1">${prEsc(prTitle(p))}</h3>
+      ${addr}
+    </div></div>
+    ${state}${btns}${txt}${meta}${histHtml}
+  </div>${close}</div>`;
+  }
+  // Відео — першим (грає тут же, вантажиться лише після «▶»); ще не дійшло — лише кадр з нього
+  const vid = v && v.url ? `<video src="${prEsc(v.url)}"${v.poster ? ` poster="${prEsc(v.poster)}"` : ''} controls playsinline preload="none" aria-label="Відео"></video>`
+    : v && v.poster ? `<img src="${prEsc(v.poster)}" alt="Кадр з відео" decoding="async" class="still">` : '';
+  const n = photos.length + (vid ? 1 : 0);
+  const ph = n ? `<div class="pr-ph${vid ? ' hasv' : ''}"><div class="pr-ph-strip">${vid}${photos.map((u, i) => `<img src="${prEsc(u)}" alt="Фото ${i + 1}" decoding="async" data-pr="photo" data-i="${i}">`).join('')}</div>${n > 1 ? `<span class="cnt">1 / ${n}</span>` : ''}</div>` : '';
   return `<div class="pr-sheet${PR.cardFrom === 'map' ? '' : ' full'}" role="dialog" aria-label="${prEsc(prTitle(p))}"><div class="pr-sheet-scroll"><div class="pr-grab"></div>
     ${ph}
     <div class="pr-row">${prCatChip(p.cat, true)}${prPill(p.status)}</div>
     <h3 class="pr-h1">${prEsc(prTitle(p))}</h3>
-    ${prWhere(p) ? `<div class="pr-addr">${prIco('pin', 16, 2.4)}<span>${prEsc(prWhere(p))}</span></div>` : ''}
-    ${p.text && prTitle(p) !== String(p.text).replace(/\s+/g, ' ').trim() ? `<p class="pr-txt">${prEsc(p.text)}</p>` : ''}
-    <div class="pr-meta"><span class="pr-ava">${prIco('user', 15, 2.2)}</span>Мешканець · ${prEsc(prDate(p.created))}</div>
+    ${addr}${txt}${meta}
     ${state}${btns}
-    ${pub ? `<div class="pr-sec">Історія</div><div>${tl}</div>` : ''}
-  </div><button type="button" class="pr-x" data-pr="close" aria-label="Закрити">${prIco('x', 16, 2.6)}</button></div>`;
+    ${histHtml}
+  </div>${close}</div>`;
 }
 
 // MARK: - Мапа
@@ -963,8 +1017,8 @@ function prLoginFirst(after) {
   try { history.pushState({ tileSection: 'cabinet', back: 'section' }, ''); } catch (e) {}
 }
 function prLoginNoteHtml() {
-  if (PR.noLogin) return `<div class="cab-note cab-after"><b>📍 Проблеми міста: підтримати звернення й бачити свої можна лише з входом</b><span>Так підтримку не накрутять. Ваше ім'я та пошту на мапі не показуємо — лише «Мешканець».</span></div>`;
-  return `<div class="cab-note cab-after"><b>📍 Проблеми міста: повідомляти й підтримувати можна лише з входом</b><span>Так на мапі не буде фейків і спаму. Ваше ім'я та пошту на мапі не показуємо — лише «Мешканець».</span></div>`;
+  if (PR.noLogin) return `<div class="cab-note cab-after"><b>📍 Проблеми міста: бачити свої звернення можна лише з входом</b><span>Ваше ім'я та пошту на мапі не показуємо — лише «Мешканець».</span></div>`;
+  return `<div class="cab-note cab-after"><b>📍 Проблеми міста: повідомляти можна лише з входом</b><span>Так на мапі не буде фейків і спаму. Ваше ім'я та пошту на мапі не показуємо — лише «Мешканець».</span></div>`;
 }
 function prAfterLogin() {
   const a = PR.after; PR.after = null;
@@ -1033,27 +1087,36 @@ async function prLoadMine(force) {
   prRenderAll();
 }
 
+// Будь-хто (з 13.12.2026): хто ввійшов (і пошту підтвердив) — голос акаунта, хто ні — цього телефону.
+// Сервер сам скаже, чий голос записав (acc), і зіллє голос телефону з голосом акаунта, щойно людина ввійде.
 async function prSupport(id) {
   id = Number(id);
   const p = (PR.items || []).find(x => x.id === id);
-  if (!p) return;
-  if (!cabUser) { prLoginFirst({ kind: 'support', id: id }); return; }
-  if (prNeedsVerify()) { showToast('Підтвердьте e-mail: лист — у вашій пошті, далі «Я підтвердив» у «Моєму кабінеті»', 'info'); return; }
-  if (PR._supBusy) return;
-  if (PR.mineUid !== cabUser.uid) { PR.supported = new Set(); PR.mineUid = cabUser.uid; PR.mine = null; }
-  const on = !PR.supported.has(id), before = Number(p.sup) || 0;
+  if (!p || PR._supBusy) return;
+  const acc = !!cabUser && !prNeedsVerify(), dev = prDevSup();
+  if (acc && PR.mineUid !== cabUser.uid) { PR.supported = new Set(); PR.mineUid = cabUser.uid; PR.mine = null; }
+  const on = !prSupported(id), before = Number(p.sup) || 0;
+  const had = [PR.supported.has(id), dev.has(id)];
   PR._supBusy = true;
-  if (on) PR.supported.add(id); else PR.supported.delete(id);
+  if (on) (acc ? PR.supported : dev).add(id); else { PR.supported.delete(id); dev.delete(id); }
   p.sup = Math.max(0, before + (on ? 1 : -1));
   prRenderSheet(); prRenderPage();
   try {
-    const j = await prPost('/support', { idToken: await cabUser.getIdToken(), id: id, on: on });
+    const body = { id: id, on: on, dev: prDevKey() };
+    if (cabUser) body.idToken = await cabUser.getIdToken();
+    const j = await prPost('/support', body);
     p.sup = Number(j.sup) || 0;
+    if (on) {
+      if (j.acc === true || (j.acc === undefined && acc)) { PR.supported.add(id); dev.delete(id); } // сервер без acc — ще старий, голос акаунта
+      else dev.add(id);
+    }
+    prDevSupSave();
     if (on) showToast('Дякуємо! Ви підтримали звернення', 'success');
   } catch (e) {
-    if (on) PR.supported.delete(id); else PR.supported.add(id);
+    if (had[0]) PR.supported.add(id); else PR.supported.delete(id);
+    if (had[1]) dev.add(id); else dev.delete(id);
     p.sup = before;
-    if (e.login) prLoginFirst({ kind: 'support', id: id });
+    if (e.login) prLoginFirst({ kind: 'support', id: id }); // сервер ще старий — без входу не приймає
     else showToast('⚠️ ' + prErrText(e), 'error');
   } finally { PR._supBusy = false; }
   prRenderSheet(); prRenderPage();
@@ -1063,9 +1126,9 @@ async function prShare(id) {
   const p = prFind(id);
   if (!p) return;
   const url = `https://vilnohirsk.online/?problem=${p.id}`;
-  const text = `${prTitle(p)}${p.address ? ' — ' + p.address : ''}`;
+  // Лише посилання (з 13.12.2026): з назвою й адресою «Копіювати» в меню телефону брало й їх — «…?problem=2 Назва — вул. …»
   try {
-    if (navigator.share) { await navigator.share({ title: 'Проблеми міста — Smart Вільногірськ', text: text, url: url }); return; }
+    if (navigator.share) { await navigator.share({ url: url }); return; }
     await navigator.clipboard.writeText(url);
     showToast('Посилання скопійовано', 'success');
   } catch (e) {
@@ -1105,6 +1168,12 @@ function prAction(act, b, ev) {
   if (act === 'card') { prOpenCard(b.dataset.id, b.dataset.from || PR.view); return; }
   if (act === 'sup') { prSupport(b.dataset.id); return; }
   if (act === 'share') { prShare(b.dataset.id); return; }
+  if (act === 'big') { // відео з невеликої картки — розгорнути її й одразу грати (той самий дотик — браузер дозволяє звук)
+    PR.cardBig = PR.card; prRenderSheet();
+    const vid = document.querySelector('#pr-sheet-box video');
+    if (vid) { try { const pl = vid.play(); if (pl && pl.catch) pl.catch(() => {}); } catch (e) {} }
+    return;
+  }
   if (act === 'photo') {
     const p = prFind(PR.card);
     if (p && typeof openImageModal === 'function') openImageModal(p.photos || [], Number(b.dataset.i) || 0, ev);
