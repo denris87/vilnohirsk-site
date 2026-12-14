@@ -599,6 +599,10 @@ async function loadGalleryData() {
 }
 
 // Усиленная капча: случайные операции
+// Відповідь капчі — у пам'яті сторінки: прихованого поля браузер може
+// торкнутися сам (відновлення форми, автозаповнення). 14.12.2026: «люди не
+// можуть ввести капчу — пише, що неправильно, хоча все правильно».
+const CAPTCHA_ANSWERS = {};
 function setupCaptcha(formId) {
   const form = document.getElementById(formId); if (!form) return;
   const num1 = Math.floor(Math.random() * 9) + 2;
@@ -617,6 +621,7 @@ function setupCaptcha(formId) {
   const answerInput = form.querySelector('.captcha-answer');
   const userInput = form.querySelector('.captcha-input');
   if (exprSpan) exprSpan.innerText = expression;
+  CAPTCHA_ANSWERS[formId] = String(answer);
   if (answerInput) answerInput.value = answer;
   if (userInput) userInput.value = '';
 }
@@ -624,7 +629,11 @@ function setupCaptcha(formId) {
 function validateCaptcha(formId) {
   const form = document.getElementById(formId); if (!form) return false;
   const userInput = form.querySelector('.captcha-input'); const answerInput = form.querySelector('.captcha-answer');
-  if (userInput && answerInput && userInput.value.trim() !== answerInput.value) {
+  if (!userInput) return true;
+  // Лише цифри (пробіл, крапка чи символ клавіатури — не помилка) і як число: «08» = «8»
+  const typed = userInput.value.replace(/\D/g, '');
+  const expected = CAPTCHA_ANSWERS[formId] ?? (answerInput ? answerInput.value : '');
+  if (typed === '' || expected === '' || Number(typed) !== Number(expected)) {
       showToast('🤖 Невірна відповідь у перевірці на анти-спам! Спробуйте ще раз.', 'error');
       setupCaptcha(formId);
       return false;
