@@ -139,6 +139,16 @@ function nl2br(str) {
     return escapeHTML(str).replace(/\n/g, '<br>');
 }
 
+// Примітка з кількох рядків (як у файлі розкладу): кожен рядок — з нового
+// абзацу, порожні — геть. 14.12.2026: «сделай так везде чтобы дата была с
+// нового абзаца» — рядки зливались в один («…не курсує 15 грудня — ВІДМІНЕНА
+// 16 грудня — …»).
+function noteLinesHtml(text) {
+    return String(text == null ? '' : text).split(/\r?\n/)
+        .map(line => line.trim()).filter(Boolean)
+        .map(line => `<span class="note-line">${escapeHTML(line)}</span>`).join('');
+}
+
 // То же что и nl2br, но дозволяє теги <b>...</b> (для alert/communal/news, де адмін форматує текст)
 function nl2brWithBold(str) {
     // Спочатку повністю екрануємо HTML
@@ -4714,7 +4724,7 @@ async function loadTrainsData(){
         // Поки новий розклад не діє, час зупинок і відправлення не підсвічуємо — все нейтральним
         const timeSc = win.pending ? '' : st.sc;
         const routeCell = `<div class="route-cell"><div class="route-text">${escapeHTML(x.route)}</div>${badgeHtml}</div>`;
-        const details = `${x.fullSchedule ? renderGrid(x.fullSchedule, false, win.pending) : "Немає даних"}${hc ? `<div class="details-divider"></div><div class="details-note">${escapeHTML(x.note)}</div>` : ''}${x.altSchedule ? renderGrid(x.altSchedule, true) : ""}`;
+        const details = `${x.fullSchedule ? renderGrid(x.fullSchedule, false, win.pending) : "Немає даних"}${hc ? `<div class="details-divider"></div><div class="details-note">${noteLinesHtml(x.note)}</div>` : ''}${x.altSchedule ? renderGrid(x.altSchedule, true) : ""}`;
 
         h += `<div class="train${rowClass}" onclick="toggleTransportDetails('${id}', this)"><div class="train-num-box${numClass}">${escapeHTML(number)}</div>${routeCell}<div class="time-val ${timeSc}">${escapeHTML(win.pending ? (x.time || '—') : st.dt)}</div></div><div class="details" id="${id}">${details}</div>`;
       });
@@ -4787,7 +4797,7 @@ const LT_VARIANT_COLORS = ['#74b9ff', '#00ff9c', '#ffcc00', '#ff7eb6'];
 // Блок «Періодичність» і «Зміни розкладу» для одного поїзда
 function longTrainInfoHtml(x) {
   let html = "";
-  if (x.periodicityText) html += `<div class="details-divider"></div><div class="details-note" style="color: #74b9ff; background: rgba(116, 185, 255, 0.1); border-color: rgba(116, 185, 255, 0.15);"><b>Періодичність:</b><br><span style="color:inherit; font-weight:500;">${escapeHTML(x.periodicityText)}</span></div>`;
+  if (x.periodicityText) html += `<div class="details-divider"></div><div class="details-note" style="color: #74b9ff; background: rgba(116, 185, 255, 0.1); border-color: rgba(116, 185, 255, 0.15);"><b>Періодичність:</b><span style="color:inherit; font-weight:500;">${noteLinesHtml(x.periodicityText)}</span></div>`;
   if (Array.isArray(x.changes) && x.changes.length) html += `<div class="details-divider"></div><div class="details-note" style="color: var(--highlight-color); background: rgba(255, 204, 0, 0.1); border-color: rgba(255, 204, 0, 0.15);"><b>Зміни розкладу:</b><ul style="margin: 8px 0 0 0; padding-left: 20px; text-align: left; font-weight: 500;">${x.changes.map(c => `<li>${escapeHTML(c)}</li>`).join('')}</ul></div>`;
   return html;
 }
@@ -5341,8 +5351,8 @@ async function loadBusesData(){
           ch += `<div class="schedule-column"><div style="text-align:center; color:var(--highlight-color); font-size:11px; margin-bottom:10px; font-weight:800; text-transform:uppercase;">${escapeHTML(dir.title)}</div>${rh}</div>`;
         });
         let extraInfo = '';
-        if (b.note) extraInfo += `<div class="details-divider"></div><div class="details-note">${escapeHTML(b.note)}</div>`;
-        if (b.info) extraInfo += `<div class="details-divider"></div><div class="details-note" style="color: #74b9ff; background: rgba(116, 185, 255, 0.1); border-color: rgba(116, 185, 255, 0.15);">${escapeHTML(b.info)}</div>`;
+        if (b.note) extraInfo += `<div class="details-divider"></div><div class="details-note">${noteLinesHtml(b.note)}</div>`;
+        if (b.info) extraInfo += `<div class="details-divider"></div><div class="details-note" style="color: #74b9ff; background: rgba(116, 185, 255, 0.1); border-color: rgba(116, 185, 255, 0.15);">${noteLinesHtml(b.info)}</div>`;
         h += `<div class="train" onclick="toggleTransportDetails('${id}', this)"><div class="train-num-box" style="background:transparent; font-size:20px;">🚌</div><div class="route-text">${escapeHTML(b.route)}</div><div class="time-val future" style="font-size:11px;">Розклад ▾</div></div><div class="details" id="${id}"><div class="bus-grid">${ch}</div>${extraInfo}</div>`;
       });
       // Перемальовуємо лише коли розклад справді змінився, інакше автооновлення
