@@ -1429,7 +1429,8 @@ function renderCabinet() {
   // Який екран показати
   const home = document.getElementById('cab-home'), sub = document.getElementById('cab-sub'), title = document.getElementById('section-bar-title');
   home.hidden = cabView !== 'home'; sub.hidden = cabView === 'home';
-  if (title) title.textContent = CAB_VIEW_TITLES[cabView] || 'Мій кабінет';
+  // Кабінет перемальовується й закритим (довантажились «Мої оголошення») — тоді вгорі заголовок відкритого розділу, його не чіпаємо
+  if (title && document.documentElement.classList.contains('cabinet-open')) title.textContent = CAB_VIEW_TITLES[cabView] || 'Мій кабінет';
   // Інший підекран — починаємо з чистого (кожен малює свій вміст)
   if (sub.dataset.view !== cabView) { sub.dataset.view = cabView; sub.dataset.v = ''; sub.innerHTML = ''; }
   if (CAB_MINE_VIEWS.includes(cabView)) cabRenderMine(sub);
