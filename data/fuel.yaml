@@ -35,11 +35,11 @@
 
 show: true
 auto: true
-updated: "16.12.2026"
+updated: "17.12.2026"
 
 fuels:
   - name: "95E"
-    price: "79.90"
+    price: "76.90"
     color: "#c8ccd2"
   - name: "95"
     price: "76.90"
@@ -51,5 +51,5 @@ fuels:
     price: "89.90"
     color: "#2ecc8f"
   - name: "Газ"
-    price: "57.90"
+    price: "57.40"
     color: "#58c4f5"
