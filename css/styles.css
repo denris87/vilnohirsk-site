@@ -1054,6 +1054,42 @@ html.tiles-mode.section-open .pb-search-container{background:linear-gradient(to 
   padding:8px 12px 8px 9px;border-radius:12px;background:rgba(255,255,255,0.12);color:#fff;font-size:14px;font-weight:800;cursor:pointer}
 .sb-back:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .sb-title{min-width:0;font-size:15px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ===== БЕТА (?tiles=1, 21.12.2026): головна на 12 плиток =====
+   Нові плитки — .beta-only (css/problems.css ховає їх у звичайному режимі), старі — .beta-off (ховаються в беті) */
+html.beta-mode .beta-off{display:none!important}
+/* «Оголошення»: три іконки частин замість однієї */
+.th-ico3{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto}
+.th-ico3 svg{width:22px;height:22px}
+/* Техпідтримка й «Підтримати» — вузькими кнопками під плитками */
+.th-mini{display:flex;gap:8px;margin-top:8px}
+.th-mini-b{-webkit-appearance:none;appearance:none;margin:0;font:inherit;flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;
+  height:42px;padding:0 10px;border-radius:14px;background:rgba(6,14,36,0.5);border:1px solid rgba(255,255,255,0.1);border-top-color:rgba(255,255,255,0.18);
+  color:#fff;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,0.22);
+  -webkit-tap-highlight-color:transparent;transition:transform 0.12s ease}
+.th-mini-b:active{transform:scale(0.97)}
+.th-mini-b:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.th-mini-b svg{width:18px;height:18px;flex:0 0 auto;color:var(--c)}
+/* Перемикач частин об'єднаного розділу — смуга під панеллю «Назад» (у тривогу — під червоною смужкою) */
+.sec-tabs{display:none}
+html.tiles-mode.section-open.sec-tabs-on:not(.cabinet-open) .sec-tabs{display:flex;position:fixed;top:calc(56px + env(safe-area-inset-top,0px));left:0;right:0;z-index:2001;
+  box-sizing:border-box;height:46px;align-items:center;gap:6px;padding:0 max(12px,calc((100vw - 760px) / 2));overflow-x:auto;scrollbar-width:none;
+  background:#16305f;border-bottom:1px solid rgba(255,255,255,0.12)}
+.sec-tabs::-webkit-scrollbar{display:none}
+.sec-tab{-webkit-appearance:none;appearance:none;border:0;margin:0;font:inherit;flex:0 0 auto;display:flex;align-items:center;gap:6px;
+  padding:7px 13px;border-radius:999px;background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.85);font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer;
+  -webkit-tap-highlight-color:transparent}
+.sec-tab.on{background:#fff;color:#16305f;cursor:default}
+.sec-tab:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.sec-tab-n{min-width:18px;height:18px;box-sizing:border-box;padding:0 5px;border-radius:9px;background:#FF3B5C;color:#fff;font-size:11px;line-height:18px;text-align:center}
+html.tiles-mode.section-open.sec-tabs-on:not(.cabinet-open) .alert-drawer.open,
+html.tiles-mode.section-open.sec-tabs-on:not(.cabinet-open) .main-list-widget.open,
+html.tiles-mode.section-open.sec-tabs-on:not(.cabinet-open) .shopping-drawer.open{top:calc(102px + env(safe-area-inset-top,0px))}
+html.tiles-mode.section-open.sec-tabs-on.alarm-on:not(.alarm-sec):not(.cabinet-open) .sec-tabs{top:calc(96px + env(safe-area-inset-top,0px))}
+html.tiles-mode.section-open.sec-tabs-on.alarm-on:not(.alarm-sec):not(.cabinet-open) .alert-drawer.open,
+html.tiles-mode.section-open.sec-tabs-on.alarm-on:not(.alarm-sec):not(.cabinet-open) .main-list-widget.open,
+html.tiles-mode.section-open.sec-tabs-on.alarm-on:not(.alarm-sec):not(.cabinet-open) .shopping-drawer.open{top:calc(142px + env(safe-area-inset-top,0px))}
+@media (prefers-reduced-motion: reduce){.th-mini-b{transition:none}.th-mini-b:active{transform:none}}
 @media (prefers-reduced-motion: reduce){.th-tile{transition:none}.th-tile:active{transform:none}}
 
 /* ===== МІЙ КАБІНЕТ — кнопка в шапці головної для всіх ===== */
