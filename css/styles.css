@@ -1061,6 +1061,9 @@ html.beta-mode .beta-off{display:none!important}
 /* «Оголошення»: три іконки частин замість однієї */
 .th-ico3{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto}
 .th-ico3 svg{width:22px;height:22px}
+/* Вузькі телефони (360 px — більшість Android): трохи менші поля й проміжок у широких плитках, щоб підпис
+   на кшталт «Потяги • Автобуси» вміщався в один рядок */
+@media (max-width:374px){ html.beta-mode .th-w2{padding-left:11px;padding-right:11px;gap:9px} }
 /* Техпідтримка й «Підтримати» — вузькими кнопками під плитками */
 .th-mini{display:flex;gap:8px;margin-top:8px}
 .th-mini-b{-webkit-appearance:none;appearance:none;margin:0;font:inherit;flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;
