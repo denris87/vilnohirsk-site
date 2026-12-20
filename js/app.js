@@ -82,7 +82,7 @@ function applyMaintenance() {
     if (sec && !sec.querySelector(':scope > .maint-card')) { sec.classList.add('maint'); sec.insertAdjacentHTML('afterbegin', maintCardHtml(tabId)); }
     document.querySelectorAll(`.tab-btn[onclick*="'${tabId}'"]`).forEach(b => b.classList.add('maint'));
   });
-  // Плиток одного розділу буває дві (стара й бета); об'єднана — «на обслуговуванні», лише коли такі всі її частини
+  // Об'єднана плитка — «на обслуговуванні», лише коли такі всі її частини
   document.querySelectorAll('#tile-home .th-tile[data-tab]').forEach(tile => {
     const merge = tile.dataset.merge && TILE_MERGES[tile.dataset.merge];
     const tabs = merge ? merge.parts.map(p => p[0]) : [tile.dataset.tab];
@@ -1019,7 +1019,7 @@ const TILE_TITLES = {
   'problems-tab': 'Проблеми міста'
 };
 
-// Об'єднані плитки (бета з 21.12.2026, ?tiles=1): одна плитка — кілька схожих розділів, а на екрані розділу
+// Об'єднані плитки (спершу бета ?tiles=1, з 20.12.2026 — для всіх): одна плитка — кілька схожих розділів, а на екрані розділу
 // під «Назад» — перемикач частин. Самі розділи ті самі, змінилось лише, як до них дістатися.
 // [ключ]: назва на панелі «Назад» і частини [вкладка, група, підпис на перемикачі, колір] — у порядку перемикача.
 // Колір — той, що був у старої плитки розділу: ним світиться іконка, а вибрана частина ним залита.
@@ -1031,10 +1031,8 @@ const TILE_MERGES = {
   afisha: { title: 'Афіша', parts: [['alert-events', 'alert', 'Афіші', '#FF3366'], ['alert-gallery', 'alert', 'Фото міста', '#A18CD1']] },
   guide: { title: 'Довідник', parts: [['city-guide-tab', 'market', 'Довідник', '#FF9F43'], ['map-tab', 'schedule', 'Карта міста', '#78DC78']] }
 };
-// Поки бета, об'єднання діє лише з ?tiles=1 — у решти розділи відкриваються, як і раніше.
 // Будь-який шлях у розділ (плитка, сповіщення, кабінет) показує перемикач, якщо розділ — частина об'єднаного.
 function tileMergeOf(tabId) {
-  if (!document.documentElement.classList.contains('beta-mode')) return null;
   return Object.keys(TILE_MERGES).find(k => TILE_MERGES[k].parts.some(p => p[0] === tabId)) || null;
 }
 function tileTitleFor(tabId) {
@@ -1306,13 +1304,11 @@ function tileMergeBadgesHtml(key, tile) {
 }
 
 function syncTileHome() {
-  const jobsCount = document.getElementById('th-jobs-count');
-  const jobsWide = document.getElementById('th-jobs-count-w'); // бета: широка плитка «Вакансії» — число під назвою
-  if (jobsCount || jobsWide) {
+  const jobsWide = document.getElementById('th-jobs-count-w'); // плитка «Вакансії»: скільки всього — під назвою
+  if (jobsWide) {
     const total = jobsTileState.total;
-    const text = total ? `${total} ${pluralUk(total, 'вакансія', 'вакансії', 'вакансій')}` : '';
-    if (jobsCount && jobsCount.textContent !== text) jobsCount.textContent = text;
-    if (jobsWide && jobsWide.textContent !== (text || 'Робота в громаді')) jobsWide.textContent = text || 'Робота в громаді';
+    const text = total ? `${total} ${pluralUk(total, 'вакансія', 'вакансії', 'вакансій')}` : 'Робота в громаді';
+    if (jobsWide.textContent !== text) jobsWide.textContent = text;
   }
   document.querySelectorAll('#tile-home .th-tile[data-tab]').forEach(tile => {
     const box = tile.querySelector('.th-badges');
