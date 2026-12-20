@@ -1191,7 +1191,7 @@ function tileBadgesHtml(tabId, tile) {
   });
   if (tabId === 'alert-phoenix') {
     const m = ((document.getElementById('phoenix-tab-count') || {}).textContent || '').match(/\d+/);
-    if (m) html += tileBadge(m[0], `Оголошень про розшук: ${m[0]}`);
+    if (m) html += tileBadge(m[0], `Зниклих безвісти та полонених: ${m[0]}`);
   }
   return html;
 }
@@ -5467,10 +5467,11 @@ async function loadPhoenixData() {
     const activeItems = list
       .filter(item => item && item.active !== false && String(item.name || '').trim() !== '')
       .sort(comparePhoenixByName); // за абеткою, щоб людину було легко знайти в списку
-    // На вкладці пишемо саме кількість тих, кого шукають: полонених знайшли,
-    // тож у число розшуку вони не входять, хоч і показуються в тому ж розділі.
+    // На вкладці — усі картки розділу: і розшук, і полон (з 20.12.2026). Раніше
+    // полонених не рахували, тож коли людина поверталась з полону і її прибирали
+    // з файлу, число не мінялось і здавалось, що сайт не оновився.
     allPhoenixItems = activeItems; // щоб пошук фільтрував без повторного завантаження
-    updateTabCount('phoenix-tab-count', activeItems.filter(item => !isPhoenixCaptive(item)).length);
+    updateTabCount('phoenix-tab-count', activeItems.length);
     markNewItems(activeItems, 'phoenix');
     checkNotification('phoenix', activeItems);
     if (dataChanged('render_phoenix', activeItems)) renderPhoenixList(activeItems);
