@@ -1021,14 +1021,15 @@ const TILE_TITLES = {
 
 // Об'єднані плитки (бета з 21.12.2026, ?tiles=1): одна плитка — кілька схожих розділів, а на екрані розділу
 // під «Назад» — перемикач частин. Самі розділи ті самі, змінилось лише, як до них дістатися.
-// [ключ]: назва на панелі «Назад» і частини [вкладка, група, підпис на перемикачі] — у порядку перемикача.
+// [ключ]: назва на панелі «Назад» і частини [вкладка, група, підпис на перемикачі, колір] — у порядку перемикача.
+// Колір — той, що був у старої плитки розділу: ним світиться іконка, а вибрана частина ним залита.
 const TILE_MERGES = {
-  transport: { title: 'Транспорт', parts: [['long-trains', 'schedule', 'Потяги'], ['buses', 'schedule', 'Автобуси']] },
-  news: { title: 'Новини та комунальний інформер', parts: [['alert-feed', 'alert', 'Новини'], ['garbage-tab', 'market', 'Вивіз сміття']] },
-  ads: { title: 'Оголошення', parts: [['estate-tab', 'market', 'Нерухомість'], ['flea-market-tab', 'market', 'Барахолка'], ['lost-found-tab', 'market', 'Знахідки']] },
-  shop: { title: 'Шопінг', parts: [['shopping-tab', 'market', 'Магазини'], ['alert-promos', 'alert', 'Акції']] },
-  afisha: { title: 'Афіша', parts: [['alert-events', 'alert', 'Афіші'], ['alert-gallery', 'alert', 'Фото міста']] },
-  guide: { title: 'Довідник', parts: [['city-guide-tab', 'market', 'Довідник'], ['map-tab', 'schedule', 'Карта міста']] }
+  transport: { title: 'Транспорт', parts: [['long-trains', 'schedule', 'Потяги', '#A18CD1'], ['buses', 'schedule', 'Автобуси', '#FFCC00']] },
+  news: { title: 'Новини та комунальний інформер', parts: [['alert-feed', 'alert', 'Новини', '#FFD54A'], ['garbage-tab', 'market', 'Вивіз сміття', '#FFCC00']] },
+  ads: { title: 'Оголошення', parts: [['estate-tab', 'market', 'Нерухомість', '#FF3366'], ['flea-market-tab', 'market', 'Барахолка', '#38BDF8'], ['lost-found-tab', 'market', 'Знахідки', '#00FFEA']] },
+  shop: { title: 'Шопінг', parts: [['shopping-tab', 'market', 'Магазини', '#00FF9C'], ['alert-promos', 'alert', 'Акції', '#FF9F43']] },
+  afisha: { title: 'Афіша', parts: [['alert-events', 'alert', 'Афіші', '#FF3366'], ['alert-gallery', 'alert', 'Фото міста', '#A18CD1']] },
+  guide: { title: 'Довідник', parts: [['city-guide-tab', 'market', 'Довідник', '#FF9F43'], ['map-tab', 'schedule', 'Карта міста', '#78DC78']] }
 };
 // Поки бета, об'єднання діє лише з ?tiles=1 — у решти розділи відкриваються, як і раніше.
 // Будь-який шлях у розділ (плитка, сповіщення, кабінет) показує перемикач, якщо розділ — частина об'єднаного.
@@ -1062,7 +1063,12 @@ function secTabGo(key, tabId, ev) {
   const p = tileMergeParts(key).find(x => x[0] === tabId);
   if (p) openTileSection(p[0], p[1]);
 }
-// Перемикач під «Назад»: частини об'єднаного розділу, на інших частинах — скільки там нового
+function secTabRgb(hex) {
+  const n = parseInt(String(hex).replace('#', ''), 16) || 0;
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(',');
+}
+// Перемикач під «Назад» (21.12.2026: «сделай более заметными… не всегда можно заметить»): частини на всю ширину,
+// у кожної — іконка її розділу над назвою, вибрана залита кольором розділу; на інших — число з їхнього значка
 function renderSecTabs(tabId) {
   const root = document.documentElement, bar = document.getElementById('sec-tabs');
   const key = tileMergeOf(tabId), parts = key ? tileMergeParts(key) : [];
@@ -1074,8 +1080,12 @@ function renderSecTabs(tabId) {
   try { localStorage.setItem('tile_part_' + key, tabId); } catch (e) {}
   bar.innerHTML = parts.map(p => {
     const on = p[0] === tabId, n = on ? 0 : tileNewTotal(p[0]);
-    return `<button type="button" class="sec-tab${on ? ' on' : ''}" role="tab" aria-selected="${on}" onclick="secTabGo('${key}','${p[0]}',event)">`
-      + `${escapeHTML(p[2])}${n > 0 ? `<span class="sec-tab-n" aria-label="нових: ${n}">${n}</span>` : ''}</button>`;
+    const src = tileSourceTab(p[0]), ico = src && src.querySelector('svg.tt-ico');
+    const badge = src && src.querySelector(':scope > [class$="-live-badge"]');
+    const nLabel = (badge && badge.title) || String(n);
+    return `<button type="button" class="sec-tab${on ? ' on' : ''}" role="tab" aria-selected="${on}" style="--c:${p[3]};--rgb:${secTabRgb(p[3])}" onclick="secTabGo('${key}','${p[0]}',event)">`
+      + `<span class="sec-tab-ico">${ico ? ico.outerHTML : ''}${n > 0 ? `<span class="sec-tab-n" role="img" aria-label="${escapeHTML(nLabel)}">${n}</span>` : ''}</span>`
+      + `<span class="sec-tab-l">${escapeHTML(p[2])}</span></button>`;
   }).join('');
   root.classList.add('sec-tabs-on');
 }

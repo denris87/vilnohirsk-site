@@ -1073,25 +1073,38 @@ html.beta-mode .beta-off{display:none!important}
 .th-mini-b:active{transform:scale(0.97)}
 .th-mini-b:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .th-mini-b svg{width:18px;height:18px;flex:0 0 auto;color:var(--c)}
-/* Перемикач частин об'єднаного розділу — смуга під панеллю «Назад» (у тривогу — під червоною смужкою) */
+/* Перемикач частин об'єднаного розділу — смуга під панеллю «Назад» (у тривогу — під червоною смужкою).
+   Раніше тихі «таблетки» в кольорі шапки губились — тепер частини на всю ширину, з іконкою над назвою,
+   вибрана залита кольором свого розділу (--c), решта — з рамкою й кольоровою іконкою */
 .sec-tabs{display:none}
 html.tiles-mode.section-open.sec-tabs-on:not(.cabinet-open) .sec-tabs{display:flex;position:fixed;top:calc(56px + env(safe-area-inset-top,0px));left:0;right:0;z-index:2001;
-  box-sizing:border-box;height:46px;align-items:center;gap:6px;padding:0 max(12px,calc((100vw - 760px) / 2));overflow-x:auto;scrollbar-width:none;
-  background:#16305f;border-bottom:1px solid rgba(255,255,255,0.12)}
-.sec-tabs::-webkit-scrollbar{display:none}
-.sec-tab{-webkit-appearance:none;appearance:none;border:0;margin:0;font:inherit;flex:0 0 auto;display:flex;align-items:center;gap:6px;
-  padding:7px 13px;border-radius:999px;background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.85);font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer;
-  -webkit-tap-highlight-color:transparent}
-.sec-tab.on{background:#fff;color:#16305f;cursor:default}
+  box-sizing:border-box;height:68px;align-items:stretch;gap:8px;padding:8px max(12px,calc((100vw - 760px) / 2)) 10px;
+  background:#16305f;border-bottom:1px solid rgba(255,255,255,0.12);box-shadow:0 8px 18px rgba(0,0,0,0.28)}
+.sec-tab{-webkit-appearance:none;appearance:none;margin:0;font:inherit;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  padding:4px 6px;border-radius:14px;border:1.5px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.1);color:#fff;
+  font-size:12.5px;font-weight:800;line-height:1.1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .15s ease,transform .12s ease}
+.sec-tab:active{transform:scale(0.97)}
 .sec-tab:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.sec-tab-n{min-width:18px;height:18px;box-sizing:border-box;padding:0 5px;border-radius:9px;background:#FF3B5C;color:#fff;font-size:11px;line-height:18px;text-align:center}
+.sec-tab-ico{position:relative;display:flex}
+.sec-tab-ico svg{width:21px;height:21px;margin:0;vertical-align:0;color:var(--c)}
+.sec-tab-l{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec-tab.on{background:var(--c);border-color:var(--c);color:#0f1d3a;box-shadow:0 4px 16px rgba(var(--rgb),0.45);cursor:default}
+.sec-tab.on .sec-tab-ico svg{color:#0f1d3a}
+.sec-tab-n{position:absolute;top:-7px;left:calc(100% - 5px);min-width:19px;height:19px;box-sizing:border-box;padding:0 5px;border-radius:10px;
+  background:#FF3B5C;color:#fff;font-size:11px;font-weight:800;line-height:19px;text-align:center;box-shadow:0 0 0 2px #16305f}
+/* 320px: «Нерухомість» у трьох частинах не влазила — тісніші відступи замість дрібнішого шрифту */
+@media (max-width:339px){
+  html.tiles-mode.section-open.sec-tabs-on:not(.cabinet-open) .sec-tabs{gap:6px;padding-left:10px;padding-right:10px}
+  .sec-tab{padding-left:3px;padding-right:3px}
+}
 html.tiles-mode.section-open.sec-tabs-on:not(.cabinet-open) .alert-drawer.open,
 html.tiles-mode.section-open.sec-tabs-on:not(.cabinet-open) .main-list-widget.open,
-html.tiles-mode.section-open.sec-tabs-on:not(.cabinet-open) .shopping-drawer.open{top:calc(102px + env(safe-area-inset-top,0px))}
+html.tiles-mode.section-open.sec-tabs-on:not(.cabinet-open) .shopping-drawer.open{top:calc(124px + env(safe-area-inset-top,0px))}
 html.tiles-mode.section-open.sec-tabs-on.alarm-on:not(.alarm-sec):not(.cabinet-open) .sec-tabs{top:calc(96px + env(safe-area-inset-top,0px))}
 html.tiles-mode.section-open.sec-tabs-on.alarm-on:not(.alarm-sec):not(.cabinet-open) .alert-drawer.open,
 html.tiles-mode.section-open.sec-tabs-on.alarm-on:not(.alarm-sec):not(.cabinet-open) .main-list-widget.open,
-html.tiles-mode.section-open.sec-tabs-on.alarm-on:not(.alarm-sec):not(.cabinet-open) .shopping-drawer.open{top:calc(142px + env(safe-area-inset-top,0px))}
+html.tiles-mode.section-open.sec-tabs-on.alarm-on:not(.alarm-sec):not(.cabinet-open) .shopping-drawer.open{top:calc(164px + env(safe-area-inset-top,0px))}
+@media (prefers-reduced-motion: reduce){.sec-tab{transition:none}.sec-tab:active{transform:none}}
 @media (prefers-reduced-motion: reduce){.th-mini-b{transition:none}.th-mini-b:active{transform:none}}
 @media (prefers-reduced-motion: reduce){.th-tile{transition:none}.th-tile:active{transform:none}}
 
