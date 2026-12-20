@@ -946,9 +946,6 @@ html.tiles-mode .wrapper{padding-top:calc(15px + env(safe-area-inset-top,0px))}
 @media (max-width:340px){ .th-tile>.th-l{font-size:9.5px} }
 .th-txt{display:block;min-width:0}
 .th-d{display:block;font-size:10.5px;font-weight:600;color:rgba(255,255,255,0.65);margin-top:2px}
-/* Мала плитка «Вакансії»: скільки всього — дрібно під назвою (03.12.2026) */
-.th-tile>.th-cnt{margin-top:-5px;font-size:9.5px;white-space:nowrap}
-.th-tile>.th-cnt:empty{display:none}
 .th-w2,.th-w3,.th-w4{flex-direction:row;justify-content:flex-start;gap:11px;padding:10px 14px;text-align:left}
 .th-w2{grid-column:span 2} .th-w3{grid-column:span 3} .th-w4{grid-column:span 4}
 .th-w2 .th-l,.th-w3 .th-l,.th-w4 .th-l{font-size:13px}
@@ -1068,15 +1065,13 @@ html.tiles-mode.section-open .pb-search-container{background:linear-gradient(to 
 .sb-back:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .sb-title{min-width:0;font-size:15px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* ===== БЕТА (?tiles=1, 21.12.2026): головна на 12 плиток =====
-   Нові плитки — .beta-only (css/problems.css ховає їх у звичайному режимі), старі — .beta-off (ховаються в беті) */
-html.beta-mode .beta-off{display:none!important}
+/* ===== Головна на 12 плиток (з бети ?tiles=1 — для всіх з 20.12.2026): схожі розділи в одній плитці ===== */
 /* «Оголошення»: три іконки частин замість однієї */
 .th-ico3{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto}
 .th-ico3 svg{width:22px;height:22px}
 /* Вузькі телефони (360 px — більшість Android): трохи менші поля й проміжок у широких плитках, щоб підпис
    на кшталт «Потяги • Автобуси» вміщався в один рядок */
-@media (max-width:374px){ html.beta-mode .th-w2{padding-left:11px;padding-right:11px;gap:9px} }
+@media (max-width:374px){ .tile-home .th-w2{padding-left:11px;padding-right:11px;gap:9px} }
 /* Техпідтримка й «Підтримати» — вузькими кнопками під плитками */
 .th-mini{display:flex;gap:8px;margin-top:8px}
 .th-mini-b{-webkit-appearance:none;appearance:none;margin:0;font:inherit;flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;
