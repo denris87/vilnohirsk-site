@@ -81,16 +81,18 @@ function applyMaintenance() {
     const sec = document.getElementById(tabId);
     if (sec && !sec.querySelector(':scope > .maint-card')) { sec.classList.add('maint'); sec.insertAdjacentHTML('afterbegin', maintCardHtml(tabId)); }
     document.querySelectorAll(`.tab-btn[onclick*="'${tabId}'"]`).forEach(b => b.classList.add('maint'));
-    const tile = document.querySelector(`#tile-home .th-tile[data-tab="${tabId}"]`);
-    if (tile) {
-      tile.classList.add('th-maint');
-      const d = tile.querySelector('.th-d');
-      if (d) d.textContent = 'На обслуговуванні';
-    }
+  });
+  // Плиток одного розділу буває дві (стара й бета); об'єднана — «на обслуговуванні», лише коли такі всі її частини
+  document.querySelectorAll('#tile-home .th-tile[data-tab]').forEach(tile => {
+    const merge = tile.dataset.merge && TILE_MERGES[tile.dataset.merge];
+    const tabs = merge ? merge.parts.map(p => p[0]) : [tile.dataset.tab];
+    if (!tabs.every(t => MAINTENANCE_TABS[t])) return;
+    tile.classList.add('th-maint');
+    const d = tile.querySelector('.th-d');
+    if (d) d.textContent = 'На обслуговуванні';
   });
   INACTIVE_TILES.forEach(tabId => {
-    const tile = document.querySelector(`#tile-home .th-tile[data-tab="${tabId}"]`);
-    if (tile) { tile.disabled = true; tile.classList.add('th-off'); }
+    document.querySelectorAll(`#tile-home .th-tile[data-tab="${tabId}"]`).forEach(tile => { tile.disabled = true; tile.classList.add('th-off'); });
   });
 }
 let phonebookSearchTimer = null;
@@ -827,6 +829,7 @@ function closeAllShopDropdowns() { document.querySelectorAll('.shop-details-drop
 document.addEventListener('click', function(e) {
   if (e.target.closest('.image-modal') || e.target.closest('.custom-modal-box')) return;
   if (e.target.closest('.section-bar')) return; // шапка розділу, відкритого з плитки, — свої кнопки
+  if (e.target.closest('.sec-tabs')) return; // перемикач частин об'єднаного розділу — теж (інакше клік закривав би розділ)
   if (e.target.closest('#cabinet')) return; // кабінет — свої кнопки («Відкрити довідник» відкриває розділ — не закривати його тут же)
   if (!e.target.closest('.alert-group')) { const alertDrawer = document.getElementById('alert-drawer'); if (alertDrawer) { alertDrawer.classList.remove('open'); document.querySelectorAll('#alert-tabs .tab-alert').forEach(b => b.classList.remove('active')); } }
   if (!e.target.closest('.train') && !e.target.closest('.details') && !e.target.closest('.pb-category')) { document.querySelectorAll('.details.open').forEach(el => el.classList.remove('open')); document.querySelectorAll('.pb-category.open').forEach(el => el.classList.remove('open')); }
@@ -1015,6 +1018,67 @@ const TILE_TITLES = {
   'jobs-tab': 'Вакансії', 'lost-found-tab': 'Знахідки', 'garbage-tab': 'Вивіз сміття', 'air-alarm': 'Повітряна тривога',
   'problems-tab': 'Проблеми міста'
 };
+
+// Об'єднані плитки (бета з 21.12.2026, ?tiles=1): одна плитка — кілька схожих розділів, а на екрані розділу
+// під «Назад» — перемикач частин. Самі розділи ті самі, змінилось лише, як до них дістатися.
+// [ключ]: назва на панелі «Назад» і частини [вкладка, група, підпис на перемикачі] — у порядку перемикача.
+const TILE_MERGES = {
+  transport: { title: 'Транспорт', parts: [['long-trains', 'schedule', 'Потяги'], ['buses', 'schedule', 'Автобуси']] },
+  news: { title: 'Новини та комунальний інформер', parts: [['alert-feed', 'alert', 'Новини'], ['garbage-tab', 'market', 'Вивіз сміття']] },
+  ads: { title: 'Оголошення', parts: [['estate-tab', 'market', 'Нерухомість'], ['flea-market-tab', 'market', 'Барахолка'], ['lost-found-tab', 'market', 'Знахідки']] },
+  shop: { title: 'Шопінг', parts: [['shopping-tab', 'market', 'Магазини'], ['alert-promos', 'alert', 'Акції']] },
+  afisha: { title: 'Афіша', parts: [['alert-events', 'alert', 'Афіші'], ['alert-gallery', 'alert', 'Фото міста']] },
+  guide: { title: 'Довідник', parts: [['city-guide-tab', 'market', 'Довідник'], ['map-tab', 'schedule', 'Карта міста']] }
+};
+// Поки бета, об'єднання діє лише з ?tiles=1 — у решти розділи відкриваються, як і раніше.
+// Будь-який шлях у розділ (плитка, сповіщення, кабінет) показує перемикач, якщо розділ — частина об'єднаного.
+function tileMergeOf(tabId) {
+  if (!document.documentElement.classList.contains('beta-mode')) return null;
+  return Object.keys(TILE_MERGES).find(k => TILE_MERGES[k].parts.some(p => p[0] === tabId)) || null;
+}
+function tileTitleFor(tabId) {
+  const key = tileMergeOf(tabId);
+  return key ? TILE_MERGES[key].title : (TILE_TITLES[tabId] || '');
+}
+// Частини, які зараз відкриваються (тимчасово неактивну, як карту, пропускаємо)
+function tileMergeParts(key) {
+  const m = TILE_MERGES[key];
+  return m ? m.parts.filter(p => !INACTIVE_TILES.includes(p[0]) && tileSourceTab(p[0])) : [];
+}
+// Плитка відкриває частину, яку на цьому пристрої дивились останньою, інакше — першу
+function openMergedTile(key, ev) {
+  if (ev) ev.stopPropagation();
+  const parts = tileMergeParts(key);
+  if (!parts.length) return;
+  let last = null;
+  try { last = localStorage.getItem('tile_part_' + key); } catch (e) {}
+  const p = parts.find(x => x[0] === last) || parts[0];
+  openTileSection(p[0], p[1]);
+}
+function secTabGo(key, tabId, ev) {
+  // Перемикач перемальовується під час кліку, і натиснута кнопка зникає зі сторінки — загальний обробник кліків
+  // вважав би це кліком повз розділ і закрив його. Тож далі клік не пускаємо, як і з плиток
+  if (ev) ev.stopPropagation();
+  const p = tileMergeParts(key).find(x => x[0] === tabId);
+  if (p) openTileSection(p[0], p[1]);
+}
+// Перемикач під «Назад»: частини об'єднаного розділу, на інших частинах — скільки там нового
+function renderSecTabs(tabId) {
+  const root = document.documentElement, bar = document.getElementById('sec-tabs');
+  const key = tileMergeOf(tabId), parts = key ? tileMergeParts(key) : [];
+  if (!bar || parts.length < 2) {
+    root.classList.remove('sec-tabs-on');
+    if (bar && bar.innerHTML) bar.innerHTML = '';
+    return;
+  }
+  try { localStorage.setItem('tile_part_' + key, tabId); } catch (e) {}
+  bar.innerHTML = parts.map(p => {
+    const on = p[0] === tabId, n = on ? 0 : tileNewTotal(p[0]);
+    return `<button type="button" class="sec-tab${on ? ' on' : ''}" role="tab" aria-selected="${on}" onclick="secTabGo('${key}','${p[0]}',event)">`
+      + `${escapeHTML(p[2])}${n > 0 ? `<span class="sec-tab-n" aria-label="нових: ${n}">${n}</span>` : ''}</button>`;
+  }).join('');
+  root.classList.add('sec-tabs-on');
+}
 let trainsDelaysKnown = false;   // поки затримки не завантажились, «Мої електрички» в кабінеті не пишуть «без затримки»
 let trainsTileList = null;       // рейси для плитки «Електрички» — ті самі, що в розкладі
 let trainsTileDelays = {};       // номер рейсу (лише цифри) → затримка в хвилинах
@@ -1031,7 +1095,8 @@ function openTileSection(tabId, group, ev) {
   if (!tab) return;
   if (!tab.classList.contains('active')) switchAppTab(tabId, tab, group);
   const title = document.getElementById('section-bar-title');
-  if (title) title.textContent = TILE_TITLES[tabId] || '';
+  if (title) title.textContent = tileTitleFor(tabId);
+  renderSecTabs(tabId);
   const root = document.documentElement;
   if (!root.classList.contains('section-open')) {
     root.classList.add('section-open');
@@ -1047,7 +1112,7 @@ function closeTileSection(fromHistory) {
   if (!root.classList.contains('section-open')) return;
   // Кнопка «Назад» на екрані — це крок назад в історії; закриє вже обробник popstate
   if (!fromHistory && history.state && history.state.tileSection) { history.back(); return; }
-  root.classList.remove('section-open', 'cabinet-open', 'alarm-sec', 'pr-open');
+  root.classList.remove('section-open', 'cabinet-open', 'alarm-sec', 'pr-open', 'sec-tabs-on');
   cabAfter = '';
   document.querySelectorAll('.main-list-widget, .shopping-drawer, .alert-drawer').forEach(d => d.classList.remove('open'));
   document.querySelectorAll('.tab-btn, .tab-alert').forEach(b => b.classList.remove('active'));
@@ -1062,7 +1127,7 @@ window.addEventListener('popstate', (e) => {
   // Кабінет відкрили з розділу (щоб увійти й подати оголошення) — «Назад» повертає в той самий розділ
   if (root.classList.contains('cabinet-open') && st.tileSection && st.tileSection !== 'cabinet') {
     root.classList.remove('cabinet-open'); cabAfter = '';
-    const t = document.getElementById('section-bar-title'); if (t) t.textContent = TILE_TITLES[st.tileSection] || ''; // кабінет ставив свій заголовок
+    const t = document.getElementById('section-bar-title'); if (t) t.textContent = tileTitleFor(st.tileSection); // кабінет ставив свій заголовок
     return;
   }
   if (root.classList.contains('cabinet-open') && st.tileSection === 'cabinet') { cabShowView(st.sub || 'home', true); return; }
@@ -1195,18 +1260,43 @@ function tileBadgesHtml(tabId, tile) {
   }
   return html;
 }
+// Скільки нового в розділі — те саме число, що на його значку (для об'єднаних плиток і перемикача частин)
+function tileNewTotal(tabId) {
+  if (MAINTENANCE_TABS[tabId]) return 0;
+  if (tabId === 'jobs-tab') return jobsTileState.fresh > 0 ? jobsTileState.fresh : 0;
+  const tab = tileSourceTab(tabId);
+  if (!tab) return 0;
+  let total = 0;
+  tab.querySelectorAll(':scope > [class$="-live-badge"] .tab-seg').forEach(seg => {
+    const m = seg.textContent.match(/\d+/);
+    total += m ? +m[0] : 1;
+  });
+  return total;
+}
+// Значок об'єднаної плитки: нове лише в одній частині — її значок як є (з іконками типів), у кількох — одне спільне число
+function tileMergeBadgesHtml(key, tile) {
+  const parts = TILE_MERGES[key].parts;
+  if (parts.every(p => MAINTENANCE_TABS[p[0]])) return tileBadge('🛠', 'Розділ на технічному обслуговуванні', 'th-pill-maint');
+  const fresh = parts.map(p => ({ p, n: tileNewTotal(p[0]) })).filter(x => x.n > 0);
+  if (!fresh.length) return '';
+  if (fresh.length === 1) return tileBadgesHtml(fresh[0].p[0], tile);
+  const total = fresh.reduce((sum, x) => sum + x.n, 0);
+  return tileBadge(String(total), 'Нове: ' + fresh.map(x => `${x.p[2]} — ${x.n}`).join(', '));
+}
 
 function syncTileHome() {
   const jobsCount = document.getElementById('th-jobs-count');
-  if (jobsCount) {
+  const jobsWide = document.getElementById('th-jobs-count-w'); // бета: широка плитка «Вакансії» — число під назвою
+  if (jobsCount || jobsWide) {
     const total = jobsTileState.total;
     const text = total ? `${total} ${pluralUk(total, 'вакансія', 'вакансії', 'вакансій')}` : '';
-    if (jobsCount.textContent !== text) jobsCount.textContent = text;
+    if (jobsCount && jobsCount.textContent !== text) jobsCount.textContent = text;
+    if (jobsWide && jobsWide.textContent !== (text || 'Робота в громаді')) jobsWide.textContent = text || 'Робота в громаді';
   }
   document.querySelectorAll('#tile-home .th-tile[data-tab]').forEach(tile => {
     const box = tile.querySelector('.th-badges');
     if (!box) return;
-    const html = tileBadgesHtml(tile.dataset.tab, tile);
+    const html = tile.dataset.merge ? tileMergeBadgesHtml(tile.dataset.merge, tile) : tileBadgesHtml(tile.dataset.tab, tile);
     if (box.dataset.v !== html) { box.dataset.v = html; box.innerHTML = html; }
   });
   // Шторку закрили не з плитки (напр. повторним викликом) — прибираємо й екран розділу
