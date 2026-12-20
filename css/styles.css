@@ -984,9 +984,16 @@ html.tiles-mode .wrapper{padding-top:calc(15px + env(safe-area-inset-top,0px))}
   .th-bd-num{font-size:28px;letter-spacing:0.5px}
   .th-bd-ql,.th-bd-next,.th-bd-x{display:none}
 }
+/* «+35 хв · прибуде о 20:45» на 340 px не влазило на 1–2 px: «прибуде» ховаємо трохи раніше за інші необов'язкові слова */
+@container (max-width: 135px){.th-bd-x{display:none}}
 .th-bd-off{color:#ff9aa2} .th-bd-on{color:#8ff0b5} .th-bd-amb{color:#ffcc66} .th-bd-del{color:#ff9aa2;font-weight:900}
 /* Графік світла оновили, а людина ще не дивилась: рамка жовта, а рядок під цифрами починається з «оновлено» */
 .th-bd-upd{color:#ffcc00;font-weight:900}
+/* «оновлено ·» стоїть перед часом, але в розмітці — після нього: рядок справа наліво з переносом, тож коли разом
+   не влазять, на другий (схований) рядок іде «оновлено ·», а «через 2 год 17 хв» лишається. Жовта рамка — однаково */
+.th-svitlo-new .th-bd-ft{display:flex;flex-flow:row-reverse wrap;justify-content:flex-end;height:1.3em}
+.th-bd-ftm{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.th-bd-updw{flex:0 0 auto}
 /* Для читалок екрана: «Світло: …», «Електрички: …» — на самій плитці назву замінює іконка */
 .th-bd-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 .th-bd-side{display:none}
