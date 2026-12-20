@@ -1189,32 +1189,43 @@ function svitloBoard(state, unseen) {
   const live = svitloTodayData() || state, nextDay = svitloNextData();
   const off = svitloDayOffset(live.updated), now = (off == null || off === 0) ? svitloNowMin() : null;
   const ddmm = svitloDdMm(live.updated);
+  // «оновлено · …» на початку рядка під цифрами, поки людина не відкрила змінений (чи новий) графік.
+  // Не влазить рядок («оновлено · через 2 год 17 хв» на 360 px) — ховається «оновлено ·», а не час (див. .th-bd-ftm у стилях)
+  const upd = (txt) => unseen ? `<span class="th-bd-ftm">${txt}</span><span class="th-bd-updw"><b class="th-bd-upd">оновлено</b>&nbsp;·&nbsp;</span>` : txt;
   if (off != null && off < 0) { // графік на минулий день: нового ще не опублікували
-    return { cap: cap(`графік на ${ddmm}`, 'th-bd-amb'), num: '--:--', foot: unseen ? `<b class="th-bd-upd">оновлено</b> · новий ще не вийшов` : 'новий ще не вийшов',
+    return { cap: cap(`графік на ${ddmm}`, 'th-bd-amb'), num: '--:--', foot: upd('новий ще не вийшов'),
       side: `<span class="th-side-h">Графік на ${ddmm}</span><span class="th-side-f">⏳ Новий графік ще не опублікували</span>` };
   }
-  const tmr = nextDay ? svitloNextText(svitloNextState(nextDay)) : '';
+  // Завтрашній графік — одним рядком, з дієсловом: «Завтра з 08:00» люди не розуміли («з 08:00 — що?»)
+  const nst = nextDay ? svitloNextState(nextDay) : null;
+  const tmr = !nextDay ? '' : nst && nst.kind === 'ahead' ? `Завтра вимкнуть о ${svitloClock(nst.first)}` : svitloNextText(nst);
   const tmrL = tmr ? tmr.charAt(0).toLowerCase() + tmr.slice(1) : '';
   const my = svitloMyQueue(live);
-  // «оновлено · …» на початку рядка під цифрами, поки людина не відкрила змінений (чи новий) графік
-  const upd = (txt) => unseen ? `<b class="th-bd-upd">оновлено</b> · ${txt}` : txt;
   if (my) {
     const qs = svitloQueueState(my.slots, off), q = escapeHTML(my.queue), ql = `черга<b>${q}</b>`;
     const day = off > 0 ? (off === 1 ? 'завтра' : `на ${ddmm}`) : 'сьогодні';
     // Праворуч (широкий екран): шкала доби своєї черги й наступні відключення
-    const later = qs.merged.filter(r => qs.now == null || r[0] > qs.now).slice(0, 3).map(r => `${svitloClock(r[0])}–${svitloClock(r[1])}`);
+    // «21:00–24:00» не рветься між рядками (знак-«склейка» U+2060 після тире)
+    const later = qs.merged.filter(r => qs.now == null || r[0] > qs.now).slice(0, 3).map(r => `${svitloClock(r[0])}–\u2060${svitloClock(r[1])}`);
+    // Сьогодні відключень уже не буде, а завтра є: великими цифрами — завтрашнє (як і вдень — коли вимкнуть),
+    // а не «світло є до 24:00»; праворуч тоді — про сьогодні
+    const tmrFirst = off === 0 && (qs.kind === 'done' || qs.kind === 'clear') && nst && nst.kind === 'ahead';
+    const restF = qs.kind === 'clear' ? 'Відключень немає' : qs.kind === 'off' ? 'Далі без відключень' : 'Відключень більше немає';
     const sideF = qs.kind === 'unknown' ? 'Час відключень — у вікні графіка'
-      : later.length ? (qs.kind === 'ahead' ? 'Відключення: ' : 'Далі: ') + later.join(', ')
-      : tmr || (qs.kind === 'clear' ? 'Відключень немає' : qs.kind === 'off' ? 'Далі без відключень' : 'Відключень більше немає');
+      : later.length ? (qs.kind === 'ahead' ? 'Відключення: ' : 'Далі відключення: ') + later.join(', ')
+      : tmrFirst ? restF : tmr || restF;
     const side = `<span class="th-side-h">Черга ${q} · ${day}</span>${qs.kind === 'unknown' ? '' : svitloMiniBar(qs.merged, now)}<span class="th-side-f">${escapeHTML(sideF)}</span>`;
+    // Над цифрами — що станеться о цій порі («світло вимкнуть о» / «увімкнуть о»; колір — чи є світло зараз),
+    // під ними — через скільки: «світло є до 21:00 · ще 5 хв» на телефоні питали, що це за час
     switch (qs.kind) {
-      case 'off': return { cap: cap('світла немає до', 'th-bd-off'), num: svitloClock(qs.until), ql, foot: upd(`ще ${svitloDur(qs.left)}`), side };
-      case 'on': return { cap: cap('світло є до', 'th-bd-on'), num: svitloClock(qs.next), ql, foot: upd(`ще ${svitloDur(qs.left)}`), side };
+      case 'off': return { cap: cap('світло увімкнуть о', 'th-bd-off'), num: svitloClock(qs.until), ql, foot: upd(`через ${svitloDur(qs.left)}`), side };
+      case 'on': return { cap: cap('світло вимкнуть о', 'th-bd-on'), num: svitloClock(qs.next), ql, foot: upd(`через ${svitloDur(qs.left)}`), side };
       case 'ahead': return { cap: cap(`${off === 1 ? 'завтра' : ddmm} вимкнуть о`, 'th-bd-amb'), num: svitloClock(qs.first), ql, foot: upd('перше відключення'), side };
       case 'unknown': return { cap: cap('є відключення', 'th-bd-amb'), num: '--:--', ql, foot: upd('час — у вікні графіка'), side };
       default: // done, clear: до кінця доби світло має бути
         if (off > 0) return { cap: cap(`${day} · черга ${q}`, 'th-bd-on'), num: 'Світло є', word: true, foot: upd('без відключень'), side };
-        return { cap: cap('світло є до', 'th-bd-on'), num: '24:00', ql, foot: upd(escapeHTML(tmrL || 'без відключень')), side };
+        if (tmrFirst) return { cap: cap('завтра вимкнуть о', 'th-bd-on'), num: svitloClock(nst.first), ql, foot: upd('до того світло є'), side };
+        return { cap: cap('світло є до', 'th-bd-on'), num: '24:00', ql, foot: upd(escapeHTML(tmrL || (qs.kind === 'done' ? 'більше не вимкнуть' : 'без відключень'))), side };
     }
   }
   // Черга не обрана: скільки черг із відключеннями; праворуч (широкий екран) — шкала доби кожної (зелене — є світло)
@@ -1342,6 +1353,14 @@ function trainsTileRows() {
   });
   return rows.sort((a, b) => a.t - b.t);
 }
+// «до Дніпра», «до П’ятихаток» — над часом на плитці: просто «Дніпро» над «05:38» на телефоні не розуміли.
+// Родовий — для кінцевих станцій цієї лінії; незнайома назва — «→ Назва»
+const TRAIN_TO_GEN = { 'Дніпро': 'Дніпра', 'П’ятихатки': 'П’ятихаток', 'Кам’янське': 'Кам’янського', 'Верхівцеве': 'Верхівцевого',
+  'Запоріжжя': 'Запоріжжя', 'Кривий Ріг': 'Кривого Рогу', 'Жовті Води': 'Жовтих Вод' };
+function trainsToText(to) {
+  const name = String(to || '').trim().replace(/['ʼ`]/g, '’');
+  return TRAIN_TO_GEN[name] ? 'до ' + TRAIN_TO_GEN[name] : '→ ' + name;
+}
 function renderTrainsTile() {
   cabMineRefresh(); // відкритий кабінет: «Мої електрички» й «Мій день» (розклад, затримки, відлік хвилин)
   if (document.getElementById('th-trains-num')) tileBoardSet('trains', trainsBoard(trainsTileUpcoming()));
@@ -1362,18 +1381,18 @@ function trainsBoard(u) {
     return `<span class="th-tr"><b>${r.time}</b><span class="th-tr-to">→ ${escapeHTML(r.to)}</span>${tail}</span>`;
   };
   if (!u.next.length) {
-    return { cap: cap(escapeHTML(u.first.to), '', '&nbsp;· завтра'), num: u.first.time, foot: 'на сьогодні все',
-      side: `<span class="th-side-h">З Вільногірська</span><span class="th-tr-none">На сьогодні все · завтра перший о ${u.first.time}</span>` };
+    return { cap: cap(escapeHTML(trainsToText(u.first.to)), '', '&nbsp;· завтра'), num: u.first.time, foot: 'сьогодні більше немає',
+      side: `<span class="th-side-h">З Вільногірська</span><span class="th-tr-none">Сьогодні електричок більше немає · завтра перша о ${u.first.time}</span>` };
   }
-  const t0 = u.next[0], t1 = u.next[1], left = t0.t + t0.delay - u.nowMin;
+  const t0 = u.next[0], t1 = u.next[1], left = t0.t + t0.delay - u.nowMin, to = escapeHTML(trainsToText(t0.to));
   const more = u.next.slice(1, 3);
   const side = more.length ? `<span class="th-side-h">Далі з Вільногірська</span>${more.map(row).join('')}`
-    : '<span class="th-side-h">З Вільногірська</span><span class="th-tr-none">Сьогодні це останній рейс</span>';
-  if (t0.delay) return { cap: cap(escapeHTML(t0.to)), num: t0.time, foot: `<span class="th-bd-del">${late(t0.delay)}</span> · <span class="th-bd-x">прибуде </span>о ${clock(t0.t + t0.delay)}`, side };
-  if (left <= 0) return { cap: cap(escapeHTML(t0.to)), num: t0.time, foot: 'відправляється зараз', side };
-  if (left >= 100) return { cap: cap(escapeHTML(t0.to)), num: t0.time, foot: `через ${svitloDur(left)}`, side };
-  const next = t1 ? `<span class="th-bd-next"> · далі ${t1.time}</span>` : '<span class="th-bd-next"> · останній</span>';
-  return { cap: cap(escapeHTML(t0.to)), num: t0.time, foot: `через ${left} хв${next}`, side };
+    : '<span class="th-side-h">З Вільногірська</span><span class="th-tr-none">Сьогодні це остання електричка</span>';
+  if (t0.delay) return { cap: cap(to), num: t0.time, foot: `<span class="th-bd-del">${late(t0.delay)}</span> · <span class="th-bd-x">прибуде </span>о ${clock(t0.t + t0.delay)}`, side };
+  if (left <= 0) return { cap: cap(to), num: t0.time, foot: 'відправляється зараз', side };
+  if (left >= 100) return { cap: cap(to), num: t0.time, foot: `через ${svitloDur(left)}`, side };
+  const next = t1 ? `<span class="th-bd-next"> · далі ${t1.time}</span>` : '<span class="th-bd-next"> · остання</span>';
+  return { cap: cap(to), num: t0.time, foot: `через ${left} хв${next}`, side };
 }
 
 function initTileHome() {
