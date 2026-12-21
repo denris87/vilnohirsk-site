@@ -1524,6 +1524,7 @@ button.sup-ph-add:disabled{opacity:0.6;cursor:default}
 .svb-on,.svb-i-on{--sv:#3dff9a;--glow:0,255,128}
 .svb-off,.svb-i-off{--sv:#ff4a66;--glow:255,24,64}
 .svb-i-on,.svb-i-off{color:var(--sv)}
+#svitlo-modal .svb-body>.sv2-tabs{margin-top:9px}
 #svitlo-modal .svb-body>.sv-upd{margin:0 0 8px}
 .svb-ask{margin:2px 0 7px;text-align:center;font-size:13px;font-weight:800;color:#ffe08a}
 .svb-ask::after{content:' ↓'}
@@ -1560,14 +1561,19 @@ button.sup-ph-add:disabled{opacity:0.6;cursor:default}
 .svb-list small{font-size:12px;font-weight:700;color:#aab6cc}
 .svb-list span{white-space:nowrap}
 .svb-was{margin-top:8px;text-align:center;font-size:12px;font-weight:700;color:rgba(255,255,255,0.65)}
-.svb-bar{position:relative;height:14px;margin-top:13px;overflow:hidden;border-radius:7px;background:#1fd67c;box-shadow:0 0 12px rgba(var(--glow,0,0,0),0.4)}
+/* Шкала доби — у такій самій плашці, як рядки над нею. Підписи однакової ширини (--t), смуга з боків коротша на пів підпису:
+   так кожен підпис і рисочка над ним стоять рівно під своєю годиною, а проміжки однакові */
+.svb-scale{--t:38px;margin-top:13px;padding:13px 6px 8px;border-radius:14px;background:#18243a}
+.svb-list+.svb-scale{margin-top:5px}
+.svb-was+.svb-scale{margin-top:8px}
+.svb-bar{position:relative;height:14px;margin:0 calc(var(--t)/2);overflow:hidden;border-radius:7px;background:#1fd67c;box-shadow:0 0 12px rgba(var(--glow,0,0,0),0.4)}
 .svb-bar>*{position:absolute;top:0;bottom:0}
 .svb-bar i{background:#e0334f}
 .svb-bar u{left:0;background:rgba(16,26,44,0.6)}
-.svb-bar s{width:3px;margin-left:-1px;background:#fff}
-.svb-ax{position:relative;height:15px;margin-top:4px;font-size:11px;font-weight:700;color:#93a0b8}
-.svb-ax span{position:absolute;left:0;top:0}
-.svb-ax span:nth-child(2){left:25%;transform:translateX(-50%)} .svb-ax span:nth-child(3){left:50%;transform:translateX(-50%)} .svb-ax span:nth-child(4){left:75%;transform:translateX(-50%)} .svb-ax span:nth-child(5){left:auto;right:0}
+.svb-bar s{width:3px;margin-left:-1.5px;background:#fff}
+.svb-ax{display:flex;justify-content:space-between;margin-top:3px;font-size:12px;font-weight:700;line-height:1.25;color:#a3b0c8}
+.svb-ax span{flex:none;width:var(--t);text-align:center;white-space:nowrap}
+.svb-ax span::before{content:'';display:block;width:2px;height:6px;margin:0 auto 3px;border-radius:1px;background:#7c8cab}
 .svb-find{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;margin-top:13px;padding-top:12px;border-top:1px solid #243149;font-size:12.5px;font-weight:700;color:rgba(255,255,255,0.7)}
 .svb-find a{padding:7px 12px;border-radius:9px;background:rgba(255,255,255,0.07);font-weight:800;text-decoration:none}
 @media (max-width:359px){.svb-list li{gap:7px;padding-left:10px;padding-right:10px;font-size:13px} .svb-list b{font-size:15px;line-height:1.2}}
