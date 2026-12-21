@@ -3083,10 +3083,7 @@ function openSvitloModal() {
     if (b) { setSvitloChoice(getSvitloChoice() === b.dataset.id ? '' : b.dataset.id); renderSvitloAll(true); return; }
     // Рядок черги в «Усіх чергах» — показати саме цю чергу (без посилань усередині)
     const row = e.target.closest('.sv2-oq[data-id]');
-    if (row && !e.target.closest('a')) { setSvitloChoice(row.dataset.id); renderSvitloAll(true); modal.scrollTop = 0; return; }
-    // Календар (бета): тап по стовпчику черги — обрати її; скасувати — номером угорі
-    const col = e.target.closest('.svk-col[data-id]');
-    if (col && getSvitloChoice() !== col.dataset.id) { setSvitloChoice(col.dataset.id); renderSvitloAll(true); }
+    if (row && !e.target.closest('a')) { setSvitloChoice(row.dataset.id); renderSvitloAll(true); modal.scrollTop = 0; }
   });
   body.addEventListener('keydown', (e) => {
     const row = e.target.closest && e.target.closest('.sv2-oq[data-id]');
@@ -3096,7 +3093,6 @@ function openSvitloModal() {
   document.body.style.overflow = 'hidden';
   svitloModalBase = getSvitloSeen();
   svitloModalDay = null; // яку добу показати — вирішить renderSvitloModal
-  svitloKalPx = Math.max(13, Math.min(18, Math.floor((window.innerHeight - 335) / 24))); // календар (бета) — щоб доба влізла в екран
   renderSvitloAll(true); // вікно позначить графік переглянутим — смуга й плитка вже без підсвітки
 }
 
@@ -3117,7 +3113,7 @@ function renderSvitloModal(reset) {
   setSvitloSeen(svitloSnapshot(main), true); // людина дивиться свіжий графік
   const tabs = next ? svitloDayTabsLive(today, next, svitloModalDay) : '';
   const diff = d === main ? svitloUnseen(main, svitloModalBase) : null;
-  const html = svitloKalOn() ? svitloKalHtml(d, my, diff, tabs, d === main ? null : next) : svitloModalHtml(d, my, allOpen, diff, tabs);
+  const html = svitloLampOn() ? svitloLampHtml(d, my, diff, tabs, d === main ? null : next) : svitloModalHtml(d, my, allOpen, diff, tabs);
   if (body.dataset.v !== html) { body.dataset.v = html; body.innerHTML = html; }
 }
 // Вкладки «Сьогодні / Завтра», коли є обидва графіки: обидві натискаються
@@ -3130,11 +3126,11 @@ function svitloDayTabsLive(todayD, nextD, day) {
 }
 
 // === Добовий графік черги: «є світло» / «немає світла» на всі 24 години ===
-// Періоди доби: від 00:00 до 24:00 чергуються «є світло» й «немає світла»
-function svitloPeriods(merged) {
+// Періоди доби: від 00:00 до 24:00 (або до end) чергуються «є світло» й «немає світла»
+function svitloPeriods(merged, end = 1440) {
   const out = []; let cur = 0;
   merged.forEach(r => { if (r[0] > cur) out.push({ a: cur, b: r[0], on: true }); out.push({ a: r[0], b: r[1], on: false }); cur = r[1]; });
-  if (cur < 1440) out.push({ a: cur, b: 1440, on: true });
+  if (cur < end) out.push({ a: cur, b: end, on: true });
   return out;
 }
 function svitloTotal(min) { return min > 0 ? svitloDur(min) : '0 год'; }
@@ -3290,51 +3286,50 @@ function svitloModalHtml(d, my, allOpen, diff, dayTabs) {
   return `${dayTabs || ''}${upd}${rev}${banner}${pickBlock}${mine}${all}`;
 }
 
-// === БЕТА: «Календар дня» (21.12.2026) — доба згори вниз, як у календарі ===
-// Стовпчик — черга: зелене — є світло, червоні блоки — відключення з часом початку й кінця. Біла лінія — «зараз»,
-// вище неї все тьмяне. Своя черга — натиснути її номер чи стовпчик: вона в білій рамці, угорі — її стан із відліком.
+// === БЕТА: «Лампочка» (21.12.2026) — одна велика лампочка замість таблиць ===
+// Горить — світло є, темна — немає; під нею — до котрої й скільки ще. Нижче — що буде далі та шкала доби:
+// жовте — світло, темне — немає, біла риска — зараз. Поки черга не обрана — маленькі лампочки, по одній на чергу.
 // Видно лише в беті (?tiles=1, клас beta-mode); для всіх вікно малює svitloModalHtml.
-let svitloKalPx = 16; // висота години, px (рахує openSvitloModal за висотою екрана)
-function svitloKalOn() { return document.documentElement.classList.contains('beta-mode'); }
+function svitloLampOn() { return document.documentElement.classList.contains('beta-mode'); }
+const SV_LAMP = {
+  on: '<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path class="svb-glass" d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17h4.6"/>',
+  off: '<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M11.089 7.083a5 5 0 0 1 5.826 5.84m-1.378 2.611a5.012 5.012 0 0 1 -.537 .466a3.5 3.5 0 0 0 -1 3a2 2 0 1 1 -4 0a3.5 3.5 0 0 0 -1 -3a5 5 0 0 1 -.528 -7.544"/><path d="M9.7 17h4.6M3 3l18 18"/>',
+  day: '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2zM16 3v4M8 3v4M4 11h16"/>'
+};
+function svitloLampIco(k) { return `<svg class="svb-i-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SV_LAMP[k]}</svg>`; }
 
-// Відключення «до 24:00», яке завтра триває з 00:00, — одне: повертає, о котрій завтра справді увімкнуть.
-// null — завтрашнього графіка ще немає або опівночі світло з'явиться
-function svitloNightTail(nextD, id) {
-  for (const p of (nextD ? nextD.providers : [])) {
-    for (const q of (Array.isArray(p.queues) ? p.queues : [])) {
-      if (!q || q.queue == null || svitloQueueId(p, q) !== id) continue;
-      const first = svitloQueueState((Array.isArray(q.slots) ? q.slots : []).filter(Boolean), 1).merged[0];
-      return first && first[0] === 0 ? first[1] : null;
-    }
+// Що показати для черги: ico — лампочка (on / off) чи календар (day — графік не на сьогодні);
+// title, big, sub — три рядки під нею; next — періоди далі. Сьогоднішнє й завтрашнє відключення через північ — одне.
+function svitloLampView(slots, nextSlots, dateStr, off) {
+  const st = svitloQueueState(slots, off);
+  if (st.kind === 'unknown') return { ico: 'day', title: 'Є відключення', big: '', sub: '', next: [] };
+  if (off != null && off !== 0) {
+    if (off > 0 && !st.merged.length) return { ico: 'on', title: svitloOkTitle(dateStr).replace('✅ ', ''), big: '', sub: 'світло має бути цілий день', next: [] };
+    return { ico: 'day', title: svitloStateText(st, dateStr).title, big: st.merged.length ? svitloDur(st.total) : '', sub: st.merged.length ? 'без світла' : 'без відключень', next: svitloPeriods(st.merged).filter(p => off > 0 || !p.on) };
   }
-  return null;
-}
-
-// Відключення в стовпчику: угорі — коли вимкнуть, унизу — коли увімкнуть; низький блок — «до 01:00», «з 23:00» або два рядки.
-// Лінія «зараз» час не перекреслює: початок тоді пишемо під нею, кінець — над нею
-function svitloKalBlock(r, now, tail) {
-  const px = svitloKalPx, h = Math.max(13, (r[1] - r[0]) / 60 * px), top = Math.min(r[0] / 60 * px, 24 * px - h);
-  const till = r[1] >= 1440 ? tail : null, a = svitloClock(r[0]), b = svitloClock(till != null ? till : r[1]);
-  const cur = now != null && now >= r[0] && now < r[1], line = cur ? now / 60 * px - top : -99;
-  const label = (text, y, up) => `<b${up ? ' class="svk-up"' : ''} style="top:${y.toFixed(1)}px">${text}</b>`;
-  let text;
-  if (h >= (till != null ? 46 : 34)) {
-    const eh = till != null ? 25 : 14; // висота напису про кінець (із «завтра» — два рядки)
-    let from = 3, to = h - 3 - eh;
-    if (line > to - 1 && line < to + eh + 1) to = line - 3 - eh;
-    if (line > from - 4 && line < from + 15) from = line + 3;
-    text = (from + 13 <= to ? label(a, from, cur && from > line) : '') + label(b + (till != null ? '<small>завтра</small>' : ''), to, cur);
+  const now = svitloNowMin(), nst = nextSlots ? svitloQueueState(nextSlots, 1) : null, known = !!nst && nst.kind !== 'unknown';
+  const all = st.merged.map(r => r.slice());
+  if (known) nst.merged.forEach(r => {
+    const last = all[all.length - 1];
+    if (r[0] === 0 && last && last[1] === 1440) last[1] += r[1]; else all.push([1440 + r[0], 1440 + r[1]]);
+  });
+  const end = known ? 2880 : 1440, ps = svitloPeriods(all, end), i = ps.findIndex(p => now >= p.a && now < p.b), cur = ps[i];
+  let next = ps.slice(i + 1).filter(p => p.a < 1440);
+  if (!next.length) next = ps.slice(i + 1, i + 2); // далі — уже завтра
+  const v = { ico: cur.on ? 'on' : 'off', title: cur.on ? 'Світло є' : 'Світла немає', next: next, tomorrow: known || next.length > 0 };
+  if (cur.on && cur.b === end) { // відключень попереду немає — «до 24:00» збило б з пантелику
+    v.big = st.merged.length ? 'до кінця дня' : 'цілий день';
+    v.sub = !st.merged.length ? 'Сьогодні відключень немає' : known ? 'Завтра без відключень' : 'Сьогодні відключень більше немає';
   } else {
-    const edge = r[1] >= 1440 && r[0] > 0 ? `з ${a}` : r[0] === 0 ? `до ${b}` : '';
-    text = `<b class="svk-low${cur ? ' svk-up' : ''}">${edge || `${a}<br>${b}`}</b>`;
+    v.big = `до ${svitloClock(cur.b > 1440 ? cur.b - 1440 : cur.b)}`;
+    v.sub = `${cur.b > 1440 ? 'завтра · ' : ''}ще ${svitloDur(cur.b - now)}`;
   }
-  return `<div class="svk-b" style="top:${top.toFixed(1)}px;height:${h.toFixed(1)}px">${text}</div>`;
+  return v;
 }
 
-function svitloKalHtml(d, my, diff, dayTabs, nextD) {
-  const chg = (diff && diff.changed) || {}, px = svitloKalPx, y = (min) => (min / 60 * px).toFixed(1) + 'px';
+function svitloLampHtml(d, my, diff, dayTabs, nextD) {
+  const chg = (diff && diff.changed) || {};
   const off = svitloDayOffset(d.updated), stale = off != null && off < 0;
-  const now = off == null || off === 0 ? Math.floor(svitloNowMin()) : null; // цілі хвилини, як на годиннику
   const upd = d.updated ? `<div class="sv-meta">на ${escapeHTML(String(d.updated))}</div>` : '';
   const rev = d.revised && !(diff && diff.kind === 'changed') ? `<div class="sv-rev">🔄 Оновлено о ${escapeHTML(String(d.revised))}</div>` : '';
   // Один графік — на сьогодні: друга вкладка чесно каже, що завтрашнього ще немає
@@ -3343,51 +3338,55 @@ function svitloKalHtml(d, my, diff, dayTabs, nextD) {
     ? `<div class="sv2-tabs"><div class="sv2-tab sv2-tab-on"><b>Сьогодні</b><span>${svitloDayName(new Date(+m[3], +m[2] - 1, +m[1]))}</span></div><div class="sv2-tab" aria-disabled="true"><b>Завтра</b><span>ще немає</span></div></div>`
     : svitloDayTabs(d.updated, off));
   const note = stale ? `<div class="sv2-note">⏳ Новий графік ще не опублікували — показано останній, на ${svitloDdMm(d.updated)}</div>` : '';
-  const ok = d.noOutages ? `<div class="svitlo-okbanner"><span class="svitlo-okbanner-title">${svitloOkTitle(d.updated)}</span><span class="svitlo-okbanner-sub">світло має бути цілий день</span></div>` : '';
 
-  // Своя черга — стан і відлік над календарем; не обрана — просимо обрати
-  let mine = '';
-  if (!my) mine = '<div class="svk-pick">Оберіть свою чергу</div>';
-  else if (!stale && !d.noOutages) {
-    const st = svitloQueueState(my.slots, off), t = svitloStateText(st, d.updated);
-    const tail = st.kind === 'off' && st.until >= 1440 ? svitloNightTail(nextD, my.id) : null;
-    const when = tail != null ? `Увімкнуть завтра о ${svitloClock(tail)} · через ${svitloDur(1440 - st.now + tail)}` : t.sub;
-    const was = typeof chg[my.id] === 'string' ? `<span class="svk-was">Було: <s>${chg[my.id] ? escapeHTML(chg[my.id]).replace(/-/g, '–') : 'без відключень'}</s></span>` : '';
-    mine = `<div class="svk-mine svk-mine-${t.cls}"><b>Черга ${escapeHTML(my.queue)} · ${t.title}</b><span>${when}</span>${was}</div>`;
+  const list = (data) => {
+    const out = [];
+    (data ? data.providers : []).forEach(p => (Array.isArray(p.queues) ? p.queues : []).forEach(q => {
+      if (q && q.queue != null) out.push({ id: svitloQueueId(p, q), p: p, name: String(q.queue), slots: (Array.isArray(q.slots) ? q.slots : []).filter(Boolean) });
+    }));
+    return out;
+  };
+  const queues = list(d), later = list(nextD);
+  const view = (q) => { const n = later.find(x => x.id === q.id); return svitloLampView(q.slots, n ? n.slots : null, d.updated, off); };
+
+  // Черги: обрана — у білій рамці; не обрана жодна — картки з маленькими лампочками, щоб і так було видно всі
+  const cards = !my && !d.noOutages;
+  const btns = queues.map(q => {
+    const on = !!my && my.id === q.id, ch = q.id in chg;
+    let inner = escapeHTML(q.name);
+    if (cards) {
+      const v = view(q), today = off == null || off === 0;
+      const word = v.ico === 'on' ? 'є світло' : v.ico === 'off' ? 'немає' : v.big ? 'без світла' : v.title.toLowerCase();
+      inner = `<small style="color:${svitloColor(q.p)}">${escapeHTML(String(q.p.name))}</small>${inner}${svitloLampIco(v.ico === 'day' ? 'off' : v.ico)}<em>${word}</em><b>${v.big || (v.ico === 'on' && !today ? 'цілий день' : '')}</b>`;
+    }
+    return `<button type="button" class="sv-q svb-q${on ? ' sv-q-on' : ''}${ch ? ' sv-q-chg' : ''}" data-id="${escapeHTML(q.id)}" aria-pressed="${on}"${ch ? ' title="Змінено"' : ''}><span class="th-bd-sr">Черга </span>${inner}</button>`;
+  }).join('');
+  const pick = `${my ? '' : '<div class="svb-ask">Оберіть свою чергу</div>'}<div class="svb-qs${cards ? ' svb-cards' : ''}" style="--n:${queues.length}">${btns}</div>`;
+
+  // Лампочка обраної черги, що буде далі й шкала доби
+  let body = '';
+  if (my || d.noOutages) {
+    const v = my ? view(my) : { ico: 'on', title: svitloOkTitle(d.updated).replace('✅ ', ''), big: '', sub: 'світло має бути цілий день', next: [] };
+    const lamp = `<div class="svb svb-${v.ico}">${svitloLampIco(v.ico)}<b>${v.title}</b>${v.big ? `<strong>${v.big}</strong>` : ''}${v.sub ? `<span>${v.sub}</span>` : ''}</div>`;
+    const rows = v.next.map(p => `<li>${svitloLampIco(p.on ? 'on' : 'off')}<b>${svitloClock(p.a % 1440)}&nbsp;–&nbsp;${svitloClock(p.b > 1440 ? p.b - 1440 : p.b)}${p.b > 1440 ? ' <small>завтра</small>' : ''}</b><span>${p.on ? 'буде світло' : 'без світла'}</span></li>`);
+    let was = '', bar = '';
+    if (my) {
+      // Час, записаний так, що його не розібрати, — показуємо як є
+      my.slots.filter(s => !svitloSlotRange(s)).forEach(s => rows.push(`<li>${svitloLampIco('off')}<b>${escapeHTML(String(s))}</b><span>без світла</span></li>`));
+      if (!rows.length && off === 0 && !v.tomorrow) rows.push(`<li>${svitloLampIco('day')}<b>Завтра</b><span>графіка ще немає</span></li>`);
+      if (typeof chg[my.id] === 'string') was = `<div class="svb-was">Було: <s>${chg[my.id] ? escapeHTML(chg[my.id]).replace(/-/g, '–') : 'без відключень'}</s></div>`;
+      const st = svitloQueueState(my.slots, off), now = off == null || off === 0 ? Math.floor(svitloNowMin()) : null;
+      const pc = (min) => (min / 14.4).toFixed(2) + '%';
+      if (st.kind !== 'unknown') bar = `<div class="svb-bar" role="img" aria-label="Немає світла: ${st.merged.map(r => svitloClock(r[0]) + '–' + svitloClock(r[1])).join(', ') || 'відключень немає'}">${st.merged.map(r => `<i style="left:${pc(r[0])};width:${pc(r[1] - r[0])}"></i>`).join('')}${now == null ? '' : `<u style="width:${pc(now)}"></u><s style="left:${pc(now)}"></s>`}</div><div class="svb-ax" aria-hidden="true"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>`;
+    }
+    body = `${lamp}${rows.length ? `<ul class="svb-list${rows.length > 2 ? ' svb-many' : ''}">${rows.join('')}</ul>` : ''}${was}${bar}`;
   }
-
-  const provs = [], heads = [], cols = [], raws = [];
-  d.providers.forEach(p => {
-    const qs = (Array.isArray(p.queues) ? p.queues : []).filter(q => q && q.queue != null);
-    if (!qs.length) return;
-    provs.push(`<span class="svk-prov" style="grid-column:span ${qs.length};--pc:${svitloColor(p)}">${escapeHTML(String(p.name))}</span>`);
-    qs.forEach(q => {
-      const id = svitloQueueId(p, q), name = escapeHTML(String(q.queue)), on = !!my && my.id === id, ch = id in chg;
-      const slots = (Array.isArray(q.slots) ? q.slots : []).filter(Boolean), st = svitloQueueState(slots, off);
-      const state = now == null || st.kind === 'unknown' ? '' : st.kind === 'off'
-        ? '<small class="svk-st-off"><span class="th-bd-sr">світла </span>немає</small>' : '<small class="svk-st-on">є світло</small>';
-      heads.push(`<button type="button" class="sv-q svk-q${on ? ' sv-q-on' : ''}${ch ? ' sv-q-chg' : ''}" data-id="${escapeHTML(id)}" aria-pressed="${on}"${ch ? ' title="Змінено"' : ''}><span class="th-bd-sr">Черга </span>${name}${state}</button>`);
-      // Час, записаний так, що його не розібрати, — не малюємо, а пишемо під календарем як є
-      const raw = slots.filter(s => !svitloSlotRange(s));
-      if (raw.length) raws.push(`Черга ${name}: ${raw.map(s => escapeHTML(String(s))).join(', ')}`);
-      const tail = svitloNightTail(nextD, id);
-      const free = now == null ? 720 : now < 720 ? (now + 1440) / 2 : now / 2; // «без відключень» — посередині довшої частини доби, не на лінії «зараз»
-      const inner = st.merged.map(r => svitloKalBlock(r, now, tail)).join('') + (slots.length ? '' : `<span class="svk-none" style="top:${y(free)}">без відключень</span>`);
-      const aria = `Черга ${name}: ` + (slots.length ? 'немає світла ' + slots.map(s => escapeHTML(String(s)).replace(/-/g, '–')).join(', ') : 'без відключень');
-      cols.push(`<div class="svk-col${st.kind === 'unknown' ? ' svk-unk' : ''}${on ? ' svk-my' : ''}" data-id="${escapeHTML(id)}" role="img" aria-label="${aria}">${inner}${now != null ? '<i class="svk-past"></i>' : ''}</div>`);
-    });
-  });
-  // Години ліворуч — кожні три; ту, на яку налазить «зараз», ховаємо
-  const hours = [0, 3, 6, 9, 12, 15, 18, 21, 24].filter(h => now == null || Math.abs(h * 60 - now) * px / 60 > 13)
-    .map(h => `<span${h % 24 ? '' : ` class="svk-h${h}"`} style="top:${y(h * 60)}">${h}:00</span>`).join('');
-  const cal = `<div class="svk" style="--n:${heads.length};--h:${px}px;--now:${now == null ? '0px' : y(now)}"><i></i>${provs.join('')}<i></i>${heads.join('')}${d.noOutages ? '' : `<div class="svk-ax" aria-hidden="true">${hours}</div>${cols.join('')}${now == null ? '' : `<div class="svk-now" aria-hidden="true"><b>${svitloClock(now)}</b></div>`}`}</div>`;
-  const rawNote = raws.length ? `<div class="sv2-note svk-raw">${raws.join('<br>')}</div>` : '';
 
   const find = d.providers.map(p => {
     const url = svitloDocUrl(p);
     return url ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener" style="color:${svitloColor(p)}">${escapeHTML(String(p.name))} ↗</a>` : '';
   }).join('');
-  return `<div class="svk-body">${upd}${rev}${tabs}${svitloDiffBanner(d, my, diff)}${note}${ok}${mine}${cal}${rawNote}${find ? `<div class="svk-find">Знайти свою чергу${find}</div>` : ''}</div>`;
+  return `<div class="svb-body">${upd}${rev}${tabs}${svitloDiffBanner(d, my, diff)}${note}${pick}${body}${find ? `<div class="svb-find">Знайти свою чергу${find}</div>` : ''}</div>`;
 }
 
 function closeSvitloModal() {

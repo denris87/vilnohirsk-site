@@ -1518,46 +1518,53 @@ button.sup-ph-add:disabled{opacity:0.6;cursor:default}
   #svitlo-modal .sv2-tab{flex-direction:column;align-items:center;row-gap:1px}
 }
 
-/* БЕТА: «Календар дня» у вікні графіка (21.12.2026) — доба згори вниз, черги стовпчиками: зелене — є світло,
-   червоні блоки — відключення, біла лінія — зараз. Лише з ?tiles=1 (svitloKalHtml у app.js) */
-#svitlo-modal .svk-body>.sv-upd,.svk-body>.svitlo-okbanner{margin:0 0 8px}
-.svk-mine{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;margin:0 0 8px;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,224,138,0.35);background:rgba(255,204,0,0.08);font-variant-numeric:tabular-nums}
-.svk-mine b{font-size:15px;font-weight:900;color:#ffe08a}
-.svk-mine span{font-size:12.5px;font-weight:700;color:rgba(255,255,255,0.9);text-wrap:balance}
-.svk-mine-off{background:#3a1c29;border-color:#7d3a49} .svk-mine-off b{color:#ff9aa2}
-.svk-mine-on,.svk-mine-ok{background:#143528;border-color:#2e7a54} .svk-mine-on b,.svk-mine-ok b{color:#8ff0b5}
-.svk-mine .svk-was{font-size:11.5px;color:rgba(255,255,255,0.65)}
-.svk-pick{margin:0 0 6px;text-align:center;font-size:12.5px;font-weight:800;color:#ffe08a}
-.svk-pick::after{content:' ↓'}
-.svk{position:relative;isolation:isolate;display:grid;grid-template-columns:32px repeat(var(--n),minmax(0,1fr));gap:0 5px;font-variant-numeric:tabular-nums}
-.svk-prov{margin-bottom:4px;padding-bottom:2px;border-bottom:2px solid var(--pc);text-align:center;font-size:10.5px;font-weight:900;letter-spacing:0.6px;line-height:1.2;color:var(--pc)}
-#svitlo-modal .svk-q{min-width:0;margin-bottom:6px;padding:5px 1px;border-radius:10px;font-size:16px;font-weight:900;line-height:1.2;color:#fff;background:#1b2840;border:1px solid rgba(255,255,255,0.16)}
-.svk-q small{display:block;font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap}
-.svk-st-off{color:#ff9aa2} .svk-st-on{color:#8ff0b5}
-#svitlo-modal .svk-q.sv-q-on{color:#101a2c;background:#fff;border-color:#fff}
-.sv-q-on>.svk-st-off{color:#b3263a} .sv-q-on>.svk-st-on{color:#0f7a45}
-.svk-ax,.svk-col{position:relative;height:calc(24 * var(--h))}
-.svk-ax{font-size:10.5px;font-weight:700;color:rgba(255,255,255,0.6)}
-.svk-ax span{position:absolute;left:0;transform:translateY(-50%)}
-.svk-ax .svk-h0{transform:none} .svk-ax .svk-h24{transform:translateY(-100%)}
-/* Стовпчик: зелене — є світло, тонкі лінії — кожні три години. Шари: блоки → тьмяне минуле → лінія «зараз» → час поточного відключення */
-.svk-col{overflow:hidden;border-radius:9px;cursor:pointer;-webkit-tap-highlight-color:transparent;
-  background:repeating-linear-gradient(180deg,transparent 0 calc(3 * var(--h) - 1px),rgba(255,255,255,0.1) calc(3 * var(--h) - 1px) calc(3 * var(--h))),#1a4a33}
-.svk-col.svk-unk{background:rgba(255,255,255,0.07)}
-.svk-my{box-shadow:0 0 0 2px #fff}
-.svk-past{position:absolute;inset:0 0 auto;height:var(--now);background:rgba(16,26,46,0.45);z-index:1}
-.svk-b{position:absolute;left:0;right:0;border-radius:7px;background:#96384c;color:#fff}
-.svk-b b{position:absolute;left:50%;transform:translateX(-50%);padding:0 2px;border-radius:4px;font-size:12.5px;font-weight:900;line-height:14px;text-align:center;white-space:nowrap}
-.svk-b small{display:block;font-size:10px;font-weight:800;line-height:11px}
-.svk-b .svk-low{top:50%;transform:translate(-50%,-50%);font-size:10.5px;line-height:11px;letter-spacing:-0.2px;background:#96384c}
-.svk-b .svk-up{z-index:2;background:#96384c}
-.svk-now{position:absolute;left:0;right:0;bottom:calc(24 * var(--h) - var(--now) - 1px);height:2px;background:#fff;z-index:1}
-.svk-now b{position:absolute;left:0;top:50%;transform:translateY(-50%);padding:2px 3px;border-radius:6px;background:#fff;color:#101a2c;font-size:11px;font-weight:900;line-height:1.2}
-.svk-none{position:absolute;z-index:2;left:50%;transform:translate(-50%,-50%) rotate(180deg);writing-mode:vertical-rl;font-size:13px;font-weight:800;white-space:nowrap;color:#8ff0b5}
-#svitlo-modal .svk-raw{margin:8px 0 0}
-.svk-find{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;margin-top:12px;font-size:12.5px;font-weight:700;color:rgba(255,255,255,0.7)}
-.svk-find a{padding:7px 12px;border-radius:9px;background:rgba(255,255,255,0.07);font-weight:800;text-decoration:none}
-@media (max-width:359px){.svk{gap:0 4px} .svk-q small{font-size:10px;letter-spacing:-0.2px} .svk-b b{font-size:12px} .svk-b .svk-low{font-size:9.5px}}
+/* БЕТА: «Лампочка» у вікні графіка (21.12.2026) — горить, коли світло є; під нею — до котрої й скільки ще,
+   далі сьогодні та шкала доби (жовте — світло, темне — немає). Лише з ?tiles=1 (svitloLampHtml у app.js) */
+.svb-body{font-variant-numeric:tabular-nums}
+#svitlo-modal .svb-body>.sv-upd{margin:0 0 8px}
+.svb-ask{margin:2px 0 7px;text-align:center;font-size:13px;font-weight:800;color:#ffe08a}
+.svb-ask::after{content:' ↓'}
+.svb-qs{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+#svitlo-modal .svb-q{min-width:0;padding:9px 2px;border:2px solid #1b2840;border-radius:14px;background:#1b2840;box-shadow:none;font-size:18px;font-weight:800;line-height:1.25;color:#fff}
+#svitlo-modal .svb-q.sv-q-on{border-color:#fff;background:#263753}
+#svitlo-modal .svb-cards .svb-q{display:flex;flex-direction:column;align-items:center;padding:8px 2px 10px}
+.svb-cards small{font-size:10.5px;letter-spacing:0.5px}
+.svb-cards svg{width:44px;height:44px;margin:5px 0 4px;color:#66748f}
+.svb-cards .svb-i-on{color:#ffd84d;filter:drop-shadow(0 0 8px rgba(255,204,0,0.55))}
+.svb-cards em{font-size:11.5px;font-style:normal;font-weight:700;color:#aab6cc}
+.svb-cards .svb-i-on~em{color:#ffd84d}
+.svb-cards b{font-size:13px;font-weight:800;overflow-wrap:anywhere}
+.svb-glass{fill:rgba(255,216,77,0.24)}
+.svb{display:flex;flex-direction:column;align-items:center;padding:16px 0 2px;text-align:center;color:#aab6cc}
+.svb>svg{width:min(116px,17vh);height:min(116px,17vh);color:#53617d}
+.svb-on{color:#ffd84d}
+.svb-on>svg{color:#ffd84d;filter:drop-shadow(0 0 18px rgba(255,204,0,0.6))}
+.svb-day>svg{width:56px;height:56px;color:#7cd0fb}
+.svb>b{margin-top:4px;font-size:22px;font-weight:800;line-height:1.25}
+.svb-day>b{font-size:18px;color:#dfe6f2}
+.svb>strong{font-size:clamp(32px,10.8vw,42px);font-weight:800;line-height:1.12;color:#fff}
+.svb-day>strong{font-size:32px}
+.svb>span{font-size:15px;font-weight:700;color:#dfe6f2}
+.svb-list{display:grid;gap:5px;margin:13px 0 0;padding:0;list-style:none}
+.svb-list li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:#18243a;font-size:14px;font-weight:700;color:#fff}
+.svb-many li{padding:5px 12px;border-radius:11px}
+.svb-list svg{flex:none;width:21px;height:21px;color:#8a97b0}
+.svb-list .svb-i-on{color:#ffd84d}
+.svb-list b{flex:1;min-width:0;font-size:16px;font-weight:800}
+.svb-list small{font-size:12px;font-weight:700;color:#aab6cc}
+.svb-list span{white-space:nowrap}
+.svb-was{margin-top:8px;text-align:center;font-size:12px;font-weight:700;color:rgba(255,255,255,0.65)}
+.svb-bar{position:relative;height:14px;margin-top:13px;overflow:hidden;border-radius:7px;background:#ffcf3f}
+.svb-bar>*{position:absolute;top:0;bottom:0}
+.svb-bar i{background:#33415e}
+.svb-bar u{left:0;background:rgba(16,26,44,0.55)}
+.svb-bar s{width:3px;margin-left:-1px;background:#fff}
+.svb-ax{position:relative;height:15px;margin-top:4px;font-size:11px;font-weight:700;color:#93a0b8}
+.svb-ax span{position:absolute;left:0;top:0}
+.svb-ax span:nth-child(2){left:25%;transform:translateX(-50%)} .svb-ax span:nth-child(3){left:50%;transform:translateX(-50%)} .svb-ax span:nth-child(4){left:75%;transform:translateX(-50%)} .svb-ax span:nth-child(5){left:auto;right:0}
+.svb-find{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;margin-top:13px;padding-top:12px;border-top:1px solid #243149;font-size:12.5px;font-weight:700;color:rgba(255,255,255,0.7)}
+.svb-find a{padding:7px 12px;border-radius:9px;background:rgba(255,255,255,0.07);font-weight:800;text-decoration:none}
+@media (max-width:359px){.svb-list li{gap:7px;padding-left:10px;padding-right:10px;font-size:13px} .svb-list b{font-size:15px;line-height:1.2}}
 
 /* ===== ПОВІТРЯНА ТРИВОГА (дані ukrainealarm.com через сервер попуток) =====
    Головна: у тиші — тонка смужка над плитками, під час тривоги — червоне табло з таймером.
