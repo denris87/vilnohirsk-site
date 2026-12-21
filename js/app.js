@@ -3382,7 +3382,7 @@ function svitloLampHtml(d, my, diff, dayTabs, nextD) {
       const pc = (min) => (min / 14.4).toFixed(2) + '%';
       // Скільки всього без світла за сьогодні; на «Завтра» це вже написано великим. Є час, який не розібрати, — мовчимо, щоб не применшити
       const sum = now != null && st.total && my.slots.every(s => svitloSlotRange(s)) ? `<div class="svb-sum">Усього без світла<b>${svitloDur(st.total)}</b></div>` : '';
-      if (st.kind !== 'unknown') bar = `<div class="svb-scale">${sum}<div class="svb-bar svb-${v.ico}" role="img" aria-label="Немає світла: ${st.merged.map(r => svitloClock(r[0]) + '–' + svitloClock(r[1])).join(', ') || 'відключень немає'}">${st.merged.map(r => `<i style="left:${pc(r[0])};width:${pc(r[1] - r[0])}"></i>`).join('')}${now == null ? '' : `<u style="width:${pc(now)}"></u><s style="left:${pc(now)}"></s>`}</div><div class="svb-ax" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div></div>`;
+      if (st.kind !== 'unknown') bar = `<div class="svb-scale"><div class="svb-bar svb-${v.ico}" role="img" aria-label="Немає світла: ${st.merged.map(r => svitloClock(r[0]) + '–' + svitloClock(r[1])).join(', ') || 'відключень немає'}">${st.merged.map(r => `<i style="left:${pc(r[0])};width:${pc(r[1] - r[0])}"></i>`).join('')}${now == null ? '' : `<u style="width:${pc(now)}"></u><s style="left:${pc(now)}"></s>`}</div><div class="svb-ax" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>${sum}</div>`;
     }
     body = `${lamp}${rows.length ? `<ul class="svb-list${rows.length > 2 ? ' svb-many' : ''}">${rows.join('')}</ul>` : ''}${was}${bar}`;
   }

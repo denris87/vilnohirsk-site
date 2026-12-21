@@ -1562,12 +1562,13 @@ button.sup-ph-add:disabled{opacity:0.6;cursor:default}
 .svb-list span{white-space:nowrap}
 .svb-was{margin-top:8px;text-align:center;font-size:12px;font-weight:700;color:rgba(255,255,255,0.65)}
 /* Шкала доби — у такій самій плашці, як рядки над нею. Підписи однакової ширини (--t), смуга з боків коротша на пів підпису:
-   так кожен підпис і рисочка над ним стоять рівно під своєю годиною, а проміжки однакові */
-.svb-scale{--t:38px;margin-top:13px;padding:13px 6px 8px;border-radius:14px;background:#18243a}
+   так кожен підпис і рисочка над ним стоять рівно під своєю годиною, а проміжки однакові. Крайні підписи й рядок
+   під ними починаються там, де й текст рядків вище */
+.svb-scale{--t:38px;margin-top:13px;padding:13px 11px 9px;border-radius:14px;background:#18243a}
 .svb-list+.svb-scale{margin-top:5px}
 .svb-was+.svb-scale{margin-top:8px}
-.svb-sum{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:-3px 6px 10px;white-space:nowrap;font-size:14px;font-weight:700;line-height:1.3;color:#fff}
-.svb-sum b{font-size:16px;font-weight:800;color:#ff8a9c;text-shadow:0 0 12px rgba(255,24,64,0.6)}
+.svb-sum{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:8px 1px 0;white-space:nowrap;font-size:12.5px;font-weight:700;line-height:1.3;color:#dfe6f2}
+.svb-sum b{font-size:13.5px;font-weight:800;color:#ff8a9c;text-shadow:0 0 12px rgba(255,24,64,0.6)}
 .svb-bar{position:relative;height:14px;margin:0 calc(var(--t)/2);overflow:hidden;border-radius:7px;background:#1fd67c;box-shadow:0 0 12px rgba(var(--glow,0,0,0),0.4)}
 .svb-bar>*{position:absolute;top:0;bottom:0}
 .svb-bar i{background:#e0334f}
@@ -1578,7 +1579,7 @@ button.sup-ph-add:disabled{opacity:0.6;cursor:default}
 .svb-ax span::before{content:'';display:block;width:2px;height:6px;margin:0 auto 3px;border-radius:1px;background:#7c8cab}
 .svb-find{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;margin-top:13px;padding-top:12px;border-top:1px solid #243149;font-size:12.5px;font-weight:700;color:rgba(255,255,255,0.7)}
 .svb-find a{padding:7px 12px;border-radius:9px;background:rgba(255,255,255,0.07);font-weight:800;text-decoration:none}
-@media (max-width:359px){.svb-list li{gap:7px;padding-left:10px;padding-right:10px;font-size:13px} .svb-list b{font-size:15px;line-height:1.2} .svb-sum{margin-left:4px;margin-right:4px;font-size:13px} .svb-sum b{font-size:15px}}
+@media (max-width:359px){.svb-list li{gap:7px;padding-left:10px;padding-right:10px;font-size:13px} .svb-list b{font-size:15px;line-height:1.2} .svb-scale{padding-left:9px;padding-right:9px}}
 
 /* ===== ПОВІТРЯНА ТРИВОГА (дані ukrainealarm.com через сервер попуток) =====
    Головна: у тиші — тонка смужка над плитками, під час тривоги — червоне табло з таймером.
