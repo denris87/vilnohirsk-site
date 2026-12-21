@@ -1089,6 +1089,7 @@ function renderSecTabs(tabId) {
 }
 let trainsDelaysKnown = false;   // поки затримки не завантажились, «Мої електрички» в кабінеті не пишуть «без затримки»
 let trainsTileList = null;       // рейси для плитки «Електрички» — ті самі, що в розкладі
+let trainsTileTomorrow = null;   // рейси, що курсуватимуть завтра: «завтра перша о …» напередодні зміни розкладу — вже за новим
 let trainsTileDelays = {};       // номер рейсу (лише цифри) → затримка в хвилинах
 let svitloTileState = null;      // графік світла для плитки (null — вимкнено чи не завантажився)
 
@@ -1330,13 +1331,17 @@ function trainsTileUpcoming() {
   const rows = trainsTileRows();
   if (!rows) return null;
   const n = getKyivNow(), nowMin = n.getHours() * 60 + n.getMinutes();
-  return { next: rows.filter(r => r.t + r.delay >= nowMin), first: rows[0] || null, nowMin: nowMin };
+  // Перша завтрашня — із завтрашнього розкладу (25.12 увечері — вже з нового, що діє з 26.12)
+  const tmr = Array.isArray(trainsTileTomorrow) ? trainsTileRows(trainsTileTomorrow) : rows;
+  return { next: rows.filter(r => r.t + r.delay >= nowMin), first: rows[0] || null, tomorrow: tmr[0] || null, nowMin: nowMin };
 }
-// Рейси на сьогодні (за часом): час, куди, номер (лише цифри), затримка — для плитки й «Моїх електричок» у кабінеті
-function trainsTileRows() {
-  if (!Array.isArray(trainsTileList)) return null;
+// Рейси на сьогодні (за часом): час, куди, номер (лише цифри), затримка — для плитки й «Моїх електричок» у кабінеті.
+// list — інший перелік (завтрашній): тоді без сьогоднішніх затримок
+function trainsTileRows(list) {
+  const src = list || trainsTileList;
+  if (!Array.isArray(src)) return null;
   const rows = [];
-  trainsTileList.forEach(x => {
+  src.forEach(x => {
     const m = String((x && x.time) || '').match(/^\s*(\d{1,2}):(\d{2})/);
     if (!m) return;
     // Напрямок — кінцева станція: сервер пише маршрут як «перша → остання» («Дніпро-Головний → П'ятихатки-Пас.»);
@@ -1345,7 +1350,7 @@ function trainsTileRows() {
     const stops = Array.isArray(x.fullSchedule) ? x.fullSchedule : [], last = stops[stops.length - 1];
     const end = parts.length > 1 ? parts[parts.length - 1] : (Array.isArray(last) && last[0] ? String(last[0]).trim() : '');
     const num = String(x.number || '').replace(/new/ig, '').replace(/\D/g, '');
-    rows.push({ t: +m[1] * 60 + +m[2], time: `${m[1].padStart(2, '0')}:${m[2]}`, to: end ? (end.replace(TRAIN_STATION_SUFFIX, '').trim() || end) : route, num: num, delay: trainsTileDelays[num] || 0 });
+    rows.push({ t: +m[1] * 60 + +m[2], time: `${m[1].padStart(2, '0')}:${m[2]}`, to: end ? (end.replace(TRAIN_STATION_SUFFIX, '').trim() || end) : route, num: num, delay: list ? 0 : (trainsTileDelays[num] || 0) });
   });
   return rows.sort((a, b) => a.t - b.t);
 }
@@ -1377,8 +1382,11 @@ function trainsBoard(u) {
     return `<span class="th-tr"><b>${r.time}</b><span class="th-tr-to">→ ${escapeHTML(r.to)}</span>${tail}</span>`;
   };
   if (!u.next.length) {
-    return { cap: cap(escapeHTML(trainsToText(u.first.to)), '', '&nbsp;· завтра'), num: u.first.time, foot: 'сьогодні більше немає',
-      side: `<span class="th-side-h">З Вільногірська</span><span class="th-tr-none">Сьогодні електричок більше немає · завтра перша о ${u.first.time}</span>` };
+    const f = u.tomorrow;
+    if (!f) return { cap: cap('електрички'), num: '--:--', foot: 'сьогодні більше немає',
+      side: '<span class="th-side-h">З Вільногірська</span><span class="th-tr-none">Сьогодні електричок більше немає</span>' };
+    return { cap: cap(escapeHTML(trainsToText(f.to)), '', '&nbsp;· завтра'), num: f.time, foot: 'сьогодні більше немає',
+      side: `<span class="th-side-h">З Вільногірська</span><span class="th-tr-none">Сьогодні електричок більше немає · завтра перша о ${f.time}</span>` };
   }
   const t0 = u.next[0], t1 = u.next[1], left = t0.t + t0.delay - u.nowMin, to = escapeHTML(trainsToText(t0.to));
   const more = u.next.slice(1, 3);
@@ -2595,7 +2603,8 @@ document.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 function getKyivNow(){ return new Date(new Date().toLocaleString("en-US",{timeZone:"Europe/Kyiv"})); }
-function getKyivDateISO(){ const n = getKyivNow(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); }
+// addDays — зсув у добах від сьогодні (1 — завтра)
+function getKyivDateISO(addDays){ const n = getKyivNow(); if (addDays) { n.setHours(12, 0, 0, 0); n.setDate(n.getDate() + addDays); } return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); }
 function getWeatherEmoji(code){ if(code === 0) return "☀️"; if(code <= 2) return "⛅"; if(code <= 3) return "☁️"; if(code <= 48) return "🌫️"; if(code <= 67) return "🌧️"; if(code <= 77) return "🌨️"; if(code <= 99) return "⛈️"; return "🌡️"; }
 
 async function loadWeather(){
@@ -4434,6 +4443,7 @@ async function loadTrainsData(){
       let h = `<div class="table-head"><div>№</div><div>Маршрут</div><div>Відпр.</div></div><div id="trains-content">`;
       let changedTrains = [];
       const changed = [];
+      const soonFrom = [], soonUntil = []; // новий розклад, що ще не діє (from), і до якого дня курсують нинішні рейси (until)
 
       // Двійник з новим розкладом записаний у файлі з «new» у номері («6018 new») — на сайті номер без нього
       const cleanNum = (num) => String(num || '').replace(/new/ig, '').replace(/[\s\-_]+$/,'').trim();
@@ -4458,6 +4468,7 @@ async function loadTrainsData(){
         const hc = x.note && String(x.note).trim() && String(x.note).trim() !== "змін немає...";
         const number = cleanNum(x.number);
         if (hc) { changed.push(x); changedTrains.push(number); }
+        if (win.fromText) soonFrom.push(win.fromText); else if (win.untilText) soonUntil.push(win.untilText);
 
         const badgeText = x.badge != null ? String(x.badge).trim() : '';
         let badgeHtml = '', rowClass = '', numClass = hc ? ' has-changes' : '';
@@ -4499,15 +4510,28 @@ async function loadTrainsData(){
           } else {
               banner.style.display = 'none';
               list.innerHTML = '';
-              // Змін немає — показуємо спокійний зелений статус
-              if (emptyBox) emptyBox.style.display = 'flex';
+              // Змін немає — показуємо спокійний зелений статус (але не тоді, коли вже відомий новий розклад)
+              if (emptyBox) emptyBox.style.display = soonFrom.length ? 'none' : 'flex';
           }
+      }
+      // Новий розклад з певної дати, доки він ще не діє: «Новий розклад з 26 грудня» над списком
+      const schedBox = document.getElementById('trains-sched-new');
+      if (schedBox) {
+        const short = (t) => String(t).replace(' ' + getKyivNow().getFullYear(), ''); // поточний рік не пишемо
+        const ends = [...new Set(soonUntil)];
+        schedBox.style.display = soonFrom.length ? 'flex' : 'none';
+        if (soonFrom.length) {
+          schedBox.querySelector('.ok-title').textContent = `Новий розклад з ${short(soonFrom[0])}`;
+          schedBox.querySelector('.ok-sub').textContent = (ends.length === 1 ? `Чинний діє до ${short(ends[0])}. ` : '') + 'Новий час — у зелених рядках';
+        }
       }
 
       checkNotification('trains', changed);
       updateTrainsTabBadge(new Set(changedTrains).size);
-      // Плитка «Електрички»: лише ті, що курсують сьогодні (без нового розкладу, що ще не діє)
-      trainsTileList = d.trains.filter(x => { if (!x) return false; const w = trainScheduleWindow(x, today); return !w.gone && !w.pending; });
+      // Плитка «Електрички»: лише ті, що курсують сьогодні (без нового розкладу, що ще не діє), і окремо — завтрашні
+      const runsOn = (day) => d.trains.filter(x => { if (!x) return false; const w = trainScheduleWindow(x, day); return !w.gone && !w.pending; });
+      trainsTileList = runsOn(today);
+      trainsTileTomorrow = runsOn(getKyivDateISO(1));
       renderTrainsTile();
     }
   } catch(e){ logSectionError('електрички', e); document.getElementById("list").innerHTML='<div class="empty-msg">Помилка завантаження</div>'; } 
