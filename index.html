@@ -96,7 +96,7 @@ document.addEventListener('touchend', function(e){
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js" integrity="sha384-+pxiN6T7yvpryuJmE1gM9PX7yQit15auDb+ZwwvJOd/4be2Cie5/IuVXgQb/S9du" crossorigin="anonymous" defer></script>
-<link rel="stylesheet" href="./css/styles.css?v=20261220all">
+<link rel="stylesheet" href="./css/styles.css?v=20261221tr">
 <link rel="stylesheet" href="./css/problems.css?v=20261213gl5">
 </head>
 <body>
@@ -444,6 +444,11 @@ document.addEventListener('touchend', function(e){
                 <div id="trains-changes-list" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 8px;"></div>
                 <div style="font-size: 9px; color: rgba(255,255,255,0.5); font-weight: 600; text-transform: uppercase;">👇 Натисніть на рейс нижче для деталей</div>
             </div>
+            <!-- Новий розклад з певної дати (поля from / until у schedule.yaml), доки він ще не діє — замість «змін немає» -->
+            <div id="trains-sched-new" class="trains-status-ok sched" style="display:none;">
+              <span class="ok-ico">📆</span>
+              <span class="ok-txt"><span class="ok-title"></span><span class="ok-sub"></span></span>
+            </div>
             <!-- Статус «змін у розкладі немає» (показується, коли немає змін) -->
             <div id="trains-changes-empty" class="trains-status-ok" style="display:none;">
               <span class="ok-ico">📅</span>
@@ -623,7 +628,7 @@ document.addEventListener('touchend', function(e){
 <!-- Firebase SDK для push-уведомлений (lazy: загружается всегда, но используется только при подписке) -->
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-messaging-compat.js" defer></script>
-<script src="./js/app.js?v=20261220all" defer></script>
+<script src="./js/app.js?v=20261221tr" defer></script>
 <script src="./js/problems.js?v=20261213gl5" defer></script>
 </body>
 </html>
