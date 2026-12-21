@@ -1518,46 +1518,52 @@ button.sup-ph-add:disabled{opacity:0.6;cursor:default}
   #svitlo-modal .sv2-tab{flex-direction:column;align-items:center;row-gap:1px}
 }
 
-/* БЕТА: «Лампочка» у вікні графіка (21.12.2026) — горить, коли світло є; під нею — до котрої й скільки ще,
-   далі сьогодні та шкала доби (жовте — світло, темне — немає). Лише з ?tiles=1 (svitloLampHtml у app.js) */
+/* БЕТА: «Лампочка» у вікні графіка (21.12.2026) — неон: зелена, коли світло є, червона, коли немає; під нею — до котрої
+   й скільки ще, далі сьогодні та шкала доби тими самими кольорами. Лише з ?tiles=1 (svitloLampHtml у app.js) */
 .svb-body{font-variant-numeric:tabular-nums}
+.svb-on,.svb-i-on{--sv:#3dff9a;--glow:0,255,128}
+.svb-off,.svb-i-off{--sv:#ff4a66;--glow:255,24,64}
+.svb-i-on,.svb-i-off{color:var(--sv)}
 #svitlo-modal .svb-body>.sv-upd{margin:0 0 8px}
 .svb-ask{margin:2px 0 7px;text-align:center;font-size:13px;font-weight:800;color:#ffe08a}
 .svb-ask::after{content:' ↓'}
-.svb-qs{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
-#svitlo-modal .svb-q{min-width:0;padding:9px 2px;border:2px solid #1b2840;border-radius:14px;background:#1b2840;box-shadow:none;font-size:18px;font-weight:800;line-height:1.25;color:#fff}
+/* z-index — щоб світло від лампочки лягало за кнопки й не змішувало кольори ліній */
+.svb-qs{position:relative;z-index:1;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+#svitlo-modal .svb-q{position:relative;min-width:0;padding:8px 2px 13px;border:2px solid #1b2840;border-radius:14px;background:#1b2840;box-shadow:none;font-size:18px;font-weight:800;line-height:1.25;color:#fff}
 #svitlo-modal .svb-q.sv-q-on{border-color:#fff;background:#263753}
-#svitlo-modal .svb-cards .svb-q{display:flex;flex-direction:column;align-items:center;padding:8px 2px 10px}
+#svitlo-modal .svb-cards .svb-q{display:flex;flex-direction:column;align-items:center;padding:8px 2px 16px}
+/* Неонова лінія під кожною чергою */
+.svb-q::before{content:'';position:absolute;left:20%;right:20%;bottom:5px;height:3px;border-radius:2px;background:var(--sv);box-shadow:0 0 5px rgba(var(--glow),0.95),0 0 13px rgba(var(--glow),0.7)}
 .svb-cards small{font-size:10.5px;letter-spacing:0.5px}
-.svb-cards svg{width:44px;height:44px;margin:5px 0 4px;color:#66748f}
-.svb-cards .svb-i-on{color:#ffd84d;filter:drop-shadow(0 0 8px rgba(255,204,0,0.55))}
-.svb-cards em{font-size:11.5px;font-style:normal;font-weight:700;color:#aab6cc}
-.svb-cards .svb-i-on~em{color:#ffd84d}
+.svb-cards svg{width:44px;height:44px;margin:5px 0 4px;filter:drop-shadow(0 0 2px rgba(var(--glow),0.8)) drop-shadow(0 0 9px rgba(var(--glow),0.65))}
+.svb-cards em{font-size:11.5px;font-style:normal;font-weight:700;color:#ff8a9c}
+.svb-cards .svb-i-on~em{color:#6dffb3}
 .svb-cards b{font-size:13px;font-weight:800;overflow-wrap:anywhere}
-.svb-glass{fill:rgba(255,216,77,0.24)}
-.svb{display:flex;flex-direction:column;align-items:center;padding:16px 0 2px;text-align:center;color:#aab6cc}
-.svb>svg{width:min(116px,17vh);height:min(116px,17vh);color:#53617d}
-.svb-on{color:#ffd84d}
-.svb-on>svg{color:#ffd84d;filter:drop-shadow(0 0 18px rgba(255,204,0,0.6))}
-.svb-day>svg{width:56px;height:56px;color:#7cd0fb}
-.svb>b{margin-top:4px;font-size:22px;font-weight:800;line-height:1.25}
-.svb-day>b{font-size:18px;color:#dfe6f2}
+.svb{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;padding:18px 0 2px;text-align:center}
+.svb>svg{width:min(116px,17vh);height:min(116px,17vh);filter:drop-shadow(0 0 3px rgba(var(--glow),0.95)) drop-shadow(0 0 11px rgba(var(--glow),0.75)) drop-shadow(0 0 30px rgba(var(--glow),0.55))}
+/* М'яке світло позаду лампочки */
+.svb::before{content:'';position:absolute;z-index:-1;top:calc(18px + min(58px,8.5vh));left:50%;width:min(300px,96%);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(var(--glow),0.34),rgba(var(--glow),0.12) 52%,transparent);pointer-events:none}
+.svb-core{stroke:#fff;stroke-width:0.6;opacity:0.85}
+.svb>b{margin-top:6px;font-size:22px;font-weight:800;line-height:1.25;color:var(--sv);text-shadow:0 0 14px rgba(var(--glow),0.7)}
+.svb-day::before{display:none}
+.svb-day>svg{width:56px;height:56px;color:#7cd0fb;filter:none}
+.svb-day>b{font-size:18px;color:#dfe6f2;text-shadow:none}
 .svb>strong{font-size:clamp(32px,10.8vw,42px);font-weight:800;line-height:1.12;color:#fff}
 .svb-day>strong{font-size:32px}
 .svb>span{font-size:15px;font-weight:700;color:#dfe6f2}
 .svb-list{display:grid;gap:5px;margin:13px 0 0;padding:0;list-style:none}
 .svb-list li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:#18243a;font-size:14px;font-weight:700;color:#fff}
 .svb-many li{padding:5px 12px;border-radius:11px}
-.svb-list svg{flex:none;width:21px;height:21px;color:#8a97b0}
-.svb-list .svb-i-on{color:#ffd84d}
+.svb-list svg{flex:none;width:21px;height:21px;filter:drop-shadow(0 0 4px rgba(var(--glow),0.7))}
+.svb-list .svb-i-day{color:#8a97b0;filter:none}
 .svb-list b{flex:1;min-width:0;font-size:16px;font-weight:800}
 .svb-list small{font-size:12px;font-weight:700;color:#aab6cc}
 .svb-list span{white-space:nowrap}
 .svb-was{margin-top:8px;text-align:center;font-size:12px;font-weight:700;color:rgba(255,255,255,0.65)}
-.svb-bar{position:relative;height:14px;margin-top:13px;overflow:hidden;border-radius:7px;background:#ffcf3f}
+.svb-bar{position:relative;height:14px;margin-top:13px;overflow:hidden;border-radius:7px;background:#1fd67c;box-shadow:0 0 12px rgba(var(--glow,0,0,0),0.4)}
 .svb-bar>*{position:absolute;top:0;bottom:0}
-.svb-bar i{background:#33415e}
-.svb-bar u{left:0;background:rgba(16,26,44,0.55)}
+.svb-bar i{background:#e0334f}
+.svb-bar u{left:0;background:rgba(16,26,44,0.6)}
 .svb-bar s{width:3px;margin-left:-1px;background:#fff}
 .svb-ax{position:relative;height:15px;margin-top:4px;font-size:11px;font-weight:700;color:#93a0b8}
 .svb-ax span{position:absolute;left:0;top:0}

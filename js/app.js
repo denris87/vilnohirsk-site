@@ -3287,16 +3287,17 @@ function svitloModalHtml(d, my, allOpen, diff, dayTabs) {
 }
 
 // === БЕТА: «Лампочка» (21.12.2026) — одна велика лампочка замість таблиць ===
-// Горить — світло є, темна — немає; під нею — до котрої й скільки ще. Нижче — що буде далі та шкала доби:
-// жовте — світло, темне — немає, біла риска — зараз. Поки черга не обрана — маленькі лампочки, по одній на чергу.
+// Неонова: зелена — світло є, червона перекреслена — немає; під нею — до котрої й скільки ще. Нижче — що буде далі
+// та шкала доби тими самими кольорами, біла риска — зараз. Поки черга не обрана — маленькі лампочки, по одній на чергу.
 // Видно лише в беті (?tiles=1, клас beta-mode); для всіх вікно малює svitloModalHtml.
 function svitloLampOn() { return document.documentElement.classList.contains('beta-mode'); }
 const SV_LAMP = {
-  on: '<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path class="svb-glass" d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17h4.6"/>',
+  on: '<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17h4.6"/>',
   off: '<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M11.089 7.083a5 5 0 0 1 5.826 5.84m-1.378 2.611a5.012 5.012 0 0 1 -.537 .466a3.5 3.5 0 0 0 -1 3a2 2 0 1 1 -4 0a3.5 3.5 0 0 0 -1 -3a5 5 0 0 1 -.528 -7.544"/><path d="M9.7 17h4.6M3 3l18 18"/>',
   day: '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2zM16 3v4M8 3v4M4 11h16"/>'
 };
-function svitloLampIco(k) { return `<svg class="svb-i-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SV_LAMP[k]}</svg>`; }
+// neon — велика лампочка: усередині кольорової трубки ще світла серцевина
+function svitloLampIco(k, neon) { return `<svg class="svb-i-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SV_LAMP[k]}${neon ? `<g class="svb-core">${SV_LAMP[k]}</g>` : ''}</svg>`; }
 
 // Що показати для черги: ico — лампочка (on / off) чи календар (day — графік не на сьогодні);
 // title, big, sub — три рядки під нею; next — періоди далі. Сьогоднішнє й завтрашнє відключення через північ — одне.
@@ -3349,17 +3350,19 @@ function svitloLampHtml(d, my, diff, dayTabs, nextD) {
   const queues = list(d), later = list(nextD);
   const view = (q) => { const n = later.find(x => x.id === q.id); return svitloLampView(q.slots, n ? n.slots : null, d.updated, off); };
 
-  // Черги: обрана — у білій рамці; не обрана жодна — картки з маленькими лампочками, щоб і так було видно всі
+  // Черги: обрана — у білій рамці, знизу в кожної — неонова лінія її кольору (зелена — світло є, червона — немає);
+  // не обрана жодна — картки з маленькими лампочками, щоб і так було видно всі
   const cards = !my && !d.noOutages;
   const btns = queues.map(q => {
     const on = !!my && my.id === q.id, ch = q.id in chg;
+    const v = view(q), lit = v.ico === 'on' ? 'on' : 'off';
     let inner = escapeHTML(q.name);
     if (cards) {
-      const v = view(q), today = off == null || off === 0;
+      const today = off == null || off === 0;
       const word = v.ico === 'on' ? 'є світло' : v.ico === 'off' ? 'немає' : v.big ? 'без світла' : v.title.toLowerCase();
-      inner = `<small style="color:${svitloColor(q.p)}">${escapeHTML(String(q.p.name))}</small>${inner}${svitloLampIco(v.ico === 'day' ? 'off' : v.ico)}<em>${word}</em><b>${v.big || (v.ico === 'on' && !today ? 'цілий день' : '')}</b>`;
+      inner = `<small style="color:${svitloColor(q.p)}">${escapeHTML(String(q.p.name))}</small>${inner}${svitloLampIco(lit)}<em>${word}</em><b>${v.big || (v.ico === 'on' && !today ? 'цілий день' : '')}</b>`;
     }
-    return `<button type="button" class="sv-q svb-q${on ? ' sv-q-on' : ''}${ch ? ' sv-q-chg' : ''}" data-id="${escapeHTML(q.id)}" aria-pressed="${on}"${ch ? ' title="Змінено"' : ''}><span class="th-bd-sr">Черга </span>${inner}</button>`;
+    return `<button type="button" class="sv-q svb-q svb-${lit}${on ? ' sv-q-on' : ''}${ch ? ' sv-q-chg' : ''}" data-id="${escapeHTML(q.id)}" aria-pressed="${on}"${ch ? ' title="Змінено"' : ''}><span class="th-bd-sr">Черга </span>${inner}</button>`;
   }).join('');
   const pick = `${my ? '' : '<div class="svb-ask">Оберіть свою чергу</div>'}<div class="svb-qs${cards ? ' svb-cards' : ''}" style="--n:${queues.length}">${btns}</div>`;
 
@@ -3367,7 +3370,7 @@ function svitloLampHtml(d, my, diff, dayTabs, nextD) {
   let body = '';
   if (my || d.noOutages) {
     const v = my ? view(my) : { ico: 'on', title: svitloOkTitle(d.updated).replace('✅ ', ''), big: '', sub: 'світло має бути цілий день', next: [] };
-    const lamp = `<div class="svb svb-${v.ico}">${svitloLampIco(v.ico)}<b>${v.title}</b>${v.big ? `<strong>${v.big}</strong>` : ''}${v.sub ? `<span>${v.sub}</span>` : ''}</div>`;
+    const lamp = `<div class="svb svb-${v.ico}">${svitloLampIco(v.ico, v.ico !== 'day')}<b>${v.title}</b>${v.big ? `<strong>${v.big}</strong>` : ''}${v.sub ? `<span>${v.sub}</span>` : ''}</div>`;
     const rows = v.next.map(p => `<li>${svitloLampIco(p.on ? 'on' : 'off')}<b>${svitloClock(p.a % 1440)}&nbsp;–&nbsp;${svitloClock(p.b > 1440 ? p.b - 1440 : p.b)}${p.b > 1440 ? ' <small>завтра</small>' : ''}</b><span>${p.on ? 'буде світло' : 'без світла'}</span></li>`);
     let was = '', bar = '';
     if (my) {
@@ -3377,7 +3380,7 @@ function svitloLampHtml(d, my, diff, dayTabs, nextD) {
       if (typeof chg[my.id] === 'string') was = `<div class="svb-was">Було: <s>${chg[my.id] ? escapeHTML(chg[my.id]).replace(/-/g, '–') : 'без відключень'}</s></div>`;
       const st = svitloQueueState(my.slots, off), now = off == null || off === 0 ? Math.floor(svitloNowMin()) : null;
       const pc = (min) => (min / 14.4).toFixed(2) + '%';
-      if (st.kind !== 'unknown') bar = `<div class="svb-bar" role="img" aria-label="Немає світла: ${st.merged.map(r => svitloClock(r[0]) + '–' + svitloClock(r[1])).join(', ') || 'відключень немає'}">${st.merged.map(r => `<i style="left:${pc(r[0])};width:${pc(r[1] - r[0])}"></i>`).join('')}${now == null ? '' : `<u style="width:${pc(now)}"></u><s style="left:${pc(now)}"></s>`}</div><div class="svb-ax" aria-hidden="true"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>`;
+      if (st.kind !== 'unknown') bar = `<div class="svb-bar svb-${v.ico}" role="img" aria-label="Немає світла: ${st.merged.map(r => svitloClock(r[0]) + '–' + svitloClock(r[1])).join(', ') || 'відключень немає'}">${st.merged.map(r => `<i style="left:${pc(r[0])};width:${pc(r[1] - r[0])}"></i>`).join('')}${now == null ? '' : `<u style="width:${pc(now)}"></u><s style="left:${pc(now)}"></s>`}</div><div class="svb-ax" aria-hidden="true"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>`;
     }
     body = `${lamp}${rows.length ? `<ul class="svb-list${rows.length > 2 ? ' svb-many' : ''}">${rows.join('')}</ul>` : ''}${was}${bar}`;
   }
