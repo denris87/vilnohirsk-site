@@ -89,27 +89,8 @@ body{color:var(--text-main);font-family:-apple-system,BlinkMacSystemFont,"SF Pro
 .svitlo-name{max-width:100%;font-size:clamp(9px,2.6vw,11.5px);font-weight:800;color:#fff;line-height:1.3;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .svitlo-date{font-size:10px;font-weight:700;color:rgba(255,255,255,0.55);white-space:nowrap;}
 .svitlo-rev{margin-top:1px;font-size:9.5px;font-weight:800;color:#ffcc00;line-height:1.3;white-space:nowrap;}
-/* «чистий» день — без відключень (зелена плашка + банер у вікні) */
+/* «чистий» день — без відключень (зелена плашка) */
 .svitlo-box-ok .svitlo-name{color:#9affc4;white-space:normal;}
-.svitlo-okbanner{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;background:rgba(0,255,156,0.1);border:1px solid rgba(0,255,156,0.35);border-radius:14px;padding:14px 12px;margin-bottom:16px;}
-.svitlo-okbanner-title{font-size:15px;font-weight:800;color:#00ff9c;}
-.svitlo-okbanner-sub{font-size:12px;font-weight:600;color:rgba(255,255,255,0.6);}
-/* модалка повного графіка */
-.svitlo-op{margin-bottom:14px;}
-.svitlo-op:last-child{margin-bottom:0;}
-.svitlo-op-name{display:inline-block;font-size:12px;font-weight:900;letter-spacing:0.6px;padding:4px 12px;border-radius:9px;margin-bottom:8px;}
-.svitlo-oq{display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid rgba(255,255,255,0.07);}
-.svitlo-op .svitlo-oq:last-child{border-bottom:none;}
-.svitlo-oq-label{flex:0 0 auto;font-size:14px;font-weight:800;color:#fff;min-width:74px;}
-.svitlo-oq-times{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;flex:1;}
-.svitlo-ot{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;color:#ffd2d2;background:rgba(255,77,77,0.16);border:1px solid rgba(255,77,77,0.45);padding:5px 10px;border-radius:9px;white-space:nowrap;}
-.svitlo-ot-none{font-size:12.5px;font-weight:700;color:#00ff9c;background:rgba(0,255,156,0.12);border:1px solid rgba(0,255,156,0.38);padding:5px 11px;border-radius:9px;}
-/* шапка постачальника: бейдж ліворуч + кнопка «Знайти свою чергу» праворуч (на одному рядку) */
-.svitlo-op-head{display:flex;align-items:center;gap:10px;margin-bottom:9px;}
-.svitlo-op-head .svitlo-op-name{flex:0 0 auto;margin-bottom:0;}
-.svitlo-find{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:0.2px;padding:7px 10px;border-radius:9px;transition:transform 0.15s ease;}
-.svitlo-find:active{transform:scale(0.98);}
-.svitlo-find-go{font-size:13px;font-weight:900;opacity:0.85;}
 /* Смуга зі станом своєї черги («Черга 2.2 · Світло є» + коли вимкнуть/увімкнуть) */
 .svitlo-when{font-size:12px;font-weight:700;color:rgba(255,255,255,0.85);white-space:nowrap;font-variant-numeric:tabular-nums;}
 .svitlo-box-off .svitlo-name{color:#ff9aa2;}
@@ -120,29 +101,20 @@ body{color:var(--text-main);font-family:-apple-system,BlinkMacSystemFont,"SF Pro
 @keyframes svNewGlow{0%,100%{box-shadow:0 0 0 1px rgba(255,204,0,0.5),0 0 10px rgba(255,204,0,0.25);}50%{box-shadow:0 0 0 1px rgba(255,204,0,0.9),0 0 26px rgba(255,204,0,0.6);}}
 .svitlo-box-upd .svitlo-name{color:#ffcc00;font-size:14px;}
 .svitlo-box-upd .svitlo-when{white-space:normal;color:#fff;}
-/* У вікні: банер змін, позначки змінених черг, «Було: …» */
+/* У вікні: банер змін і позначки змінених черг */
 .sv-upd{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;background:rgba(255,204,0,0.12);border:1px solid rgba(255,204,0,0.6);border-radius:14px;padding:10px 12px;margin:10px 0 2px;}
 .sv-upd b{font-size:15px;font-weight:900;color:#ffcc00;}
 .sv-upd span{font-size:12.5px;font-weight:700;color:rgba(255,255,255,0.85);}
-.sv-chg{display:inline-block;vertical-align:2px;margin-left:6px;font-size:10px;font-weight:900;letter-spacing:0.2px;padding:2px 7px;border-radius:7px;background:#ffcc00;color:#1a1200;}
 .sv-q-chg{position:relative;}
 .sv-q-chg::after{content:'';position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:#ffcc00;box-shadow:0 0 6px #ffcc00;border:2px solid #0f1830;}
-.sv-was{font-size:12.5px;font-weight:700;color:rgba(255,255,255,0.6);padding:8px 2px 0;margin-top:2px;border-top:1px dashed rgba(255,255,255,0.15);font-variant-numeric:tabular-nums;}
-.sv-was s{color:rgba(255,255,255,0.75);}
 @media (prefers-reduced-motion: reduce){.svitlo-strip.svitlo-strip-new{animation:none;}}
-/* Розумний графік у вікні: вибір своєї черги, стан зараз, шкала доби, відключення з тривалістю */
+/* Вікно графіка: дата, «Оновлено», кнопки черг (решта — «Лампочка», .svb-*) */
 .sv-meta{text-align:center;font-size:13px;color:rgba(255,255,255,0.55);font-weight:600;margin-bottom:6px;}
 .sv-rev{text-align:center;font-size:12.5px;color:#ffcc00;font-weight:700;margin-bottom:6px;}
-.sv-pick{margin:14px 0;}
-.sv-pick-head{font-size:11px;font-weight:800;letter-spacing:0.7px;text-transform:uppercase;color:rgba(255,255,255,0.6);margin-bottom:8px;}
-.sv-pick-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;}
-.sv-prov{font-size:11px;font-weight:900;letter-spacing:0.6px;padding:6px 10px;border-radius:9px;border:1px solid;}
 .sv-q{-webkit-appearance:none;appearance:none;margin:0;font:inherit;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;min-width:58px;padding:8px 12px;border-radius:11px;cursor:pointer;color:#fff;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.18);-webkit-tap-highlight-color:transparent;transition:background 0.15s ease,transform 0.12s ease;}
 .sv-q:active{transform:scale(0.96);}
-.sv-q-on{background:var(--pc);border-color:var(--pc);color:#0b1d3a;box-shadow:0 4px 14px rgba(0,0,0,0.3);}
 .sv-q:focus-visible{outline:2px solid #fff;outline-offset:2px;}
-.sv-hint{font-size:12px;line-height:1.45;font-weight:600;color:rgba(255,255,255,0.6);margin-top:2px;}
-/* Добовий графік черги: зелене — є світло, сіре — немає; «Зараз»; підсумки; усі періоди доби */
+/* Вкладки «Сьогодні / Завтра» */
 .sv2-tabs{display:flex;gap:8px;margin:4px 0 12px;}
 .sv2-tab{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);opacity:0.45;}
 .sv2-tab b{font-size:13px;font-weight:900;color:#fff;}
@@ -152,78 +124,13 @@ button.sv2-tab{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none
 button.sv2-tab.sv2-tab-on{opacity:1;}
 button.sv2-tab:focus-visible{outline:2px solid #38bdf8;outline-offset:2px;}
 .sv2-note{font-size:12.5px;font-weight:700;line-height:1.4;color:#ffe08a;background:rgba(255,204,0,0.08);border:1px solid rgba(255,204,0,0.3);border-radius:12px;padding:8px 10px;margin:0 0 12px;}
-.sv2-card{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:12px 12px 8px;margin-bottom:10px;}
-.sv2-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin-bottom:10px;}
-.sv2-title{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:900;color:#fff;}
-.sv2-legend{font-size:11px;font-weight:700;color:rgba(255,255,255,0.75);white-space:nowrap;}
-.sv2-legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin:0 5px 0 8px;vertical-align:-2px;}
-.sv2-legend i:first-child{margin-left:0;}
+/* Міні-шкала доби на плитці головної: зелене — є світло, сіре — немає, біла риска — зараз */
 .sv2-on{background:linear-gradient(180deg,#9cf5b0,#5fd68a);}
 .sv2-off{background:linear-gradient(180deg,#b8c0ce,#8b95a7);}
-.sv2-track{position:relative;padding-top:6px;}
-.sv2-track-now{padding-top:36px;}
-.sv2-bar{position:relative;height:22px;border-radius:11px;overflow:hidden;background:#5fd68a;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12);}
 .sv2-seg{position:absolute;top:0;bottom:0;}
-.sv2-now{position:absolute;top:0;width:2px;height:47px;margin-left:-1px;background:#22c55e;z-index:2;}
-.sv2-now::after{content:'';position:absolute;left:50%;bottom:-6px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;border:3px solid #22c55e;box-sizing:border-box;}
-.sv2-now-pill{position:absolute;top:0;left:50%;transform:translateX(-50%);white-space:nowrap;background:#22c55e;color:#fff;font-size:12px;font-weight:900;padding:4px 9px;border-radius:9px;box-shadow:0 4px 12px rgba(34,197,94,0.45);font-variant-numeric:tabular-nums;}
-.sv2-now-l .sv2-now-pill{left:-8px;transform:none;}
-.sv2-now-r .sv2-now-pill{left:auto;right:-8px;transform:none;}
-.sv2-labels{position:relative;height:22px;margin-top:4px;}
-.sv2-labels-2{height:38px;}
-.sv2-lb{position:absolute;top:6px;transform:translateX(-50%);font-size:11px;font-weight:800;color:rgba(255,255,255,0.8);white-space:nowrap;font-variant-numeric:tabular-nums;}
-.sv2-lb::before{content:'';position:absolute;left:50%;top:-6px;width:1px;height:5px;background:rgba(255,255,255,0.4);}
-.sv2-lb-l{transform:none;}
-.sv2-lb-l::before{left:0;}
-.sv2-lb-r{transform:translateX(-100%);}
-.sv2-lb-r::before{left:auto;right:0;}
-.sv2-lb-2{top:22px;}
-.sv2-lb-2::before{display:none;}
-.sv2-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px;}
-.sv2-sumc{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;border:1px solid;min-width:0;}
-.sv2-sumc-on{background:linear-gradient(135deg,rgba(95,214,138,0.24),rgba(95,214,138,0.07));border-color:rgba(95,214,138,0.4);}
-.sv2-sumc-off{background:linear-gradient(135deg,rgba(170,180,200,0.22),rgba(170,180,200,0.06));border-color:rgba(170,180,200,0.32);}
-.sv2-sumc-top{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:rgba(255,255,255,0.85);}
-.sv2-ico{width:28px;height:28px;flex:0 0 auto;border-radius:9px;display:grid;place-items:center;}
-.sv2-sumc-on .sv2-ico{background:rgba(95,214,138,0.25);color:#86efac;}
-.sv2-sumc-off .sv2-ico{background:rgba(170,180,200,0.22);color:#d3d9e3;}
-.sv2-sumc b{font-size:19px;font-weight:900;line-height:1.1;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;}
-.sv2-list-head{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:900;color:#fff;margin:0 0 8px;}
-.sv2-list{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px;}
-.sv2-p{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;border:1px solid;}
-.sv2-p-on{background:rgba(95,214,138,0.09);border-color:rgba(95,214,138,0.26);}
-.sv2-p-off{background:rgba(170,180,200,0.08);border-color:rgba(170,180,200,0.2);}
-.sv2-p-ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;}
-.sv2-p-on .sv2-p-ico{background:rgba(95,214,138,0.2);color:#86efac;}
-.sv2-p-off .sv2-p-ico{background:rgba(170,180,200,0.18);color:#d3d9e3;}
-.sv2-p-main{display:flex;flex-direction:column;gap:2px;min-width:0;}
-.sv2-p-main b{font-size:16px;font-weight:900;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;}
-.sv2-p-main span{font-size:12px;font-weight:800;}
-.sv2-p-on .sv2-p-main span{color:#86efac;}
-.sv2-p-off .sv2-p-main span{color:#cbd2de;}
-.sv2-p-side{display:flex;flex-direction:column;align-items:flex-end;gap:3px;text-align:right;}
-.sv2-p-dur{font-size:12px;font-weight:700;color:rgba(255,255,255,0.6);white-space:nowrap;}
-.sv2-p-pill{font-size:11px;font-weight:900;color:#fff;background:#22c55e;padding:3px 10px;border-radius:9px;}
-.sv2-p-left{font-size:11px;font-weight:700;color:rgba(255,255,255,0.85);white-space:nowrap;}
-.sv2-p-past{opacity:0.5;}
-.sv2-p-now.sv2-p-on{border:2px solid #4ade80;background:rgba(74,222,128,0.16);box-shadow:0 0 14px rgba(74,222,128,0.2);}
-.sv2-p-now.sv2-p-off{border:2px solid #cbd2de;background:rgba(170,180,200,0.17);}
-.sv2-p-now.sv2-p-off .sv2-p-pill{background:#64748b;}
-/* «Усі черги»: міні-шкала доби в кожної черги, тап — показати чергу вгорі */
-.svitlo-oq.sv2-oq{display:block;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:10px;}
-.sv2-oq:active{background:rgba(255,255,255,0.05);}
-.sv2-oq:focus-visible{outline:2px solid #fff;outline-offset:2px;}
-.sv2-oq-top{display:flex;align-items:center;gap:8px;}
-.sv2-oq-mine{background:rgba(255,204,0,0.07);}
 .sv2-mini{position:relative;height:8px;border-radius:5px;overflow:hidden;margin-top:8px;background:#5fd68a;}
 .sv2-mini-now{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 4px rgba(0,0,0,0.7);}
-.sv-all{border-top:1px solid rgba(255,255,255,0.1);padding-top:6px;}
-.sv-all>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:800;color:rgba(255,255,255,0.85);padding:8px 2px 12px;-webkit-tap-highlight-color:transparent;}
-.sv-all>summary::-webkit-details-marker{display:none;}
-.sv-all>summary::after{content:'▾';font-size:15px;color:rgba(255,255,255,0.6);transition:transform 0.2s ease;}
-.sv-all[open]>summary::after{transform:rotate(180deg);}
-.sv-all>summary:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:8px;}
-@media (prefers-reduced-motion: reduce){.sv-q,.sv-all>summary::after{transition:none;}.sv-q:active{transform:none;}}
+@media (prefers-reduced-motion: reduce){.sv-q{transition:none;}.sv-q:active{transform:none;}}
 .widget{padding:15px 10px;flex:1;min-height:125px;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;position:relative} .widget::before{content:'';position:absolute;top:0;left:0;right:0;height:35%;background:linear-gradient(to bottom,rgba(255,255,255,0.08),transparent);border-radius:28px 28px 0 0;pointer-events:none}
 .datetime{text-align:center;width:100%;display:flex;flex-direction:column;align-items:center;gap:9px;}
 .dt-date{font-size:clamp(10px,2.6vw,12px);font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.65);background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);padding:4px 12px;border-radius:20px;white-space:nowrap;}
@@ -1441,8 +1348,7 @@ button.sup-ph-add:disabled{opacity:0.6;cursor:default}
 .th-tile.th-off .th-pill{pointer-events:none}
 .tab-btn.maint .map-new-badge{display:none}
 
-/* Вікно «Графік відключень» — компактне: менші відступи й шрифти, черги постачальників в один рядок,
-   вкладки днів і підсумки — в один рядок кожна. Інформація та сама. Лише в цьому вікні (#svitlo-modal). */
+/* Вікно «Графік відключень» — компактне: менші відступи й шрифти, день і дата у вкладці — в один рядок */
 #svitlo-modal .custom-modal-box{padding:16px 14px 14px}
 #svitlo-modal .close-modal-btn{top:12px;right:12px}
 #svitlo-modal .sv-head{color:#ffcc00;font-size:16px;margin:4px 0 0;padding:0 40px}
@@ -1451,78 +1357,24 @@ button.sup-ph-add:disabled{opacity:0.6;cursor:default}
 #svitlo-modal .sv-upd{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:6px;row-gap:1px;padding:6px 10px;margin:6px 0 0;border-radius:12px}
 #svitlo-modal .sv-upd b{font-size:13.5px}
 #svitlo-modal .sv-upd span{font-size:11.5px}
-#svitlo-modal .sv-pick{margin:10px 0}
-#svitlo-modal .sv-pick-head{font-size:10.5px;margin-bottom:6px}
-#svitlo-modal .sv-pick-rows{display:flex;flex-wrap:wrap;gap:6px 12px}
-#svitlo-modal .sv-pick-row{margin-bottom:0;gap:5px}
-#svitlo-modal .sv-prov{font-size:10.5px;padding:5px 8px;border-radius:8px}
 #svitlo-modal .sv-q{font-size:14px;min-width:46px;padding:6px 9px;border-radius:10px}
-#svitlo-modal .sv-hint{margin-top:6px}
 #svitlo-modal .sv2-tabs{gap:6px;margin:0 0 8px}
 #svitlo-modal .sv2-tab{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:6px;row-gap:0;padding:7px 6px;border-radius:10px}
 #svitlo-modal .sv2-tab b{font-size:13px}
 #svitlo-modal .sv2-tab span{font-size:11.5px}
 #svitlo-modal .sv2-note{font-size:12px;padding:6px 9px;margin-bottom:8px;border-radius:10px}
-#svitlo-modal .sv2-card{padding:9px 10px 5px;border-radius:14px;margin-bottom:8px}
-#svitlo-modal .sv2-card-head{margin-bottom:2px;gap:4px 8px}
-#svitlo-modal .sv2-title{font-size:13px;gap:5px}
-#svitlo-modal .sv2-title svg{width:16px;height:16px}
-#svitlo-modal .sv2-legend{font-size:10.5px}
-#svitlo-modal .sv2-legend i{width:10px;height:10px;border-radius:3px;margin:0 4px 0 7px;vertical-align:-1px}
-#svitlo-modal .sv2-legend i:first-child{margin-left:0}
-#svitlo-modal .sv2-track-now{padding-top:28px}
-#svitlo-modal .sv2-bar{height:18px;border-radius:9px}
-#svitlo-modal .sv2-now{height:37px}
-#svitlo-modal .sv2-now::after{width:11px;height:11px;margin-left:-5.5px;bottom:-5.5px}
-#svitlo-modal .sv2-now-pill{font-size:11px;padding:3px 8px;border-radius:8px}
-#svitlo-modal .sv2-labels{height:18px;margin-top:3px}
-#svitlo-modal .sv2-labels-2{height:32px}
-#svitlo-modal .sv2-lb{top:5px;font-size:10.5px}
-#svitlo-modal .sv2-lb-2{top:19px}
-#svitlo-modal .sv2-sum{gap:6px;margin-bottom:10px}
-#svitlo-modal .sv2-sumc{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:8px;row-gap:1px;padding:7px 10px;border-radius:12px}
-#svitlo-modal .sv2-sumc-top{display:contents;font-size:11px}
-#svitlo-modal .sv2-sumc-top>span:last-child{grid-column:2;grid-row:1;font-size:11px;font-weight:800;color:rgba(255,255,255,0.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#svitlo-modal .sv2-ico{grid-column:1;grid-row:1 / 3;width:30px;height:30px;border-radius:9px}
-#svitlo-modal .sv2-ico svg{width:18px;height:18px}
-#svitlo-modal .sv2-sumc b{grid-column:2;grid-row:2;font-size:15.5px}
-#svitlo-modal .sv2-list-head{font-size:13px;gap:6px;margin:0 0 6px}
-#svitlo-modal .sv2-list-head svg{width:16px;height:16px}
-#svitlo-modal .sv2-list{gap:5px;margin-bottom:10px}
-#svitlo-modal .sv2-p{grid-template-columns:30px minmax(0,1fr) auto;gap:8px;padding:6px 9px;border-radius:12px}
-#svitlo-modal .sv2-p-ico{width:30px;height:30px;border-radius:9px}
-#svitlo-modal .sv2-p-ico svg{width:18px;height:18px}
-#svitlo-modal .sv2-p-main{gap:1px}
-#svitlo-modal .sv2-p-main b{font-size:14.5px}
-#svitlo-modal .sv2-p-main span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#svitlo-modal .sv2-p-side{gap:2px}
-#svitlo-modal .sv2-p-dur{font-size:11.5px}
-#svitlo-modal .sv2-p-pill{font-size:10.5px;padding:2px 8px;border-radius:8px}
-#svitlo-modal .sv2-p-left{font-size:10.5px}
-#svitlo-modal .sv-was{font-size:12px;padding-top:6px}
-#svitlo-modal .sv-all>summary{padding:6px 2px 8px}
-#svitlo-modal .svitlo-op{margin-bottom:10px}
-#svitlo-modal .svitlo-oq{padding:7px 2px}
-#svitlo-modal .sv2-mini{margin-top:6px;height:7px}
-/* Вузькі телефони (до 374 px): у підсумках — без значків (місце для «13 год 30 хв»),
-   у поточному періоді «Зараз · увімкнуть через …» — під часом, а не збоку */
+/* Вузькі телефони (до 374 px): дата у вкладці — під днем */
 @media (max-width:374px){
-  #svitlo-modal .sv2-sumc{grid-template-columns:minmax(0,1fr);padding:7px 9px}
-  #svitlo-modal .sv2-ico{display:none}
-  #svitlo-modal .sv2-sumc-top>span:last-child{grid-column:1}
-  #svitlo-modal .sv2-sumc b{grid-column:1;font-size:15px}
-  #svitlo-modal .sv2-p{gap:7px;padding:6px 8px}
-  #svitlo-modal .sv2-p-main b{font-size:14px}
-  #svitlo-modal .sv2-p-now{grid-template-columns:30px minmax(0,1fr)}
-  #svitlo-modal .sv2-p-now .sv2-p-side{grid-column:2;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 6px;text-align:left}
   #svitlo-modal .sv2-tab{flex-direction:column;align-items:center;row-gap:1px}
 }
 
-/* БЕТА: «Лампочка» у вікні графіка (21.12.2026) — неон: зелена, коли світло є, червона, коли немає; під нею — до котрої
-   й скільки ще, далі сьогодні та шкала доби тими самими кольорами. Лише з ?tiles=1 (svitloLampHtml у app.js) */
+/* «Лампочка» у вікні графіка (для всіх з 21.12.2026) — неон: зелена, коли світло є, червона, коли немає; під нею — до котрої
+   й скільки ще, далі сьогодні та шкала доби тими самими кольорами (svitloLampHtml у app.js) */
 .svb-body{font-variant-numeric:tabular-nums}
 .svb-on,.svb-i-on{--sv:#3dff9a;--glow:0,255,128}
 .svb-off,.svb-i-off{--sv:#ff4a66;--glow:255,24,64}
+/* графіка на цю добу для черги ще немає — сіра, без сяйва */
+.svb-none{--sv:#56668a}
 .svb-i-on,.svb-i-off{color:var(--sv)}
 #svitlo-modal .svb-body>.sv2-tabs{margin-top:9px}
 #svitlo-modal .svb-body>.sv-upd{margin:0 0 8px}
@@ -1535,10 +1387,13 @@ button.sup-ph-add:disabled{opacity:0.6;cursor:default}
 #svitlo-modal .svb-cards .svb-q{display:flex;flex-direction:column;align-items:center;padding:8px 2px 16px}
 /* Неонова лінія під кожною чергою */
 .svb-q::before{content:'';position:absolute;left:20%;right:20%;bottom:5px;height:3px;border-radius:2px;background:var(--sv);box-shadow:0 0 5px rgba(var(--glow),0.95),0 0 13px rgba(var(--glow),0.7)}
+.svb-q.svb-none::before{box-shadow:none}
 .svb-cards small{font-size:10.5px;letter-spacing:0.5px}
 .svb-cards svg{width:44px;height:44px;margin:5px 0 4px;filter:drop-shadow(0 0 2px rgba(var(--glow),0.8)) drop-shadow(0 0 9px rgba(var(--glow),0.65))}
 .svb-cards em{font-size:11.5px;font-style:normal;font-weight:700;color:#ff8a9c}
 .svb-cards .svb-i-on~em{color:#6dffb3}
+.svb-cards .svb-i-day{color:#8a97b0;filter:none}
+.svb-cards .svb-i-day~em{color:#aab6cc}
 .svb-cards b{font-size:13px;font-weight:800;overflow-wrap:anywhere}
 .svb{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;padding:18px 0 2px;text-align:center}
 .svb>svg{width:min(116px,17vh);height:min(116px,17vh);filter:drop-shadow(0 0 3px rgba(var(--glow),0.95)) drop-shadow(0 0 11px rgba(var(--glow),0.75)) drop-shadow(0 0 30px rgba(var(--glow),0.55))}
