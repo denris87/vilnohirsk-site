@@ -1,0 +1,311 @@
+// «Вакансії» й «Барахолка» (22.12.2026): неонові картки й вікно для читання — замість шторки, що накривала сусідні
+// картки й читалась важко. Поки бета (vilnohirsk.online/?tiles=1): решта бачить звичайні картки (див. ogNew в app.js).
+// Файл стоїть ПЕРЕД app.js: збережені дані той малює одразу, тож картки мають бути вже готові.
+
+const OG_ICONS = {
+  // джерело вакансії
+  dcz: 'M3.4 9 12 3.8 20.6 9zM6 9.4v7.4M10 9.4v7.4M14 9.4v7.4M18 9.4v7.4M4.6 17h14.8M3.4 20.2h17.2',
+  workua: 'M12 3.2a8.8 8.8 0 1 0 0 17.6 8.8 8.8 0 0 0 0-17.6zM3.4 12h17.2M12 3.4c4.8 5 4.8 12.2 0 17.2M12 3.4c-4.8 5-4.8 12.2 0 17.2',
+  local: 'M9 11.4a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8zM2.8 19.6c.3-3.4 2.9-5.4 6.2-5.4s5.9 2 6.2 5.4M15.6 4.9a3.4 3.4 0 0 1 0 6.2M17.6 14.7c2.1.7 3.4 2.4 3.6 4.9',
+  // розділи барахолки
+  device: 'M7.2 2.9h9.6v18.2H7.2zM10.8 18.2h2.4',
+  wear: 'M8.6 3.8 3.2 6.7l2 4.2 2.2-1v10.4h9.2V9.9l2.2 1 2-4.2-5.4-2.9c-.5 1.6-1.8 2.5-3.4 2.5s-2.9-.9-3.4-2.5z',
+  box: 'M12 3.4 4 7.6v8.8l8 4.2 8-4.2V7.6zM4.3 7.8 12 12l7.7-4.2M12 12v8.3',
+  // подробиці
+  time: 'M12 3.4a8.6 8.6 0 1 0 0 17.2 8.6 8.6 0 0 0 0-17.2zM12 7.4V12l3.2 2',
+  week: 'M4.4 5.8h15.2v14.4H4.4zM4.4 10.2h15.2M8.6 3.4v4M15.4 3.4v4',
+  paper: 'M6.2 3.4h7.9l3.7 3.7v13.5H6.2zM13.9 3.6v3.8h3.8M9.2 12.2h5.6M9.2 16h5.6',
+  shield: 'M12 3.2 19 6v5.4c0 4.4-2.9 7.6-7 9.4-4.1-1.8-7-5-7-9.4V6zM8.9 11.9l2.2 2.2 4.1-4.3',
+  study: 'M2.6 9.4 12 5l9.4 4.4L12 13.8zM6.6 11.5v4.7c3 2.4 7.8 2.4 10.8 0v-4.7M21.4 9.6v5',
+  star: 'M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z',
+  list: 'M4.2 6.6l1.5 1.5 2.7-3M4.2 13l1.5 1.5 2.7-3M4.2 19.2l1.5 1.5 2.7-3M12 6.8h8M12 13.2h8M12 19.4h8',
+  gift: 'M4.4 9h15.2v3.8H4.4zM5.8 12.8v7.6h12.4v-7.6M12 9v11.4M12 8.8c-2.6 0-4.6-1-4.6-2.9 0-2.7 3.9-2.7 4.6 2.9.7-5.6 4.6-5.6 4.6-2.9 0 1.9-2 2.9-4.6 2.9z',
+  pin: 'M12 21c4.4-4.8 6.7-8.1 6.7-11a6.7 6.7 0 0 0-13.4 0c0 2.9 2.3 6.2 6.7 11zM12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  spark: 'M12 3.2c.8 5 2.8 7.4 8 8.8-5.2 1.4-7.2 3.8-8 8.8-.8-5-2.8-7.4-8-8.8 5.2-1.4 7.2-3.8 8-8.8z',
+  firm: 'M4.8 20.4V4.2h9.4v16.2M14.2 9.6h5v10.8M3.2 20.4h17.6M8 8.2h3M8 12h3M8 15.8h3',
+  photo: 'M3.8 7.6h3.8l1.6-2.5h5.6l1.6 2.5h3.8v11.6H3.8zM12 9.9a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
+  phone: 'M7.2 3.3h2.7l1.5 4.2-2.2 1.7a12 12 0 0 0 5.6 5.6l1.7-2.2 4.2 1.5v2.7a2.6 2.6 0 0 1-2.8 2.6C10.5 18.9 5.1 13.5 4.6 6.1a2.6 2.6 0 0 1 2.6-2.8z',
+  out: 'M7 17 17 7M8.6 7H17v8.4',
+  next: 'm9.5 5.5 6.5 6.5-6.5 6.5',
+  prev: 'M14.5 5.5 8 12l6.5 6.5',
+  close: 'M6 6l12 12M18 6 6 18'
+};
+const OG_COLORS = { dcz: '56,189,248', workua: '46,229,157', local: '255,204,0', vip: '255,184,28', device: '86,156,255', wear: '255,104,190', box: '46,229,197' };
+const OG_MONTHS = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+// Рядки, якими центр зайнятості закінчує кожен опис: «Освіта: …», «Графік: …»
+const OG_FACTS = { 'Освіта': 'study', 'Досвід': 'star', 'Вимоги': 'list', 'Графік': 'week', 'Характер': 'paper', 'Умови': 'shield', 'Соцпакет': 'gift' };
+
+const ogItems = new Map(); // картка (data-og) → { kind: 'job' | 'flea', item }
+let ogWin = null;          // відкрите вікно: { el, id, data, from, at }; from — картка, at — коли відкрили
+let ogLast = null;         // останнє відкрите — для кнопки «Вперед» у браузері
+
+function ogIcon(name) {
+  return `<svg class="og-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${OG_ICONS[name]}"/></svg>`;
+}
+
+// ---- Тексти. Слова ті самі, що й в оголошенні: міняється лише вигляд ----
+function ogClean(v) { return String(v == null ? '' : v).replace(/\r/g, '').trim(); }
+// Центр зайнятості пише назви й описи з малої літери
+function ogCap(v) { const s = ogClean(v); return s.charAt(0).toUpperCase() + s.slice(1); }
+function ogEmpty(v) { return !ogClean(v) || /^(-|—|не вказано|не визначено|невизначено)$/i.test(ogClean(v)); }
+// «8700 грн» → «8 700» і дрібніше «грн»
+function ogMoney(v) {
+  const s = ogClean(v).replace(/\d+/g, d => (d.length > 3 && d.length < 8 ? d.replace(/\B(?=(\d{3})+$)/g, '\u00a0') : d));
+  const m = s.match(/^(.*\d)\s*(?:грн\.?|₴)$/i);
+  return m ? `${escapeHTML(m[1])}<small> грн</small>` : escapeHTML(s);
+}
+// «21.12.26» → «21 грудня»; дату, яку не розібрати («Нещодавно»), лишаємо як є
+function ogDate(v) {
+  const t = parseDczDate(v);
+  if (!t) return ogClean(v);
+  const d = new Date(t), n = getKyivNow();
+  const ago = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - d) / 864e5);
+  if (ago === 0) return 'сьогодні';
+  if (ago === 1) return 'вчора';
+  return `${d.getDate()} ${OG_MONTHS[d.getMonth()]}${Math.abs(ago) > 300 ? ' ' + d.getFullYear() : ''}`;
+}
+// Номери з рядка (буває й два): { calls: [{ show, tel }], rest } — rest: що написано, крім номерів («Олена»)
+function ogPhones(v) {
+  const s = ogClean(v), calls = [];
+  const add = (nine) => { const tel = '+380' + nine; if (!calls.some(c => c.tel === tel)) calls.push({ tel, show: `0${nine.slice(0, 2)} ${nine.slice(2, 5)} ${nine.slice(5, 7)} ${nine.slice(7)}` }); };
+  let rest = s.replace(/(?:\+?\s?3[\s-]?8[\s(-]*)?0[\s-]?\d{2}[\s().-]*\d(?:[\s().-]*\d){6}(?!\d)/g, m => { add(m.replace(/\D/g, '').slice(-9)); return ' '; });
+  const digits = rest.replace(/\D/g, '');
+  if (!calls.length && digits.length === 9) { add(digits); rest = ''; } // таблиця з'їла перший нуль
+  else if (!calls.length && digits.length > 4) { calls.push({ tel: rest.replace(/[^0-9+]/g, ''), show: s }); rest = ''; }
+  rest = rest.replace(/^[\s,;:/|+()-]+|[\s,;:/|+()-]+$/g, '').replace(/\s+/g, ' ');
+  return { calls: calls.slice(0, 3), rest: ogEmpty(rest) ? '' : rest };
+}
+// Опис із центру зайнятості: обов'язки (points) й рядки «Освіта: …» (facts). Чого не впізнали — лишається в описі
+function ogParseJob(text) {
+  const out = { body: [], facts: [], place: '', no: '' };
+  let last = null; // рядок одразу під «Вимоги: …» — її продовження
+  ogClean(text).split('\n').forEach(raw => {
+    const line = raw.trim();
+    if (!line) { last = null; return; }
+    const place = line.match(/^\u{1F4CD}\s*(.+)$/u), m = line.match(/^[^\p{L}№]*(№ вакансії|[\p{L}]+)\s*:\s*(.*)$/u);
+    if (place) { out.place = place[1]; last = null; return; }
+    if (m && m[1] === '№ вакансії') { out.no = m[2]; last = null; return; }
+    if (m && OG_FACTS[m[1]]) { last = [m[1], m[2].replace(/\s*\(\d{3}\)/g, ''), OG_FACTS[m[1]]]; out.facts.push(last); return; }
+    if (last) last[1] = (last[1] + '\n' + line).trim(); else out.body.push(line);
+  });
+  return out;
+}
+// Довгий опис — пунктами: їх легше читати. Ділимо за «;» (не в дужках) і за реченнями
+function ogPoints(text) {
+  const parts = [], end = /;\s*(?![^(]*\))|\.\s+(?=[А-ЯІЇЄҐ])/g;
+  let from = 0, m;
+  while ((m = end.exec(text))) {
+    const word = text.slice(from, m.index).match(/[^\s.,;:()«»"]*$/)[0];
+    if (m[0][0] === '.' && word.length < 4 && !/\d/.test(word)) continue; // «ім.», «вул.» — не кінець речення
+    parts.push(text.slice(from, m.index)); from = m.index + m[0].length;
+  }
+  parts.push(text.slice(from));
+  return parts.map(p => ogCap(p.replace(/[\s;]+$/, ''))).filter(Boolean);
+}
+function ogBodyHtml(lines) {
+  return lines.map(line => {
+    const p = ogPoints(line);
+    if (p.length < 3 && !(p.length === 2 && line.length > 200)) return `<p>${escapeHTML(ogCap(line))}</p>`;
+    return `<ul>${p.map(x => `<li>${escapeHTML(x.replace(/([^.])\.$/, '$1'))}</li>`).join('')}</ul>`;
+  }).join('');
+}
+// Текст, який писала людина, — рядками, як вона його набрала; рядки з «•» чи «-» на початку — пунктами
+function ogPlainHtml(text) {
+  const out = []; // [чи це список, рядки]
+  let gap = true;
+  ogCap(text).split('\n').forEach(raw => {
+    const line = raw.trim(), li = /^[•●▪*·–—-]\s+\S/.test(line), last = out[out.length - 1];
+    if (!line) { gap = true; return; }
+    if (!last || last[0] !== li || (gap && !li)) out.push([li, [line]]); else last[1].push(line);
+    gap = false;
+  });
+  return out.map(([li, lines]) => li ? `<ul>${lines.map(l => `<li>${escapeHTML(l.replace(/^\S+\s+/, ''))}</li>`).join('')}</ul>` : `<p>${lines.map(escapeHTML).join('<br>')}</p>`).join('');
+}
+// Подробиці плитками: короткі — по дві в ряд, довгі — на всю ширину (короткій без пари — теж уся ширина)
+function ogFactsHtml(facts) {
+  const list = facts.filter(f => !ogEmpty(f[1])), long = f => f[1].length > 32 || f[1].includes('\n');
+  const small = list.filter(f => !long(f)), big = list.filter(long);
+  const tile = (f, wide) => `<div class="og-fact${wide ? ' og-wide' : ''}"><dt>${ogIcon(f[2])}${escapeHTML(f[0])}</dt><dd>${escapeHTML(ogCap(f[1]))}</dd></div>`;
+  const html = small.map((f, i) => tile(f, small.length % 2 === 1 && i === small.length - 1)).join('') + big.map(f => tile(f, true)).join('');
+  return html ? `<dl class="og-facts">${html}</dl>` : '';
+}
+function ogCallsHtml(phone, link) {
+  const p = ogPhones(phone);
+  let html = link ? `<a class="og-call og-link" href="${escapeHTML(link)}" target="_blank" rel="noopener">Відгукнутися${ogIcon('out')}</a>` : '';
+  html += p.calls.map(c => `<a class="og-call" href="tel:${escapeHTML(c.tel)}">${ogIcon('phone')}${escapeHTML(c.show)}</a>`).join('');
+  return (p.rest ? `<p>${escapeHTML(p.rest)}</p>` : '') + html;
+}
+
+// ---- Картки ----
+function ogJobColor(job) { return job.isVip || job.vip ? 'vip' : jobSourceKey(job); }
+// Сервер вакансій ріже назву роботодавця на сотому знаку — показуємо, що це не кінець
+function ogFirm(job) { const s = ogClean(job.company); return ogEmpty(s) ? '' : s.length === 100 ? s.trimEnd() + '…' : s; }
+function ogSalary(job) { const s = ogClean(job.salary); return !s || s === '-' ? '' : ogMoney(/^\d+$/.test(s) ? s + ' грн' : s); }
+function ogJobCard(job, id) {
+  ogItems.set(id, { kind: 'job', item: job });
+  const src = jobSourceKey(job), vip = job.isVip || job.vip, date = ogDate(job.date), firm = ogFirm(job);
+  return `<button type="button" class="og-c og-cj${vip ? ' og-vip' : ''}" style="--rgb:${OG_COLORS[ogJobColor(job)]}" data-og="${escapeHTML(id)}" aria-haspopup="dialog">
+    <span class="og-top"><span class="og-src">${ogIcon(src)}${escapeHTML(JOB_SOURCES[src].badge)}</span>${date ? `<span class="og-date">${escapeHTML(date)}</span>` : ''}</span>
+    <span class="og-name">${escapeHTML(ogCap(job.title) || 'Без назви')}${job.isNewItem ? NEW_BADGE_HTML : ''}</span>
+    ${firm ? `<span class="og-firm">${escapeHTML(firm)}</span>` : ''}
+    ${ogEmpty(job.employment) ? '' : `<span class="og-em">Зайнятість: <b>${escapeHTML(ogClean(job.employment))}</b></span>`}
+    <span class="og-low"><span class="og-price">${ogSalary(job)}</span><span class="og-go">Деталі${ogIcon('next')}</span></span>
+    ${vip ? '<span class="og-vb">VIP</span>' : ''}
+  </button>`;
+}
+function ogFleaKind(item) { const c = ogClean(item.category).toLowerCase(); return c.includes('електрон') ? 'device' : c.includes('одяг') ? 'wear' : 'box'; }
+function ogFleaPrice(item) {
+  const s = ogClean(item.price);
+  if (!s) return 'Ціна договірна';
+  return ogMoney(/\d/.test(s) && !/грн|₴|\$|€|дол/i.test(s) ? s + ' грн' : s);
+}
+function ogFleaCard(item, id) {
+  ogItems.set(id, { kind: 'flea', item });
+  const kind = ogFleaKind(item), vip = isVipFlag(item.vip), n = item.photos.length, url = n ? getDriveImageUrl(item.photos[0]) : '';
+  return `<button type="button" class="og-c og-cf${vip ? ' og-vip' : ''}" style="--rgb:${OG_COLORS[vip ? 'vip' : kind]}" data-og="${escapeHTML(id)}" aria-haspopup="dialog">
+    <span class="og-pic">${ogIcon(kind)}${url ? `<img alt="" src="${escapeHTML(url)}" loading="lazy" decoding="async">` : ''}${n > 1 ? `<span class="og-count">${ogIcon('photo')}${n}</span>` : ''}</span>
+    <span class="og-in">
+      <span class="og-src">${escapeHTML(ogClean(item.category))}${ogEmpty(item.condition) ? '' : `<i>${escapeHTML(ogClean(item.condition))}</i>`}</span>
+      <span class="og-price">${ogFleaPrice(item)}</span>
+      <span class="og-name">${escapeHTML(ogCap(item.title))}${item.isNewItem ? NEW_BADGE_HTML : ''}</span>
+      <span class="og-go">Опис${ogIcon('next')}</span>
+    </span>
+    ${vip ? '<span class="og-vb">VIP</span>' : ''}
+  </button>`;
+}
+
+// ---- Вікно для читання ----
+function ogJobView(job) {
+  const src = jobSourceKey(job), p = src === 'dcz' ? ogParseJob(job.description) : null;
+  const url = ogClean(job.url), tel = /^tel:/i.test(url) ? url.slice(4) : '';
+  const facts = p ? p.facts.slice() : [];
+  if (!ogEmpty(job.employment)) facts.unshift(['Зайнятість', ogClean(job.employment), 'time']);
+  // «Вільногірськ, Кам'янський район, … область (… міська ТГ)» — на сайті міста досить назви міста
+  if (p && p.place) facts.push(['Локація', /^Вільногірськ(,|$)/.test(p.place) ? 'Вільногірськ' : p.place, 'pin']);
+  const text = p ? ogBodyHtml(p.body) : ogPlainHtml(job.description), date = ogDate(job.date);
+  return {
+    color: ogJobColor(job), photos: [], cls: 'og-wj',
+    top: `<span class="og-src">${ogIcon(src)}${escapeHTML(JOB_SOURCES[src].badge)}</span>${date ? `<span class="og-date">${escapeHTML(date)}</span>` : ''}`,
+    title: ogCap(job.title) || 'Без назви', under: ogFirm(job) ? ogIcon('firm') + `<span>${escapeHTML(ogFirm(job))}</span>` : '',
+    price: ogSalary(job), text, facts: ogFactsHtml(facts), foot: p && p.no ? `№ вакансії: ${escapeHTML(p.no)}` : '',
+    calls: ogCallsHtml(ogClean(job.phone) || tel, safeHttpUrl(url))
+  };
+}
+function ogFleaView(item) {
+  const kind = ogFleaKind(item);
+  return {
+    color: isVipFlag(item.vip) ? 'vip' : kind, photos: item.photos.map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
+    top: `<span class="og-src">${ogIcon(kind)}${escapeHTML(ogClean(item.category))}</span>`,
+    title: ogCap(item.title), under: '', price: ogFleaPrice(item), text: ogEmpty(item.description) || ogClean(item.description) === 'Без опису' ? '' : ogPlainHtml(item.description),
+    facts: ogFactsHtml([['Стан', ogClean(item.condition), 'spark'], ['Локація', ogClean(item.location), 'pin']]), foot: '',
+    calls: ogCallsHtml(item.phone)
+  };
+}
+function ogPhotosHtml(photos, title) {
+  if (!photos.length) return '';
+  const n = photos.length, alt = i => escapeHTML(`${title} — фото ${i + 1} з ${n}`);
+  const slides = photos.map((u, i) => `<button type="button" class="og-sl" data-og-photo="${i}" aria-label="Збільшити фото ${i + 1} з ${n}">${ogIcon('photo')}<img class="og-bg" src="${escapeHTML(u)}" alt=""${i ? ' loading="lazy"' : ''} decoding="async"><img class="og-im" src="${escapeHTML(u)}" alt="${alt(i)}"${i ? ' loading="lazy"' : ''} decoding="async"></button>`).join('');
+  return `<div class="og-ph"><div class="og-box"><div class="og-tr">${slides}</div>`
+    + (n > 1 ? `<button type="button" class="og-ar og-pv" data-og-step="-1" aria-label="Попереднє фото">${ogIcon('prev')}</button><button type="button" class="og-ar og-nx" data-og-step="1" aria-label="Наступне фото">${ogIcon('next')}</button><span class="og-n" aria-hidden="true">1 / ${n}</span>` : '')
+    + `</div>${n > 1 ? `<div class="og-ths">${photos.map((u, i) => `<button type="button" class="og-th${i ? '' : ' on'}" data-og-go="${i}" aria-label="Фото ${i + 1}"><img src="${escapeHTML(u)}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>` : ''}</div>`;
+}
+function ogShow(id, data, from) {
+  ogHide(true);
+  const v = data.kind === 'job' ? ogJobView(data.item) : ogFleaView(data.item);
+  const el = document.createElement('div');
+  el.id = 'og-window';
+  // custom-modal-overlay.active: за цим класом решта сайту знає, що відкрите вікно й прокручувати сторінку під ним не слід
+  el.className = 'custom-modal-overlay active og-w ' + v.cls + (v.photos.length ? ' og-has' : '');
+  el.style.setProperty('--rgb', OG_COLORS[v.color]);
+  el.innerHTML = `<div class="og-p" role="dialog" aria-modal="true" aria-labelledby="og-title" tabindex="-1">
+      <div class="og-h">${v.top}<button type="button" class="og-x" data-og-close aria-label="Закрити">${ogIcon('close')}</button></div>
+      <div class="og-s">${ogPhotosHtml(v.photos, v.title)}
+        <div class="og-b">
+          <h3 id="og-title">${escapeHTML(v.title)}</h3>
+          ${v.under ? `<p class="og-under">${v.under}</p>` : ''}${v.price ? `<p class="og-price">${v.price}</p>` : ''}
+          ${v.text ? `<div class="og-text">${v.text}</div>` : ''}${v.facts}${v.foot ? `<p class="og-foot">${v.foot}</p>` : ''}
+        </div></div>
+      ${v.calls ? `<div class="og-f">${v.calls}</div>` : ''}
+    </div>`;
+  el.addEventListener('click', ogClick);
+  const track = el.querySelector('.og-tr');
+  if (track) track.addEventListener('scroll', () => ogPhotoSync(el), { passive: true });
+  document.body.appendChild(el);
+  document.body.style.overflow = 'hidden';
+  ogWin = { el, id, data, from, at: Date.now() }; ogLast = { id, data };
+  el.querySelector('.og-p').focus({ preventScroll: true });
+}
+function ogHide(silent) {
+  if (!ogWin) return;
+  const { el, from } = ogWin;
+  ogWin = null; el.remove();
+  if (!document.querySelector('.custom-modal-overlay.active') && !document.querySelector('.image-modal.active')) document.body.style.overflow = '';
+  if (!silent && from && from.isConnected) from.focus({ preventScroll: true });
+}
+function ogOpen(id, from) {
+  const data = ogItems.get(id);
+  if (!data) return;
+  ogShow(id, data, from);
+  // Окремий крок в історії: «Назад» закриває вікно, а розділ під ним лишається там, де був
+  try { history.pushState(Object.assign({}, history.state, { og: 1 }), ''); } catch (e) {}
+}
+function ogClose() {
+  if (history.state && history.state.og) { history.back(); return; } // закриє ogOwnsPop
+  ogHide();
+}
+// Крок по історії, який стосується вікна (викликає popstate в app.js): true — далі нічого не робити
+function ogOwnsPop(st) {
+  const photo = document.querySelector('.image-modal.active');
+  if (ogWin && photo) { // «Назад» над фото на весь екран — закрити лише фото
+    photo.classList.remove('active');
+    try { history.pushState(Object.assign({}, st, { og: 1 }), ''); } catch (e) {}
+    return true;
+  }
+  if (ogWin) { ogHide(); return true; }
+  if (st.og) { // «Вперед» — знову те саме вікно, якщо розділ ще відкритий
+    if (ogLast && document.documentElement.classList.contains('section-open')) ogShow(ogLast.id, ogLast.data, null);
+    return true;
+  }
+  return false;
+}
+
+// ---- Фото у вікні ----
+function ogPhotoAt(el) { const t = el.querySelector('.og-tr'); return t && t.clientWidth ? Math.round(t.scrollLeft / t.clientWidth) : 0; }
+function ogPhotoGo(el, i) {
+  const t = el.querySelector('.og-tr'), n = t.children.length;
+  t.scrollTo({ left: ((i + n) % n) * t.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+function ogPhotoSync(el) {
+  const i = ogPhotoAt(el), n = el.querySelector('.og-n');
+  if (!n || el.dataset.i === String(i)) return;
+  el.dataset.i = i;
+  n.textContent = `${i + 1} / ${el.querySelector('.og-tr').children.length}`;
+  el.querySelectorAll('.og-th').forEach((t, k) => t.classList.toggle('on', k === i));
+}
+function ogClick(e) {
+  e.stopPropagation(); // інакше загальний обробник кліків закрив би розділ під вікном
+  const at = s => e.target.closest(s);
+  if (e.target === e.currentTarget && Date.now() - ogWin.at < 400) return; // другий дотик подвійного натискання по картці
+  if (e.target === e.currentTarget || at('[data-og-close]')) { ogClose(); return; }
+  const photo = at('[data-og-photo]'), go = at('[data-og-go]'), step = at('[data-og-step]');
+  if (photo) openImageModal(ogFleaView(ogWin.data.item).photos, +photo.dataset.ogPhoto, e);
+  else if (go) ogPhotoGo(ogWin.el, +go.dataset.ogGo);
+  else if (step) ogPhotoGo(ogWin.el, ogPhotoAt(ogWin.el) + +step.dataset.ogStep);
+}
+
+document.addEventListener('click', e => {
+  const card = e.target.closest && e.target.closest('.og-c[data-og]');
+  if (card) ogOpen(card.dataset.og, card);
+});
+document.addEventListener('keydown', e => {
+  if (!ogWin) return;
+  const photo = document.querySelector('.image-modal.active');
+  if (e.key === 'Escape') { if (photo) { photo.classList.remove('active'); return; } ogClose(); return; }
+  if (photo) return;
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && ogWin.el.querySelector('.og-ar')) { e.preventDefault(); ogPhotoGo(ogWin.el, ogPhotoAt(ogWin.el) + (e.key === 'ArrowRight' ? 1 : -1)); return; }
+  if (e.key !== 'Tab') return; // Tab ходить лише по вікну
+  const all = [...ogWin.el.querySelectorAll('button,a[href]')].filter(x => x.offsetParent), first = all[0], last = all[all.length - 1], cur = document.activeElement;
+  if (!ogWin.el.contains(cur) || (e.shiftKey ? cur === first || cur.classList.contains('og-p') : cur === last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+});
+// Фото не завантажилось — прибрати його: на картці лишається малюнок розділу
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.closest('.og-c,.og-w')) t.remove(); }, true);

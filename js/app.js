@@ -1132,6 +1132,7 @@ window.addEventListener('popstate', (e) => {
   // У кабінеті «Назад» повертає з підекрана («Сповіщення», «Мої оголошення») на головний екран кабінету
   if (alarmTorchIsOpen()) { alarmTorchClose(true); return; } // «Назад», коли світить ліхтарик, — вимикає його
   const st = e.state || {};
+  if (typeof ogOwnsPop === 'function' && ogOwnsPop(st)) return; // вікно вакансії чи товару (js/ogoloshennya.js)
   if (typeof prOwnsPop === 'function' && prOwnsPop(st)) return; // «Проблеми міста»: крок назад усередині розділу (js/problems.js)
   const root = document.documentElement;
   // Кабінет відкрили з розділу (щоб увійти й подати оголошення) — «Назад» повертає в той самий розділ
@@ -4020,6 +4021,9 @@ function buildDropdown(id, photosHtml, details) {
   return `<div class="shop-details-dropdown" id="${id}" onclick="event.stopPropagation()"><div class="shop-inner-list">${photosHtml}${items}</div></div>`;
 }
 
+// Вакансії й барахолка: неонові картки й вікно для читання замість шторки (js/ogoloshennya.js). Поки бета
+function ogNew() { return typeof ogJobCard === 'function' && document.documentElement.classList.contains('beta-mode'); }
+
 function toggleShop(detailsId, tileElement) {
   const dropdown = document.getElementById(detailsId); if (!dropdown) return;
   const isOpen = dropdown.classList.contains('open'); closeAllShopDropdowns();
@@ -4239,9 +4243,10 @@ function renderFleaMarketList(items, hasMore = false) {
   
   if (!items || !items.length) { cont.innerHTML = rulesHtml + '<div class="empty-msg">Оголошень у цій категорії немає</div>'; return; }
   const sortedItems = [...items.filter(item => isVipFlag(item.vip)).reverse(), ...items.filter(item => !isVipFlag(item.vip))];
-  let html = rulesHtml + '<div class="shops-tile-grid">';
+  let html = rulesHtml + `<div class="${ogNew() ? 'og-g og-gf' : 'shops-tile-grid'}">`;
   sortedItems.forEach((item, i) => {
     const id = 'flea-detail-' + i; 
+    if (ogNew()) { html += ogFleaCard(item, id); return; }
     let thumbUrl = item.photos.length > 0 ? getDriveImageUrl(item.photos[0]) : '';
     const thumb = thumbUrl ? `<img alt="Фото товару" src="${escapeHTML(thumbUrl)}" loading="lazy" decoding="async" onload="this.style.opacity='1'" style="opacity:0; transition:opacity 0.3s ease;">` : `<span style="font-size:28px;">📦</span>`;
     let priceText = item.price ? String(item.price).trim() : 'Ціна договірна'; if (priceText !== "Ціна договірна" && !priceText.toLowerCase().includes("грн")) priceText += " грн";
@@ -5751,6 +5756,8 @@ function setDczSort(mode, ev) {
   if (d) d.innerHTML = renderDczListContent();
 }
 
+function jobsGridClass() { return ogNew() ? 'og-g og-gj' : 'shops-tile-grid'; }
+
 function renderDczListContent() {
   let filtered = allDczJobs.slice();
   if (dczSortMode === 'salary_asc')  filtered.sort((a, b) => parseSalaryNum(a.salary) - parseSalaryNum(b.salary));
@@ -5770,9 +5777,9 @@ function renderDczListContent() {
   let cards = '';
   filtered.forEach((job, i) => { cards += createJobCardHtml(job, i, 'd'); });
 
-  const subtitle = '<div style="font-size: 10px; color: rgba(255,255,255,0.5); padding: 10px 4px 6px; line-height: 1.4;">Офіційні вакансії з державного центру зайнятості Вільногірська</div>';
+  const subtitle = `<div ${ogNew() ? 'class="og-note"' : 'style="font-size: 10px; color: rgba(255,255,255,0.5); padding: 10px 4px 6px; line-height: 1.4;"'}>Офіційні вакансії з державного центру зайнятості Вільногірська</div>`;
 
-  const sortBar = `<div class="flea-categories-wrapper" style="padding: 2px 4px 8px;">
+  const sortBar = `<div class="flea-categories-wrapper${ogNew() ? ' og-sort' : ''}" style="padding: 2px 4px 8px;">
     <div class="flea-category-tag${dczSortMode === 'date' ? ' active' : ''}" onclick="setDczSort('date', event)">📅 Спочатку нові</div>
     <div class="flea-category-tag${dczSortMode === 'date_asc' ? ' active' : ''}" onclick="setDczSort('date_asc', event)">📅 Спочатку старі</div>
     <div class="flea-category-tag${dczSortMode === 'salary_asc' ? ' active' : ''}" onclick="setDczSort('salary_asc', event)">💵 Зарплата ↑</div>
@@ -5780,7 +5787,7 @@ function renderDczListContent() {
   </div>`;
 
   const grid = filtered.length > 0
-    ? `<div class="shops-tile-grid" style="padding-bottom:10px;">${cards}</div>`
+    ? `<div class="${jobsGridClass()}" style="padding-bottom:10px;">${cards}</div>`
     : '<div class="empty-msg" style="padding: 20px;">Немає вакансій</div>';
 
   return subtitle + sortBar + grid;
@@ -5822,6 +5829,7 @@ function jobsGroupHeadHtml(key, count) {
 }
 
 function createJobCardHtml(job, index, prefix) {
+  if (ogNew()) return ogJobCard(job, `job-${prefix}-${index}`);
   // У href пускаємо лише http(s)/tel — інше замінюємо на «пустишку»
   const rawJobUrl = String(job.url || '');
   const jobUrl = /^(https?:\/\/|tel:)/i.test(rawJobUrl) ? rawJobUrl : '#';
@@ -5903,9 +5911,10 @@ function renderJobs(jobs) {
   const regularJobs = plain.filter(j => jobSourceKey(j) === 'local');
   
   let html = '';
+  if (ogNew()) container.classList.remove('empty-msg'); // відступи й центрування «Завантаження…» карткам зайві
   if (vipJobs.length > 0) {
       html += '<div style="font-size:11px; color:var(--highlight-color); text-transform:uppercase; font-weight:800; margin-bottom:10px; text-align:left; padding-left:5px; letter-spacing: 0.5px;">🌟 VIP Вакансії</div>';
-      html += '<div class="shops-tile-grid" style="margin-bottom: 15px;">';
+      html += `<div class="${jobsGridClass()}" style="margin-bottom: 15px;">`;
       vipJobs.forEach((job, i) => { html += createJobCardHtml(job, i, 'v'); });
       html += '</div>';
   }
@@ -5916,8 +5925,8 @@ function renderJobs(jobs) {
       getStableShuffled(regularJobs, 'jobs').forEach((job, i) => { cards += createJobCardHtml(job, i, 'r'); });
       html += `<div class="jobs-group">
         ${jobsGroupHeadHtml('local', regularJobs.length)}
-        <div class="jobs-note">Оголошення, які додали місцеві підприємці та роботодавці</div>
-        <div class="shops-tile-grid" style="padding-bottom:10px;">${cards}</div>
+        <div class="${ogNew() ? 'og-note' : 'jobs-note'}">Оголошення, які додали місцеві підприємці та роботодавці</div>
+        <div class="${jobsGridClass()}" style="padding-bottom:10px;">${cards}</div>
       </div>`;
   }
 
@@ -5934,7 +5943,7 @@ function renderJobs(jobs) {
       internetJobs.forEach((job, i) => { cards += createJobCardHtml(job, i, 'i'); });
       html += `<div class="jobs-group">
         ${jobsGroupHeadHtml('workua', internetJobs.length)}
-        <div class="shops-tile-grid" style="padding-bottom:10px; padding-top:10px;">${cards}</div>
+        <div class="${jobsGridClass()}" style="padding-bottom:10px; padding-top:10px;">${cards}</div>
       </div>`;
   }
   container.innerHTML = html;
