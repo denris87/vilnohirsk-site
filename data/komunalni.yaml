@@ -69,7 +69,7 @@ services:
   - name: "Газ"
     icon: gas
     company: "Нафтогаз"
-    site: "https://my.gas.ua"
+    site: "https://my.gas.ua/login"
     meter:
       company: "«Газмережі»"
       from: 1
