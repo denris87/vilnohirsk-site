@@ -65,7 +65,9 @@ function kuTile(s, i, today) {
     + (site && ` <span class="ku-cab"><b>Особистий кабінет</b> <small>на сайті${KU_OUT}</small></span>`) + (term ? '' : KU_HOUSE) + `</${tag}>`
     + (term ? kuMeter(s.meter, term, i, today) : '') + '</div>';
 }
-// Показання в плитці: барабани лічильника — скільки днів чекати чи лишилось; остання цифра червона — ще рано, зелена — можна
+// Показання в плитці: коли передавати і кнопка. Барабани лічильника — скільки днів чекати чи лишилось — з'являються
+// за KU_SOON днів до початку й стоять до кінця строку; остання цифра червона — ще рано, зелена — можна
+const KU_SOON = 3;
 function kuMeter(m, t, i, today) {
   const word = pluralUk(t.days, 'день', 'дні', 'днів');
   const what = !t.open ? 'до початку' : t.days === 1 ? 'останній' : 'лишилось';
@@ -73,8 +75,8 @@ function kuMeter(m, t, i, today) {
   const read = t.read && !t.open ? `<small${t.read === today ? ' class="ku-now"' : ''}>зніміть ${t.read === today ? 'сьогодні' : kuDate(t.read)}</small>` : '';
   const go = kuHasWays(m) ? `<button type="button" class="ku-go" aria-expanded="${i === kuWaysOpen}" aria-controls="ku-ww${i}" onclick="kuWaysToggle(${i})"><b>Передати</b> <small>куди й як</small>${KU_CHEVRON}</button>`
     : m.link ? `<a class="ku-go" href="${escapeHTML(m.link)}" target="_blank" rel="noopener"><b>Передати</b> <small>${escapeHTML(m.how)}</small></a>` : '';
-  return `<div class="ku-tm"><p class="ku-tl">показання</p><div class="ku-w" role="img" aria-label="${!t.open ? `${t.days} ${word} ${what}` : t.days === 1 ? 'останній день' : `${what} ${t.days} ${word}`}"><span>${wheels}</span><p><b>${word}</b><small>${what}</small></p></div>`
-    + `<div class="ku-td"><b>${t.open ? `до\u00a0${kuDate(t.to)} включно` : kuWhen(t)}</b>${m.company ? `<small>${escapeHTML(m.company)}</small>` : ''}${read}</div>${go}</div>`;
+  const count = t.open || t.days <= KU_SOON ? `<div class="ku-w" role="img" aria-label="${!t.open ? `${t.days} ${word} ${what}` : t.days === 1 ? 'останній день' : `${what} ${t.days} ${word}`}"><span>${wheels}</span><p><b>${word}</b><small>${what}</small></p></div>` : '';
+  return `<div class="ku-tm"><p class="ku-tl">показання</p>${count}<div class="ku-td"><b>${t.open ? `до\u00a0${kuDate(t.to)} включно` : kuWhen(t)}</b>${m.company ? `<small>${escapeHTML(m.company)}</small>` : ''}${read}</div>${go}</div>`;
 }
 // «Куди й як передати»: телефони, онлайн і скриньки — окремою карткою під плитками, хвостик показує на свою плитку
 function kuHasWays(m) { return !!(m && m.phones.length + m.online.length + m.boxes.length); }
