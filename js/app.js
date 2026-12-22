@@ -1272,7 +1272,9 @@ function tileBadgesHtml(tabId, tile) {
     const label = b.title || String(total);
     if (tabId === 'trains') html += tileBadge(`${total}<span class="th-pill-more"> ${pluralUk(total, 'зміна', 'зміни', 'змін')}</span>`, label, 'th-pill-word');
     else if (tabId === 'alert-volunteers') html += tileBadge(`${total} ${pluralUk(total, 'збір', 'збори', 'зборів')}`, label, 'th-pill-word');
-    else if (wide) html += tileBadge(segs.map(x => `<span class="th-pill-seg">${x.ico}${x.n}</span>`).join('<span class="th-pill-div"></span>'), label);
+    // Плитка новин на телефоні — пів ряду: значок у куті, і там замість іконок типів саме число (css/komunalni.css, .th-pill-sum)
+    else if (wide) html += tileBadge(segs.map(x => `<span class="th-pill-seg">${x.ico}${x.n}</span>`).join('<span class="th-pill-div"></span>')
+      + (tile.dataset.merge === 'news' ? `<span class="th-pill-sum">${total}</span>` : ''), label);
     else html += tileBadge(String(total), label);
   });
   if (tabId === 'alert-phoenix') {
