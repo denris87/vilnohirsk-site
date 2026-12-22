@@ -69,7 +69,7 @@ services:
   - name: "Газ"
     icon: gas
     company: "Нафтогаз"
-    site: "https://gas.ua"
+    site: "https://my.gas.ua"
     meter:
       company: "«Газмережі»"
       from: 1
@@ -112,7 +112,7 @@ services:
   - name: "Квартплата"
     icon: home
     company: "УК «Жилкомсервіс»"
-    site: "https://gkh.in.ua"
+    site: "https://gkh.in.ua/signin"
 
 note: "Вчасно передані показання допомагають отримувати платіжки за фактичне споживання. Якщо пропустити терміни, нарахування можуть здійснити за розрахунковими даними."
 
