@@ -1,8 +1,6 @@
 // «Комунальні послуги» (22.12.2026): плитки світла, газу, води й квартплати — сайт постачальника та показання
 // лічильника (коли й куди передавати) — і скільки що коштує. Поки бета (vilnohirsk.online/?tiles=1): плитка на головній —
 // .beta-only, решта її не бачить. Назви, сайти, тарифи, строки — data/komunalni.yaml, вантажимо, лише коли розділ відкрили.
-// Панель «День» унизу (kuBetaHtml) — для перевірки: як буде 31-го чи 5-го. Коли відкриємо для всіх — прибрати її
-// звідси та з css/komunalni.css.
 
 // Неонові малюнки: колір послуги й контур, який світиться
 const KU_ICONS = {
@@ -23,7 +21,6 @@ const KU_ICONS = {
 };
 let kuData = null;   // { services, tariffs, note } з файлу
 let kuDrawn = 0;     // за який день намальовано розділ
-let kuBetaDay = 0;   // день, обраний на панелі бети (0 — сьогодні)
 let kuCostOpen = false; // чи розгорнуто тарифи («Скільки коштує»)
 let kuWaysOpen = -1; // у якої плитки розгорнуто «Куди й як передати» (номер; -1 — у жодної)
 
@@ -55,16 +52,18 @@ function kuNeon(icon) {
   const d = KU_ICONS[icon][1];
   return `<svg class="ku-neon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/><path class="ku-core" d="${d}"/></svg>`;
 }
-const KU_OUT = '<svg class="ku-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16 16 8M9.5 8H16v6.5"/></svg>';
-// Будинок для плитки без показань (квартплата): вікна по черзі засвічуються й гаснуть (kuWin у komunalni.css)
-const KU_HOUSE = '<svg class="ku-house" viewBox="0 0 140 86" preserveAspectRatio="xMidYMax" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 84h134M17 84V17h106v67M12 17h116M31 17V9h9v8M106 17V4M101 8h10"/><path d="M63 84V68h14v16"/></g>'
-  + [0, 1, 2, 3].map(y => [0, 1, 2, 3, 4, 5].map(x => y === 3 && (x === 2 || x === 3) ? '' : `<rect x="${24.5 + x * 16}" y="${23 + y * 15.5}" width="11" height="9.5" rx="1.6" style="--w:${(x * 5 + y * 7) % 11}"/>`).join('')).join('') + '</svg>';
-// Плитка послуги: угорі — сайт постачальника, під рискою — показання. Немає показань — будинок, і вся плитка веде на сайт
+const KU_OUT = '<svg viewBox="6.5 6.5 11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16 16 8M9.5 8H16v6.5"/></svg>';
+// Будинок для плитки без показань (квартплата), 7 поверхів: вікна по черзі засвічуються й гаснуть (kuWin у komunalni.css)
+const KU_HOUSE = '<svg class="ku-house" viewBox="0 0 140 132.5" preserveAspectRatio="xMidYMax" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 130.5h134M17 130.5V17h106v113.5M12 17h116M31 17V9h9v8M106 17V4M101 8h10"/><path d="M63 130.5v-16h14v16"/></g>'
+  + [0, 1, 2, 3, 4, 5, 6].map(y => [0, 1, 2, 3, 4, 5].map(x => y === 6 && (x === 2 || x === 3) ? '' : `<rect x="${24.5 + x * 16}" y="${23 + y * 15.5}" width="11" height="9.5" rx="1.6" style="--w:${(x * 5 + y * 7) % 11}"/>`).join('')).join('') + '</svg>';
+// Плитка послуги: угорі — кабінет на сайті постачальника (натискається весь верх), під рискою — показання.
+// Немає показань — будинок, і на сайт веде вся плитка
 function kuTile(s, i, today) {
   const site = s.site && ` href="${escapeHTML(s.site)}" target="_blank" rel="noopener"`, tag = site ? 'a' : 'div', term = s.meter && kuNext(s.meter, today);
   return `<div class="ku-t${term && term.open ? ' on' : ''}${i === kuWaysOpen ? ' ku-wo' : ''}" style="--rgb:${KU_ICONS[s.icon][0]}">`
-    + `<${tag} class="ku-ta"${site}>${kuNeon(s.icon)}${site && KU_OUT}<b>${escapeHTML(s.name)}</b><small>${escapeHTML(s.company)}</small></${tag}>`
-    + (term ? kuMeter(s.meter, term, i, today) : `<a class="ku-tm"${site}>${KU_HOUSE}<span class="ku-go"><b>Відкрити</b> <small>${escapeHTML(s.site.split('/')[2].replace(/^www\./, ''))}</small></span></a>`) + '</div>';
+    + `<${tag} class="ku-ta"${site}><span class="ku-th">${kuNeon(s.icon)}<b>${escapeHTML(s.name)}</b></span> <small>${escapeHTML(s.company)}</small>`
+    + (site && ` <span class="ku-cab"><b>Особистий кабінет</b> <small>на сайті${KU_OUT}</small></span>`) + (term ? '' : KU_HOUSE) + `</${tag}>`
+    + (term ? kuMeter(s.meter, term, i, today) : '') + '</div>';
 }
 // Показання в плитці: барабани лічильника — скільки днів чекати чи лишилось; остання цифра червона — ще рано, зелена — можна
 function kuMeter(m, t, i, today) {
@@ -146,25 +145,10 @@ function kuCostToggle(open) {
 function kuRender() {
   const box = document.getElementById('utilities-content');
   if (!box || !kuData) return;
-  kuDrawn = kuToday();
-  const day = kuBetaDay || kuDrawn, list = kuData.services;
+  const day = kuDrawn = kuToday(), list = kuData.services;
   box.innerHTML = `<div class="ku-ts">${list.map((s, i) => kuTile(s, i, day)).join('')}${list.map(kuWays).join('')}</div>`
     + (kuData.tariffs.length ? kuCost(kuData.tariffs, day) : '')
-    + (kuData.note ? `<p class="ku-note">${escapeHTML(kuData.note)}</p>` : '')
-    + kuBetaHtml();
-}
-
-// ---- Панель бети: подивитись розділ в інший день ----
-function kuBetaSet(day, ev) {
-  if (ev) ev.stopPropagation(); // натиснута кнопка перемальовується — загальний обробник кліків закрив би розділ
-  kuBetaDay = day;
-  kuRender();
-}
-function kuBetaHtml() {
-  const { y, m } = kuParts(kuToday()), next = kuNo(y, m + 1, 1);
-  const days = [[0, 'Сьогодні'], ...[next - 1, next + 1, next + 4].map(no => { const p = kuParts(no); return [no, `${String(p.d).padStart(2, '0')}.${String(p.m + 1).padStart(2, '0')}`]; })];
-  return '<div class="ku-beta"><span>Бета: показати, як буде</span><div>' + days.map(([no, t]) =>
-    `<button type="button" class="${no === kuBetaDay ? 'on' : ''}" aria-pressed="${no === kuBetaDay}" onclick="kuBetaSet(${no},event)">${t}</button>`).join('') + '</div></div>';
+    + (kuData.note ? `<p class="ku-note">${escapeHTML(kuData.note)}</p>` : '');
 }
 
 // ---- Дані ----
