@@ -21,7 +21,10 @@
 
 /* «Скільки коштує», згорнуто: по рамці біжить неон, послуги спалахують по черзі, кнопка кличе натиснути.
    Скільки послуг у файлі, стільки й кроків (--n): список зсувається сходинкою саме тоді, коли він погас */
-.ku-cost{margin-bottom:22px;scroll-margin-top:10px}
+.ku-cost{position:relative;margin-bottom:22px;scroll-margin-top:10px}
+/* Новий тариф: ярличок на рамці картки, як «Графік світла» на головній */
+.ku-new{position:absolute;z-index:1;top:-11px;left:17px;padding:4px 10px;border-radius:9px;background:rgb(var(--rgb));box-shadow:0 0 16px rgba(var(--rgb),0.6);font-size:12.5px;font-weight:800;line-height:1.2;white-space:nowrap;color:#0c1f36;pointer-events:none}
+.ku-cost:not(.ku-open) .ku-new+.ku-cb .ku-ci{padding-top:18px}
 .ku-cb,.ku-cl{-webkit-appearance:none;appearance:none;display:block;width:100%;margin:0;border:0;font:inherit;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ku-cb{position:relative;isolation:isolate;overflow:hidden;padding:2.5px;border-radius:22px;background:#2b3a58;box-shadow:0 0 26px rgba(255,194,61,0.38),0 10px 24px rgba(0,0,0,0.3);text-align:left;transition:transform 0.12s ease}
 .ku-cb:active,.ku-cl:active{transform:scale(0.98)}
@@ -50,7 +53,7 @@
 
 /* Розгорнуто: картка стає заголовком, тарифи з'являються один за одним, цифри загоряються, як неонова вивіска */
 .ku-open .ku-cb{overflow:visible;padding:0;border-radius:12px;background:none;box-shadow:none}
-.ku-open .ku-cb::before,.ku-open .ku-roll,.ku-open .ku-show{display:none}
+.ku-open .ku-cb::before,.ku-open .ku-roll,.ku-open .ku-show,.ku-open .ku-new{display:none}
 .ku-open .ku-ci{grid-template-columns:minmax(0,1fr) auto;padding:2px 4px 11px;background:none}
 .ku-open .ku-ct b{font-size:19px;line-height:1.3}
 .ku-open .ku-ct small{display:block}
@@ -93,6 +96,22 @@
 .ku-sum{margin:6px -8px 0;padding:9px 8px 10px;border-radius:13px;background:rgba(var(--rgb),0.2);box-shadow:inset 0 0 0 1px rgba(var(--rgb),0.35)}
 .ku-sum span{font-size:15.5px;font-weight:800;color:#fff}
 .ku-sum b{font-size:28px;line-height:1;color:rgb(var(--rgb));text-shadow:0 0 12px rgba(var(--rgb),0.65),0 0 28px rgba(var(--rgb),0.45)}
+/* Стара й нова ціна поруч: новий стовпчик світиться */
+.ku-tb{--w:104px;--was:84px;position:relative;isolation:isolate}
+.ku-tb::before{content:'';position:absolute;z-index:-1;top:0;bottom:0;right:0;width:var(--w);box-sizing:border-box;border:1px solid rgba(var(--rgb),0.6);border-radius:15px;background:linear-gradient(170deg,rgba(var(--rgb),0.36),rgba(var(--rgb),0.1) 85%);box-shadow:0 0 18px rgba(var(--rgb),0.35)}
+.ku-tb table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14.5px;font-weight:700;line-height:1.25}
+.ku-tb td,.ku-tb th{padding:4px 0;font-weight:700;text-align:left;vertical-align:baseline}
+.ku-tb td+td,.ku-tb td+th,.ku-tb th+th,.ku-tb th+td{text-align:center}
+.ku-tb tr>:nth-child(2){width:var(--was)}
+.ku-tb tr>:nth-child(3){width:var(--w)}
+.ku-tb thead td,.ku-tb thead th{padding:8px 0 4px;vertical-align:bottom;font-size:13px;line-height:1.2;color:rgba(255,255,255,0.72)}
+.ku-tb thead th+th{font-weight:800;color:#fff}
+.ku-tb tbody th{color:rgba(255,255,255,0.88)}
+.ku-tb tbody td{font-size:17px;font-weight:800}
+.ku-tb td:nth-child(2){color:rgba(255,255,255,0.8)}
+.ku-tb .ku-tt>*{padding:6px 0 11px;font-weight:800;color:#fff}
+.ku-tb .ku-tt td{font-size:19px}
+.ku-tb .ku-tt td:last-child{font-size:clamp(23px,7.2vw,28px);line-height:1;color:rgb(var(--rgb));text-shadow:0 0 12px rgba(var(--rgb),0.65),0 0 28px rgba(var(--rgb),0.45)}
 .ku-ex{margin-top:10px}
 .ku-ex p{margin:0 0 1px;font-size:12.5px;font-weight:700;line-height:1.3;color:rgba(255,255,255,0.62)}
 .ku-ex .ku-r{padding:2px 0}
@@ -125,6 +144,37 @@
 .ku-go b{font-size:14.5px;font-weight:800;line-height:1.25}
 .ku-go small{font-size:12px;font-weight:700;line-height:1.25;opacity:0.8}
 .ku-m.on .ku-go{background:#2EE59D;border-color:#2EE59D;color:#0c1f36}
+/* «Куди й як передати»: кнопка під рядком, а в ній телефони, онлайн і скриньки — кожен спосіб свого кольору */
+.ku-m{scroll-margin-top:10px}
+.ku-how{-webkit-appearance:none;appearance:none;grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:50px;margin:12px 0 0;padding:6px 12px;border:1.5px solid transparent;border-radius:15px;background:linear-gradient(#16294c,#16294c) padding-box,linear-gradient(90deg,#60E88C,#40BEFF 50%,#FFBE3D) border-box;box-shadow:0 0 18px rgba(64,190,255,0.32);font:inherit;font-size:clamp(14.5px,4.15vw,16px);font-weight:800;line-height:1.2;text-align:left;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 0.12s ease}
+.ku-how:active,.ku-wa:active{transform:scale(0.98)}
+.ku-how:focus-visible,.ku-wa:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ku-how i,.ku-wg{--c:rgb(var(--rgb))}
+.ku-how i{display:flex}
+.ku-how .ku-neon,.ku-wg p .ku-neon{width:23px;height:23px;margin:0}
+.ku-how b{flex:1;min-width:0;padding-left:3px}
+.ku-how>svg{flex:0 0 auto;width:21px;height:21px;transition:transform 0.2s ease}
+.ku-wo .ku-how>svg{transform:rotate(180deg)}
+.ku-ww{display:none;grid-column:1/-1;gap:15px;margin:15px 0 4px}
+.ku-wo .ku-ww{display:grid}
+.ku-wg{min-width:0;animation:kuIn 0.45s cubic-bezier(0.2,0.8,0.2,1) backwards}
+.ku-wg:nth-child(2){animation-delay:70ms}
+.ku-wg:nth-child(3){animation-delay:140ms}
+.ku-wg p{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px;font-weight:800;line-height:1.3;color:var(--c)}
+.ku-wl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ku-wa{--c:rgb(var(--rgb));display:flex;align-items:center;gap:9px;min-width:0;min-height:52px;box-sizing:border-box;padding:6px 11px;border-radius:15px;border:1px solid rgba(var(--rgb),0.5);background:linear-gradient(170deg,rgba(var(--rgb),0.2),rgba(var(--rgb),0.04) 80%),#0a1424;box-shadow:0 0 14px rgba(var(--rgb),0.18);color:#fff;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform 0.12s ease}
+.ku-wa:last-child:nth-child(odd){grid-column:1/-1}
+.ku-wa .ku-neon{width:28px;height:28px;margin:0}
+.ku-wa b,.ku-wa small{display:block;line-height:1.25}
+.ku-wa b{font-size:15.5px;font-weight:800}
+.ku-wa small{font-size:12.5px;font-weight:700;color:rgba(255,255,255,0.72)}
+.ku-wn{justify-content:center;padding:6px 4px;font-size:clamp(15px,4.7vw,19px);font-weight:800;white-space:nowrap;color:var(--c);text-shadow:0 0 12px rgba(var(--rgb),0.6)}
+.ku-wb{margin:0;padding:2px 0 0;list-style:none}
+.ku-wb li{position:relative;padding:5px 0 5px 23px;font-size:14.5px;font-weight:700;line-height:1.35;color:rgba(255,255,255,0.72)}
+.ku-wb li::before{content:'';position:absolute;left:7px;top:10px;width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 9px var(--c)}
+.ku-wb li:not(:last-child)::after{content:'';position:absolute;left:11px;top:22px;bottom:-7px;width:1.5px;background:rgba(var(--rgb),0.4)}
+.ku-wb b{font-weight:800;color:#fff}
+.ku-wb span{display:block;font-size:13.5px}
 .ku-note{margin:14px 6px 0;font-size:12.5px;font-weight:600;line-height:1.5;text-align:center;color:rgba(255,255,255,0.7)}
 
 /* Панель бети */
@@ -139,7 +189,7 @@
 .th-ico4 svg{width:20px;height:20px}
 
 /* Вузькі телефони: кнопка «Передати» — окремим рядком на всю ширину */
-@media (max-width:374px){.ku-ci{gap:12px 10px} .ku-ri{--h:52px;width:52px} .ku-t,.ku-p{padding-left:12px;padding-right:12px} .ku-t small{font-size:12.5px} .ku-m{gap:0 9px;padding:10px} .ku-w i{width:25px} .ku-go{min-width:86px;padding:6px 5px}}
-@media (max-width:349px){.ku-ph b{font-size:14px} .ku-wide .ku-ph b{font-size:17px} .ku-z{gap:8px 5px;padding:9px 6px 12px} .ku-z .ku-neon{width:25px;height:25px} .ku-r{font-size:14px} .ku-m{grid-template-columns:auto minmax(0,1fr)} .ku-go{grid-column:1/-1;flex-direction:row;gap:5px;min-height:44px;margin-top:9px}}
-@media (min-width:700px){.ku-ts{grid-template-columns:repeat(4,minmax(0,1fr))} .ku-wide{grid-column:auto}}
-@media (prefers-reduced-motion: reduce){.ku-t,.ku-go,.ku-cb,.ku-cl{transition:none!important} .ku-w i::before,.ku-cb::before,.ku-roll>span,.ku-show::after,.ku-p,.ku-p strong,.ku-sum b{animation:none!important}}
+@media (max-width:374px){.ku-tb{--w:94px;--was:72px} .ku-ci{gap:12px 10px} .ku-ri{--h:52px;width:52px} .ku-t,.ku-p{padding-left:12px;padding-right:12px} .ku-t small{font-size:12.5px} .ku-m{gap:0 9px;padding:10px} .ku-w i{width:25px} .ku-go{min-width:86px;padding:6px 5px}}
+@media (max-width:349px){.ku-tb{--w:86px;--was:60px} .ku-tb table{font-size:14px} .ku-tb .ku-tt td{font-size:17px} .ku-how i{margin-right:-3px} .ku-ph b{font-size:14px} .ku-wide .ku-ph b{font-size:17px} .ku-z{gap:8px 5px;padding:9px 6px 12px} .ku-z .ku-neon{width:25px;height:25px} .ku-r{font-size:14px} .ku-m{grid-template-columns:auto minmax(0,1fr)} .ku-go{grid-column:1/-1;flex-direction:row;gap:5px;min-height:44px;margin-top:9px}}
+@media (min-width:700px){.ku-ts{grid-template-columns:repeat(4,minmax(0,1fr))} .ku-wide{grid-column:auto} .ku-tb{--w:94px;--was:74px} .ku-tb .ku-tt td:last-child{font-size:25px} .ku-ww{grid-template:auto 1fr/repeat(2,minmax(0,1fr));align-items:start;gap:15px 26px} .ku-wg:nth-child(3){grid-area:1/2/3}}
+@media (prefers-reduced-motion: reduce){.ku-t,.ku-go,.ku-cb,.ku-cl{transition:none!important} .ku-how,.ku-how>svg,.ku-wa{transition:none} .ku-wg,.ku-w i::before,.ku-cb::before,.ku-roll>span,.ku-show::after,.ku-p,.ku-p strong,.ku-sum b{animation:none!important}}

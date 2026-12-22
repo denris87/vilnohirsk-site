@@ -13,12 +13,20 @@ const KU_ICONS = {
   trash: ['132,224,96', 'M4.2 6.7h15.6M9.3 6.5V4h5.4v2.5M6.2 6.9l.9 13.4h9.8l.9-13.4M10.2 10.6v6M13.8 10.6v6'],
   sun: ['255,190,61', 'M12 7.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4zM12 2.3v2.3M12 19.4v2.3M2.3 12h2.3M19.4 12h2.3M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7'],
   moon: ['150,172,255', 'M20.6 14.3A8.8 8.8 0 1 1 9.7 3.4a7 7 0 0 0 10.9 10.9z'],
+  // «Куди й як передати»
+  phone: ['96,232,140', 'M7.2 3.3h2.7l1.5 4.2-2.2 1.7a12 12 0 0 0 5.6 5.6l1.7-2.2 4.2 1.5v2.7a2.6 2.6 0 0 1-2.8 2.6C10.5 18.9 5.1 13.5 4.6 6.1a2.6 2.6 0 0 1 2.6-2.8z'],
+  chat: ['64,190,255', 'M12 3.9c4.9 0 8.7 3.1 8.7 7.2s-3.8 7.2-8.7 7.2c-1.1 0-2.1-.2-3.1-.5l-4.2 2.3 1.1-3.9c-1.6-1.3-2.5-3.1-2.5-5.1 0-4.1 3.8-7.2 8.7-7.2zM8.3 11.1h.01M12 11.1h.01M15.7 11.1h.01'],
+  box: ['255,190,61', 'M4 10.2h16v9.6H4zM4 10.2l2.5-5.8h11l2.5 5.8M8.7 7.3h6.6'],
+  telegram: ['84,196,255', 'M20.9 4 3.1 11l5.5 2.1 9.6 6.7zM20.9 4 8.6 13.1l1 5.9 2.9-3.2'],
+  viber: ['176,148,255', 'M12 3.3c5.8 0 8.6 2 8.6 7.5s-2.8 7.4-8.6 7.4l-3.1 3v-3.2c-3.9-.6-5.5-2.9-5.5-7.2 0-5.5 2.8-7.5 8.6-7.5zM9 7.9c0 3.7 2.7 6.4 6.4 6.4M12.5 7.6a3.3 3.3 0 0 1 3.3 3.3'],
+  cabinet: ['88,226,214', 'M12 4a3.9 3.9 0 1 0 0 7.8A3.9 3.9 0 0 0 12 4zM4.6 20.2c.4-3.5 3.5-5.6 7.4-5.6s7 2.1 7.4 5.6'],
   other: ['46,229,157', 'M12 3.2a8.8 8.8 0 1 0 0 17.6 8.8 8.8 0 0 0 0-17.6zM12 8v4.4l3 1.8']
 };
 let kuData = null;   // { services, tariffs, note } з файлу
 let kuDrawn = 0;     // за який день намальовано розділ
 let kuBetaDay = 0;   // день, обраний на панелі бети (0 — сьогодні)
 let kuCostOpen = false; // чи розгорнуто тарифи («Скільки коштує»)
+const kuWaysOpen = new Set(); // у яких показань розгорнуто «Куди й як передати» (номери рядків)
 
 // ---- Дні. День — номером (скільки діб від 1970-го): різниця рахується без годин і переведення стрілок ----
 function kuNo(y, m, d) { return Date.UTC(y, m, d) / 864e5; }
@@ -43,6 +51,7 @@ function kuDate(no) { const p = kuParts(no); return `${p.d}\u00a0${UA_MONTHS_GEN
 function kuWhen(t) { return `з\u00a0${kuParts(t.from).m === kuParts(t.to).m ? kuParts(t.from).d : kuDate(t.from)} до\u00a0${kuDate(t.to)}`; }
 
 // ---- Розмітка ----
+const KU_CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg>';
 function kuNeon(icon) {
   const d = KU_ICONS[icon][1];
   return `<svg class="ku-neon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/><path class="ku-core" d="${d}"/></svg>`;
@@ -55,47 +64,75 @@ function kuTile(s) {
     + `<b>${escapeHTML(s.name)}</b><small>${escapeHTML(s.company)}</small></a>`;
 }
 // Рядок показань: барабани лічильника — скільки днів чекати чи лишилось; остання цифра червона — ще рано, зелена — можна
-function kuMeter(s, today) {
+function kuMeter(s, today, i) {
   const t = kuNext(s.meter, today), word = pluralUk(t.days, 'день', 'дні', 'днів');
   const above = !t.open ? 'через' : t.days === 1 ? 'останній' : 'ще';
   const wheels = String(t.days).padStart(3, '0').split('').map(d => `<i style="--d:${d}"></i>`).join('');
   const read = !t.read || t.open ? '' : `<em${t.read === today ? ' class="ku-now"' : ''}>зніміть ${t.read === today ? 'сьогодні' : kuDate(t.read)}</em>`;
   const go = s.meter.link ? `<a class="ku-go" href="${escapeHTML(s.meter.link)}" target="_blank" rel="noopener"><b>Передати</b> <small>${escapeHTML(s.meter.how)}</small></a>` : '';
-  return `<div class="ku-m${t.open ? ' on' : ''}" style="--rgb:${KU_ICONS[s.icon][0]}">`
+  const ways = kuWays(s.meter, i);
+  return `<div class="ku-m${t.open ? ' on' : ''}${ways && kuWaysOpen.has(i) ? ' ku-wo' : ''}" style="--rgb:${KU_ICONS[s.icon][0]}">`
     + `<div class="ku-w" role="img" aria-label="${above} ${t.days} ${word}"><small>${above}</small><span>${wheels}</span><small>${word}</small></div>`
-    + `<div class="ku-mt"><b>${escapeHTML(s.name)}</b><small>${escapeHTML(s.meter.company || s.company)}</small><span>${t.open ? `до\u00a0${kuDate(t.to)} включно` : kuWhen(t)}</span>${read}</div>${go}</div>`;
+    + `<div class="ku-mt"><b>${escapeHTML(s.name)}</b><small>${escapeHTML(s.meter.company || s.company)}</small><span>${t.open ? `до\u00a0${kuDate(t.to)} включно` : kuWhen(t)}</span>${read}</div>${go}${ways}</div>`;
+}
+// «Куди й як передати»: телефони, онлайн і скриньки — згорнуто під рядком показань
+function kuWays(m, i) {
+  const group = (icon, title, html) => html ? `<div class="ku-wg" style="--rgb:${KU_ICONS[icon][0]}"><p>${kuNeon(icon)}${title}</p>${html}</div>` : '';
+  const online = m.online.map(o => `<a class="ku-wa" style="--rgb:${KU_ICONS[o.icon][0]}" href="${escapeHTML(o.link)}"${/^https/.test(o.link) ? ' target="_blank" rel="noopener"' : ''}>${kuNeon(o.icon)}<span><b>${escapeHTML(o.name)}</b><small>${escapeHTML(o.note)}</small></span></a>`).join('');
+  const html = group('phone', 'Телефоном', m.phones.length && `<div class="ku-wl">${m.phones.map(p => phoneLinkHtml(p, 'ku-wa ku-wn')).join('')}</div>`)
+    + group('chat', 'Онлайн', online && `<div class="ku-wl">${online}</div>`)
+    + group('box', 'У скриньку', m.boxes.length && `<ul class="ku-wb">${m.boxes.map(b => `<li><b>${escapeHTML(b.name)}</b>${b.address ? ` <span>${escapeHTML(b.address)}</span>` : ''}</li>`).join('')}</ul>`);
+  const icons = [['phone', m.phones], ['chat', m.online], ['box', m.boxes]].filter(x => x[1].length).map(x => `<i style="--rgb:${KU_ICONS[x[0]][0]}">${kuNeon(x[0])}</i>`).join('');
+  return html && `<button type="button" class="ku-how" aria-expanded="${kuWaysOpen.has(i)}" onclick="kuWaysToggle(this,${i})">${icons}<b>Куди й як передати</b>${KU_CHEVRON}</button><div class="ku-ww">${html}</div>`;
+}
+function kuWaysToggle(btn, i) {
+  const row = btn.closest('.ku-m'), open = row.classList.toggle('ku-wo');
+  kuWaysOpen[open ? 'add' : 'delete'](i);
+  btn.setAttribute('aria-expanded', open);
+  kuBring(row, open);
+}
+// Розгорнули — підводимо блок під шапку; згорнули — він лишається на виду
+function kuBring(box, open) {
+  box.scrollIntoView(open ? { block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' } : { block: 'nearest' });
 }
 // Скільки коштують. Сума рядків: «51,84» + «17,81» = «69,65», знаків після коми — як у найточнішої ціни
 function kuSum(rows) {
   return rows.reduce((n, r) => n + Number(r.price.replace(',', '.')), 0).toFixed(Math.max(...rows.map(r => (r.price.split(',')[1] || '').length))).replace('.', ',');
 }
 function kuRow(name, price, unit, cls = '') { return `<div class="ku-r${cls}"><span>${escapeHTML(name)}</span><b>${escapeHTML(price)}</b><small>${escapeHTML(unit)}</small></div>`; }
+// Нові ціни з певного дня: до кінця того місяця видно обидві — у січні ще платять за грудень, за старими, — далі самі нові
+function kuBoth(t, day) { const p = kuParts(t.newFrom); return t.newFrom > 0 && day < kuNo(p.y, p.m + 1, 1); }
+function kuTable(t) {
+  const line = (name, was, now, cls = '') => `<tr${cls}><th scope="row">${escapeHTML(name)}</th><td>${escapeHTML(was)}</td><td>${escapeHTML(now)}</td></tr>`;
+  return `<div class="ku-tb"><table><thead><tr><td>${escapeHTML(t.rows[0].unit)}</td><th scope="col">до\u00a0${kuDate(t.newFrom - 1).replace('\u00a0', '<br>')}</th><th scope="col">з\u00a0${kuDate(t.newFrom)}<br>${kuParts(t.newFrom).y}</th></tr></thead><tbody>`
+    + t.rows.map(r => line(r.name, r.price, r.next)).join('') + (t.total ? line(t.total, kuSum(t.rows), kuSum(t.rows.map(r => ({ price: r.next }))), ' class="ku-tt"') : '') + '</tbody></table></div>';
+}
 // Картка тарифу: одна ціна — пів ширини, день/ніч чи кілька рядків — на всю
-function kuTariff(t, i) {
+function kuTariff(t, i, day) {
+  const now = t.newFrom ? t.rows.map(r => ({ ...r, price: r.next })) : t.rows;
   const rows = (list) => list.map(r => kuRow(r.name, r.price, r.unit)).join('');
   const zones = t.zones.map(z => `<div style="--rgb:${KU_ICONS[z.icon][0]}" class="ku-z ku-${z.icon}">${kuNeon(z.icon)}<p><b>${escapeHTML(z.name)}</b><small>${escapeHTML(z.hours)}</small></p><strong>${escapeHTML(z.price)}</strong></div>`).join('');
   return `<div class="ku-p${zones || t.rows.length ? ' ku-wide' : ''}" style="--rgb:${KU_ICONS[t.icon][0]};--i:${i}"><div class="ku-ph">${kuNeon(t.icon)}<b>${escapeHTML(t.name)}</b></div>`
-    + (zones ? `<div class="ku-zs">${zones}</div>` : t.rows.length ? rows(t.rows) + (t.total ? kuRow(t.total, kuSum(t.rows), 'грн', ' ku-sum') : '') : `<strong>${escapeHTML(t.price)}</strong>`)
+    + (zones ? `<div class="ku-zs">${zones}</div>` : kuBoth(t, day) ? kuTable(t) : t.rows.length ? rows(now) + (t.total ? kuRow(t.total, kuSum(now), 'грн', ' ku-sum') : '') : `<strong>${escapeHTML(t.price)}</strong>`)
     + (t.extra.length ? `<div class="ku-ex"><p>${escapeHTML(t.extraName)}</p>${rows(t.extra)}</div>` : '')
     + (t.unit ? `<div class="ku-u">${escapeHTML(t.unit)}</div>` : '') + (t.note ? `<small class="ku-pn">${escapeHTML(t.note)}</small>` : '') + '</div>';
 }
 // «Скільки коштує»: згорнуто — помітна картка, де по черзі спалахують послуги (kuStep у komunalni.css); натиснули — усі тарифи
-function kuCost(list) {
-  const chevron = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg>';
+function kuCost(list, day) {
+  const news = list.find(t => t.newName && kuBoth(t, day));
   const roll = (cls, html) => `<span class="ku-roll ${cls}" aria-hidden="true"><span>${list.map(t => `<i style="--rgb:${KU_ICONS[t.icon][0]}">${html(t)}</i>`).join('')}</span></span>`;
-  return `<div class="ku-cost${kuCostOpen ? ' ku-open' : ''}" style="--n:${list.length}"><button type="button" class="ku-cb" aria-expanded="${kuCostOpen}" onclick="kuCostToggle(!kuCostOpen)"><span class="ku-ci">`
+  return `<div class="ku-cost${kuCostOpen ? ' ku-open' : ''}" style="--n:${list.length}">${news ? `<span class="ku-new" style="--rgb:${KU_ICONS[news.icon][0]}">${escapeHTML(news.newName)} з\u00a0${kuDate(news.newFrom)}</span>` : ''}<button type="button" class="ku-cb" aria-expanded="${kuCostOpen}" onclick="kuCostToggle(!kuCostOpen)"><span class="ku-ci">`
     + roll('ku-ri', t => kuNeon(t.icon)) + '<span class="ku-ct"><b>Скільки коштує</b>' + roll('ku-rw', t => escapeHTML(t.name.charAt(0).toLowerCase() + t.name.slice(1)) + '?') + '<small>що і за що платити</small></span>'
-    + `<span class="ku-show">Показати тарифи${chevron}</span><span class="ku-up">${chevron}</span></span></button>`
-    + `<div class="ku-ps">${list.map(kuTariff).join('')}</div><button type="button" class="ku-cl" onclick="kuCostToggle(false)">Згорнути тарифи${chevron}</button></div>`;
+    + `<span class="ku-show">Показати тарифи${KU_CHEVRON}</span><span class="ku-up">${KU_CHEVRON}</span></span></button>`
+    + `<div class="ku-ps">${list.map((t, i) => kuTariff(t, i, day)).join('')}</div><button type="button" class="ku-cl" onclick="kuCostToggle(false)">Згорнути тарифи${KU_CHEVRON}</button></div>`;
 }
-// Розгорнули — підводимо тарифи під шапку, вони саме на один екран; згорнули — картка лишається на виду
 function kuCostToggle(open) {
   const box = document.querySelector('.ku-cost');
   if (!box) return;
   kuCostOpen = open;
   box.classList.toggle('ku-open', open);
   box.querySelector('.ku-cb').setAttribute('aria-expanded', open);
-  box.scrollIntoView(open ? { block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' } : { block: 'nearest' });
+  kuBring(box, open);
 }
 function kuRender() {
   const box = document.getElementById('utilities-content');
@@ -103,8 +140,8 @@ function kuRender() {
   kuDrawn = kuToday();
   const day = kuBetaDay || kuDrawn, sites = kuData.services.filter(s => s.site), meters = kuData.services.filter(s => s.meter);
   box.innerHTML = (sites.length ? kuHead('Постачальники', 'сайти та особисті кабінети') + `<div class="ku-ts">${sites.map(kuTile).join('')}</div>` : '')
-    + (kuData.tariffs.length ? kuCost(kuData.tariffs) : '')
-    + (meters.length ? kuHead('Показання лічильників', 'коли та куди передавати') + `<div class="ku-ms">${meters.map(s => kuMeter(s, day)).join('')}</div>` : '')
+    + (kuData.tariffs.length ? kuCost(kuData.tariffs, day) : '')
+    + (meters.length ? kuHead('Показання лічильників', 'коли та куди передавати') + `<div class="ku-ms">${meters.map((s, i) => kuMeter(s, day, i)).join('')}</div>` : '')
     + (kuData.note ? `<p class="ku-note">${escapeHTML(kuData.note)}</p>` : '')
     + kuBetaHtml();
 }
@@ -129,7 +166,11 @@ function kuParse(raw) {
   const list = (v) => (Array.isArray(v) ? v : []).filter(Boolean), icon = (v) => Object.keys(KU_ICONS).includes(v) ? v : 'other';
   const meter = (v) => {
     if (!v || typeof v !== 'object') return null;
-    const t = { company: str(v.company), from: day(v.from), to: day(v.to), lastDays: day(v.last_days), readLastDay: v.read_last_day === true, how: str(v.how), link: url(v.link) };
+    const t = { company: str(v.company), from: day(v.from), to: day(v.to), lastDays: day(v.last_days), readLastDay: v.read_last_day === true, how: str(v.how), link: url(v.link),
+      phones: list(v.phones).map(p => typeof p === 'number' ? '0' + p : str(p)).filter(p => p.replace(/\D/g, '').length > 8), // без лапок файл губить перший нуль
+      online: list(v.online).map(o => ({ name: str(o.name), icon: icon(o.icon), link: /^viber:\/\/pa\?chatURI=\w+$/.test(str(o.link)) ? str(o.link) : url(o.link), note: str(o.note) })).filter(o => o.name && o.link),
+      boxes: list(v.boxes).map(b => typeof b === 'object' ? { name: str(b.name), address: str(b.address) } : { name: str(b), address: '' }).filter(b => b.name)
+    };
     return t.to && (t.from || t.lastDays) ? t : null;
   };
   // Ціна — «51,84». Якщо в файлі забули лапки чи поставили крапку, теж зрозуміємо: 51.84, 3.6 → «51,84», «3,60»
@@ -137,12 +178,13 @@ function kuParse(raw) {
     const p = (typeof v === 'number' ? v.toFixed(Math.max(2, (String(v).split('.')[1] || '').length)) : str(v)).replace('.', ',');
     return /^\d+(,\d+)?$/.test(p) ? p : '';
   };
-  const rows = (v) => list(v).map(r => ({ name: str(r.name), icon: icon(r.icon), hours: str(r.hours), price: price(r.price), unit: str(r.unit) || 'грн' })).filter(r => r.name && r.price);
+  const rows = (v) => list(v).map(r => ({ name: str(r.name), icon: icon(r.icon), hours: str(r.hours), price: price(r.price), next: price(r.new) || price(r.price), unit: str(r.unit) || 'грн' })).filter(r => r.name && r.price);
   const services = list(raw && raw.services).map(s => ({
     name: str(s.name), icon: icon(s.icon), company: str(s.company), site: url(s.site), meter: meter(s.meter)
   })).filter(s => s.name && (s.site || s.meter));
+  const newFrom = (t) => { const d = parseScheduleDate(t.new_from); return d && list(t.rows).some(r => price(r.new)) ? Date.parse(d.iso) / 864e5 : 0; };
   const tariffs = list(raw && raw.tariffs).map(t => ({
-    name: str(t.name), icon: icon(t.icon), price: price(t.price), unit: str(t.unit), note: str(t.note), zones: rows(t.zones), rows: rows(t.rows), total: str(t.total),
+    name: str(t.name), icon: icon(t.icon), price: price(t.price), unit: str(t.unit), note: str(t.note), zones: rows(t.zones), rows: rows(t.rows), total: str(t.total), newFrom: newFrom(t), newName: str(t.new_name),
     extraName: str(t.extra && t.extra.name), extra: rows(t.extra && t.extra.rows)
   })).filter(t => t.name && (t.price || t.zones.length || t.rows.length));
   return { services, tariffs, note: str(raw && raw.note) };
@@ -162,6 +204,6 @@ async function loadUtilitiesData() {
   } catch (e) { logSectionError('комунальні послуги', e); invalidateRender('render_utilities'); failed(); }
 }
 // Розділ відкрили (switchAppTab в app.js): уже завантажене — одразу, а файл перечитуємо — раптом щось змінили
-function kuOpen() { kuCostOpen = false; kuRender(); loadUtilitiesData(); }
+function kuOpen() { kuCostOpen = false; kuWaysOpen.clear(); kuRender(); loadUtilitiesData(); }
 // Телефон пролежав з відкритим розділом до наступного дня — перемальовуємо за новою датою
 document.addEventListener('visibilitychange', () => { if (!document.hidden && kuData && kuDrawn !== kuToday()) kuRender(); });
