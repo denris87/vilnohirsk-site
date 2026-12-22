@@ -1,0 +1,66 @@
+/* «Комунальні послуги» (js/komunalni.js): неонові плитки постачальників і показання лічильників. Поки бета */
+#utilities-content{font-variant-numeric:tabular-nums}
+.ku-h{margin:2px 4px 11px}
+.ku-h b,.ku-h span{display:block;line-height:1.3}
+.ku-h b{font-size:19px;font-weight:800;color:#fff}
+.ku-h span{font-size:13.5px;font-weight:700;color:rgba(255,255,255,0.72)}
+
+/* Постачальники: малюнок світиться, як неонова вивіска, і підсвічує куток плитки */
+.ku-ts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-bottom:22px}
+.ku-t{--c:rgb(var(--rgb));position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;min-width:0;min-height:138px;box-sizing:border-box;padding:14px 14px 13px;border-radius:20px;
+  background:#0f1c33;border:1.5px solid rgba(var(--rgb),0.5);box-shadow:0 0 16px rgba(var(--rgb),0.2),0 8px 20px rgba(0,0,0,0.25);
+  color:#fff;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform 0.12s ease}
+.ku-t::before{content:'';position:absolute;z-index:-1;top:-62px;left:-62px;width:200px;height:200px;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--rgb),0.38),rgba(var(--rgb),0.13) 55%,transparent)}
+.ku-t:active{transform:scale(0.97)}
+.ku-t:focus-visible,.ku-go:focus-visible,.ku-beta button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ku-neon{flex:0 0 auto;width:54px;height:54px;margin:-1px 0 17px -4px;color:var(--c);filter:drop-shadow(0 0 2px rgba(var(--rgb),0.95)) drop-shadow(0 0 9px rgba(var(--rgb),0.7)) drop-shadow(0 0 20px rgba(var(--rgb),0.45))}
+.ku-core{stroke:#fff;stroke-width:0.5;opacity:0.85}
+.ku-out{position:absolute;top:13px;right:13px;box-sizing:border-box;width:28px;height:28px;padding:4px;border-radius:50%;background:rgba(var(--rgb),0.18);color:var(--c)}
+.ku-t b{font-size:18px;font-weight:800;line-height:1.2}
+.ku-t small{margin-top:2px;font-size:13px;font-weight:700;line-height:1.3;color:rgba(255,255,255,0.72)}
+
+/* Показання: барабани, назва й строк, кнопка */
+.ku-ms{display:grid;gap:9px}
+.ku-m{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:10px 11px;border-radius:18px;background:#0f1c33;border:1.5px solid rgba(255,255,255,0.13);box-shadow:0 8px 20px rgba(0,0,0,0.22)}
+.ku-m.on{border-color:#2EE59D;box-shadow:0 0 0 1px rgba(46,229,157,0.35),0 0 20px rgba(46,229,157,0.35)}
+.ku-w{text-align:center}
+.ku-w>small{display:block;font-size:12px;font-weight:700;line-height:16px;color:rgba(255,255,255,0.72)}
+.ku-w>span{display:flex;gap:2px;margin:2px 0;padding:4px;border-radius:10px;background:#05090f;box-shadow:inset 0 2px 6px #000,0 1px 0 rgba(255,255,255,0.16)}
+.ku-w i{--a:#0c1119;--b:#2f3848;width:27px;height:38px;overflow:hidden;border-radius:6px;background:linear-gradient(180deg,var(--a),var(--b) 46%,var(--b) 54%,var(--a));font-size:26px;font-style:normal;font-weight:800;line-height:38px;color:#fff}
+.ku-w i::before{content:'0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';display:block;white-space:pre;transform:translateY(calc(var(--d)*-38px));animation:kuRoll 0.9s cubic-bezier(0.2,0.8,0.2,1) backwards}
+.ku-w i:last-child{--a:#4d0b12;--b:#d3283b}
+.on .ku-w i:last-child{--a:#064227;--b:#17a866}
+@keyframes kuRoll{from{transform:none}}
+.on .ku-w>small{color:#3dff9a}
+.ku-mt{min-width:0}
+.ku-mt>*{display:block;line-height:1.3}
+.ku-mt b{font-size:17px;font-weight:800;color:rgb(var(--rgb))}
+.ku-mt small{font-size:12.5px;font-weight:700;color:rgba(255,255,255,0.65)}
+.ku-mt em{font-size:12.5px;font-style:normal;font-weight:700;color:rgba(255,255,255,0.72)}
+.ku-mt em.ku-now{color:rgb(var(--rgb))}
+.ku-mt span{font-size:13.5px;font-weight:700;color:#fff}
+.on .ku-mt span{color:#3dff9a}
+.ku-go{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:94px;min-height:52px;box-sizing:border-box;padding:6px 10px;border-radius:14px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);
+  color:#fff;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform 0.12s ease}
+.ku-go:active{transform:scale(0.97)}
+.ku-go b{font-size:14.5px;font-weight:800;line-height:1.25}
+.ku-go small{font-size:12px;font-weight:700;line-height:1.25;opacity:0.8}
+.on .ku-go{background:#2EE59D;border-color:#2EE59D;color:#0c1f36}
+.ku-note{margin:14px 6px 0;font-size:12.5px;font-weight:600;line-height:1.5;text-align:center;color:rgba(255,255,255,0.7)}
+
+/* Панель бети */
+.ku-beta{margin-top:18px;padding:10px 11px;border:1px solid rgba(255,204,0,0.4);border-radius:14px;background:rgba(0,0,0,0.22)}
+.ku-beta>span{display:block;margin-bottom:7px;font-size:12.5px;font-weight:800;color:#ffcc00}
+.ku-beta>div{display:flex;gap:6px}
+.ku-beta button{-webkit-appearance:none;appearance:none;flex:1 1 auto;min-width:0;margin:0;padding:10px 4px;border:0;border-radius:10px;background:rgba(255,255,255,0.12);font:inherit;font-size:13px;font-weight:800;line-height:1.1;white-space:nowrap;color:#fff;cursor:pointer}
+.ku-beta button.on{background:#ffcc00;color:#0f1d3a}
+
+/* Плитка на головній: чотири малюнки послуг квадратиком */
+.th-ico4{flex:0 0 auto;display:grid;grid-template-columns:repeat(2,20px);gap:5px}
+.th-ico4 svg{width:20px;height:20px}
+
+/* Вузькі телефони: кнопка «Передати» — окремим рядком на всю ширину */
+@media (max-width:374px){.ku-t{padding-left:12px;padding-right:12px} .ku-t small{font-size:12.5px} .ku-m{gap:0 9px;padding:10px} .ku-w i{width:25px} .ku-go{min-width:86px;padding:6px 5px}}
+@media (max-width:349px){.ku-m{grid-template-columns:auto minmax(0,1fr)} .ku-go{grid-column:1/-1;flex-direction:row;gap:5px;min-height:44px;margin-top:9px}}
+@media (min-width:700px){.ku-ts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (prefers-reduced-motion: reduce){.ku-t,.ku-go{transition:none} .ku-w i::before{animation:none}}

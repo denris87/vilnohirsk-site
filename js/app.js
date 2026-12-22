@@ -1000,7 +1000,7 @@ function switchAppTab(tabId, btn, group) {
   if (tabId === 'alert-volunteers') { try { loadVolunteersData({forceRefresh: true}); } catch(e) { logSectionError('збори ЗСУ', e); } }
   if (tabId === 'map-tab') { try { initCityMap(); } catch(e) { logSectionError('карта міста', e); } }
   if (tabId === 'problems-tab') { try { prOpen(); } catch(e) { logSectionError('проблеми міста', e); } }
-  if (tabId === 'meters-tab') { try { mtOpen(); } catch(e) { logSectionError('лічильники', e); } }
+  if (tabId === 'utilities-tab') { try { kuOpen(); } catch(e) { logSectionError('комунальні послуги', e); } }
   if (tabId === 'long-trains') { renderLtDelays(); loadLtDelays(); } // затримки поїздів — одразу, далі раз на 5 с
   // затримки електричок від Укрзалізниці — одразу (давні з пам'яті браузера спершу прибираємо), далі раз на 5 с
   if (tabId === 'trains') { renderDelaysBanner(); loadLtDelays(); }
@@ -1017,7 +1017,7 @@ const TILE_TITLES = {
   'trains': 'Електрички', 'long-trains': 'Потяги', 'buses': 'Автобуси', 'blablacar': 'Попутники', 'map-tab': 'Карта міста',
   'city-guide-tab': 'Міський довідник', 'estate-tab': 'Нерухомість', 'shopping-tab': 'Шопінг', 'flea-market-tab': 'Барахолка',
   'jobs-tab': 'Вакансії', 'lost-found-tab': 'Знахідки', 'garbage-tab': 'Вивіз сміття', 'air-alarm': 'Повітряна тривога',
-  'problems-tab': 'Проблеми міста', 'meters-tab': 'Показання лічильників'
+  'problems-tab': 'Проблеми міста', 'utilities-tab': 'Комунальні послуги'
 };
 
 // Об'єднані плитки (спершу бета ?tiles=1, з 20.12.2026 — для всіх): одна плитка — кілька схожих розділів, а на екрані розділу
@@ -1026,9 +1026,7 @@ const TILE_TITLES = {
 // Колір — той, що був у старої плитки розділу: ним світиться іконка, а вибрана частина ним залита.
 const TILE_MERGES = {
   transport: { title: 'Транспорт', parts: [['long-trains', 'schedule', 'Потяги', '#A18CD1'], ['buses', 'schedule', 'Автобуси', '#FFCC00']] },
-  news: { title: 'Новини та комунальний інформер', parts: [['alert-feed', 'alert', 'Новини', '#FFD54A'], ['garbage-tab', 'market', 'Вивіз сміття', '#FFCC00'],
-    // «Лічильники» (js/meters.js) — поки лише в беті (?tiles=1)
-    ...(document.documentElement.classList.contains('beta-mode') ? [['meters-tab', 'market', 'Лічильники', '#38BDF8']] : [])] },
+  news: { title: 'Новини та комунальний інформер', parts: [['alert-feed', 'alert', 'Новини', '#FFD54A'], ['garbage-tab', 'market', 'Вивіз сміття', '#FFCC00']] },
   ads: { title: 'Оголошення', parts: [['estate-tab', 'market', 'Нерухомість', '#FF3366'], ['flea-market-tab', 'market', 'Барахолка', '#38BDF8'], ['lost-found-tab', 'market', 'Знахідки', '#00FFEA']] },
   shop: { title: 'Шопінг', parts: [['shopping-tab', 'market', 'Магазини', '#00FF9C'], ['alert-promos', 'alert', 'Акції', '#FF9F43']] },
   afisha: { title: 'Афіша', parts: [['alert-events', 'alert', 'Афіші', '#FF3366'], ['alert-gallery', 'alert', 'Фото міста', '#A18CD1']] },

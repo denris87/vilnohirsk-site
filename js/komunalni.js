@@ -1,0 +1,119 @@
+// «Комунальні послуги» (22.12.2026): сайти постачальників — світло, газ, вода, квартплата — і показання лічильників:
+// коли та куди передавати. Поки бета (vilnohirsk.online/?tiles=1): плитка на головній — .beta-only, решта її не бачить.
+// Назви, сайти, строки — data/komunalni.yaml, вантажимо, лише коли розділ відкрили.
+// Панель «День» унизу (kuBetaHtml) — для перевірки: як буде 31-го чи 5-го. Коли відкриємо для всіх — прибрати її
+// звідси та з css/komunalni.css.
+
+// Неонові малюнки: колір послуги й контур, який світиться
+const KU_ICONS = {
+  light: ['255,213,74', 'M13.2 2.2 4.4 13.4h6.7l-1 8.4 8.9-11.4h-6.8z'],
+  gas: ['255,140,66', 'M12.3 2.3c.4 3.1 1.9 4.8 3.4 6.5 1.6 1.8 2.9 3.6 2.9 6.2a6.6 6.6 0 0 1-13.2 0c0-2.3 1-4 2.3-5.4.2 1.5.9 2.5 2 3 .3-4 .7-7.3 2.6-10.3zM12.1 21.4a2.9 2.9 0 0 1-2.8-3c0-1.7 1.3-2.5 2.2-4 1.6 1 3.3 2.2 3.3 4.2a2.7 2.7 0 0 1-2.7 2.8z'],
+  water: ['64,190,255', 'M12 2.4c3 3.9 6.7 7.7 6.7 12.2a6.7 6.7 0 0 1-13.4 0C5.3 10.1 9 6.3 12 2.4zM8.6 14.8a3.5 3.5 0 0 0 3.3 3.5'],
+  home: ['196,150,255', 'M3.2 11 12 3.2l8.8 7.8M5.4 9.2v11.4h13.2V9.2M9.7 20.6v-6.2h4.6v6.2'],
+  other: ['46,229,157', 'M12 3.2a8.8 8.8 0 1 0 0 17.6 8.8 8.8 0 0 0 0-17.6zM12 8v4.4l3 1.8']
+};
+let kuData = null;   // { services, note } з файлу
+let kuDrawn = 0;     // за який день намальовано розділ
+let kuBetaDay = 0;   // день, обраний на панелі бети (0 — сьогодні)
+
+// ---- Дні. День — номером (скільки діб від 1970-го): різниця рахується без годин і переведення стрілок ----
+function kuNo(y, m, d) { return Date.UTC(y, m, d) / 864e5; }
+function kuParts(no) { const d = new Date(no * 864e5); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate() }; }
+function kuToday() { const n = getKyivNow(); return kuNo(n.getFullYear(), n.getMonth(), n.getDate()); }
+// Число місяця; 31-го там, де лише 28 чи 30 днів, — останній день
+function kuInMonth(y, m, d) { return Math.min(kuNo(y, m, d), kuNo(y, m + 1, 1) - 1); }
+// Строк передачі, що закінчується в місяці (y, m): перший і останній день
+function kuTerm(t, y, m) {
+  return { from: t.lastDays ? kuNo(y, m, 1) - t.lastDays : kuInMonth(y, t.from > t.to ? m - 1 : m, t.from), to: kuInMonth(y, m, t.to) };
+}
+// Строк, що триває в день today, а як ні — найближчий наступний. read — коли знімати показання (0 — не вказано)
+function kuNext(meter, today) {
+  const { y, m } = kuParts(today);
+  let t = kuTerm(meter, y, m);
+  if (t.to < today) t = kuTerm(meter, y, m + 1);
+  const p = kuParts(t.to), open = t.from <= today;
+  return { from: t.from, to: t.to, open, days: open ? t.to - today + 1 : t.from - today, read: meter.readLastDay ? kuNo(p.y, p.m, 1) - 1 : 0 };
+}
+// Число й місяць не рвуться між рядками (\u00a0)
+function kuDate(no) { const p = kuParts(no); return `${p.d}\u00a0${UA_MONTHS_GENITIVE[p.m]}`; }
+function kuWhen(t) { return `з\u00a0${kuParts(t.from).m === kuParts(t.to).m ? kuParts(t.from).d : kuDate(t.from)} до\u00a0${kuDate(t.to)}`; }
+
+// ---- Розмітка ----
+function kuNeon(icon) {
+  const d = KU_ICONS[icon][1];
+  return `<svg class="ku-neon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/><path class="ku-core" d="${d}"/></svg>`;
+}
+function kuHead(title, sub) { return `<div class="ku-h"><b>${title}</b><span>${sub}</span></div>`; }
+// Плитка постачальника: уся — посилання на його сайт
+function kuTile(s) {
+  return `<a class="ku-t" style="--rgb:${KU_ICONS[s.icon][0]}" href="${escapeHTML(s.site)}" target="_blank" rel="noopener">${kuNeon(s.icon)}`
+    + '<svg class="ku-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16 16 8M9.5 8H16v6.5"/></svg>'
+    + `<b>${escapeHTML(s.name)}</b><small>${escapeHTML(s.company)}</small></a>`;
+}
+// Рядок показань: барабани лічильника — скільки днів чекати чи лишилось; остання цифра червона — ще рано, зелена — можна
+function kuMeter(s, today) {
+  const t = kuNext(s.meter, today), word = pluralUk(t.days, 'день', 'дні', 'днів');
+  const above = !t.open ? 'через' : t.days === 1 ? 'останній' : 'ще';
+  const wheels = String(t.days).padStart(3, '0').split('').map(d => `<i style="--d:${d}"></i>`).join('');
+  const read = !t.read || t.open ? '' : `<em${t.read === today ? ' class="ku-now"' : ''}>зніміть ${t.read === today ? 'сьогодні' : kuDate(t.read)}</em>`;
+  const go = s.meter.link ? `<a class="ku-go" href="${escapeHTML(s.meter.link)}" target="_blank" rel="noopener"><b>Передати</b> <small>${escapeHTML(s.meter.how)}</small></a>` : '';
+  return `<div class="ku-m${t.open ? ' on' : ''}" style="--rgb:${KU_ICONS[s.icon][0]}">`
+    + `<div class="ku-w" role="img" aria-label="${above} ${t.days} ${word}"><small>${above}</small><span>${wheels}</span><small>${word}</small></div>`
+    + `<div class="ku-mt"><b>${escapeHTML(s.name)}</b><small>${escapeHTML(s.meter.company || s.company)}</small><span>${t.open ? `до\u00a0${kuDate(t.to)} включно` : kuWhen(t)}</span>${read}</div>${go}</div>`;
+}
+function kuRender() {
+  const box = document.getElementById('utilities-content');
+  if (!box || !kuData) return;
+  kuDrawn = kuToday();
+  const day = kuBetaDay || kuDrawn, sites = kuData.services.filter(s => s.site), meters = kuData.services.filter(s => s.meter);
+  box.innerHTML = (sites.length ? kuHead('Постачальники', 'сайти та особисті кабінети') + `<div class="ku-ts">${sites.map(kuTile).join('')}</div>` : '')
+    + (meters.length ? kuHead('Показання лічильників', 'коли та куди передавати') + `<div class="ku-ms">${meters.map(s => kuMeter(s, day)).join('')}</div>` : '')
+    + (kuData.note ? `<p class="ku-note">${escapeHTML(kuData.note)}</p>` : '')
+    + kuBetaHtml();
+}
+
+// ---- Панель бети: подивитись розділ в інший день ----
+function kuBetaSet(day, ev) {
+  if (ev) ev.stopPropagation(); // натиснута кнопка перемальовується — загальний обробник кліків закрив би розділ
+  kuBetaDay = day;
+  kuRender();
+}
+function kuBetaHtml() {
+  const { y, m } = kuParts(kuToday()), next = kuNo(y, m + 1, 1);
+  const days = [[0, 'Сьогодні'], ...[next - 1, next + 1, next + 4].map(no => { const p = kuParts(no); return [no, `${String(p.d).padStart(2, '0')}.${String(p.m + 1).padStart(2, '0')}`]; })];
+  return '<div class="ku-beta"><span>Бета: показати, як буде</span><div>' + days.map(([no, t]) =>
+    `<button type="button" class="${no === kuBetaDay ? 'on' : ''}" aria-pressed="${no === kuBetaDay}" onclick="kuBetaSet(${no},event)">${t}</button>`).join('') + '</div></div>';
+}
+
+// ---- Дані ----
+function kuParse(raw) {
+  const str = (v) => v == null ? '' : String(v).trim(), url = (v) => /^https:\/\//.test(str(v)) ? str(v) : '';
+  const day = (v) => Number.isInteger(v) && v >= 1 && v <= 31 ? v : 0;
+  const meter = (v) => {
+    if (!v || typeof v !== 'object') return null;
+    const t = { company: str(v.company), from: day(v.from), to: day(v.to), lastDays: day(v.last_days), readLastDay: v.read_last_day === true, how: str(v.how), link: url(v.link) };
+    return t.to && (t.from || t.lastDays) ? t : null;
+  };
+  const services = (raw && Array.isArray(raw.services) ? raw.services : []).filter(Boolean).map(s => ({
+    name: str(s.name), icon: Object.keys(KU_ICONS).includes(s.icon) ? s.icon : 'other', company: str(s.company), site: url(s.site), meter: meter(s.meter)
+  })).filter(s => s.name && (s.site || s.meter));
+  return { services, note: str(raw && raw.note) };
+}
+async function loadUtilitiesData() {
+  const failed = () => { if (!kuData) showSectionFailure('utilities-content', 'loadUtilitiesData', 'komunalni'); };
+  if (!yamlReady('komunalni', loadUtilitiesData, failed)) return;
+  try {
+    const res = await fetch('./data/komunalni.yaml?v=' + Date.now());
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = kuParse(jsyaml.load(await res.text()));
+    if (!data.services.length) throw new Error('у файлі немає жодної послуги');
+    const changed = dataChanged('render_utilities', data);
+    if (kuData && !changed) return;
+    kuData = data;
+    kuRender();
+  } catch (e) { logSectionError('комунальні послуги', e); invalidateRender('render_utilities'); failed(); }
+}
+// Розділ відкрили (switchAppTab в app.js): уже завантажене — одразу, а файл перечитуємо — раптом щось змінили
+function kuOpen() { kuRender(); loadUtilitiesData(); }
+// Телефон пролежав з відкритим розділом до наступного дня — перемальовуємо за новою датою
+document.addEventListener('visibilitychange', () => { if (!document.hidden && kuData && kuDrawn !== kuToday()) kuRender(); });
