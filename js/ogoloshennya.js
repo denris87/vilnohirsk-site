@@ -1,5 +1,5 @@
-// «Вакансії» й «Барахолка» (22.12.2026): неонові картки й вікно для читання — замість шторки, що накривала сусідні
-// картки й читалась важко. Поки бета (vilnohirsk.online/?tiles=1): решта бачить звичайні картки (див. ogNew в app.js).
+// «Вакансії», «Барахолка» й «Нерухомість» (22.12.2026): неонові картки й вікно для читання — замість шторки, що
+// накривала сусідні картки й читалась важко.
 // Файл стоїть ПЕРЕД app.js: збережені дані той малює одразу, тож картки мають бути вже готові.
 
 const OG_ICONS = {
@@ -11,6 +11,10 @@ const OG_ICONS = {
   device: 'M7.2 2.9h9.6v18.2H7.2zM10.8 18.2h2.4',
   wear: 'M8.6 3.8 3.2 6.7l2 4.2 2.2-1v10.4h9.2V9.9l2.2 1 2-4.2-5.4-2.9c-.5 1.6-1.8 2.5-3.4 2.5s-2.9-.9-3.4-2.5z',
   box: 'M12 3.4 4 7.6v8.8l8 4.2 8-4.2V7.6zM4.3 7.8 12 12l7.7-4.2M12 12v8.3',
+  // нерухомість
+  home: 'M3.4 11.2 12 3.9l8.6 7.3M5.6 9.5v10.7h12.8V9.5M9.7 20.2v-6h4.6v6',
+  key: 'M8.2 11.4a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM11.4 12.7 20.2 3.9M16.4 7.7l3 3M13.4 10.7l2 2',
+  rooms: 'M4 4.2h16v15.6H4zM4 11.6h6.4M10.4 4.2v3.6M10.4 11.6v4M14.8 19.8v-7.2H20',
   // подробиці
   time: 'M12 3.4a8.6 8.6 0 1 0 0 17.2 8.6 8.6 0 0 0 0-17.2zM12 7.4V12l3.2 2',
   week: 'M4.4 5.8h15.2v14.4H4.4zM4.4 10.2h15.2M8.6 3.4v4M15.4 3.4v4',
@@ -30,13 +34,13 @@ const OG_ICONS = {
   prev: 'M14.5 5.5 8 12l6.5 6.5',
   close: 'M6 6l12 12M18 6 6 18'
 };
-const OG_COLORS = { dcz: '56,189,248', workua: '46,229,157', local: '255,204,0', vip: '255,184,28', device: '86,156,255', wear: '255,104,190', box: '46,229,197' };
+const OG_COLORS = { dcz: '56,189,248', workua: '46,229,157', local: '255,204,0', vip: '255,184,28', device: '86,156,255', wear: '255,104,190', box: '46,229,197', rent: '0,184,255', sale: '255,77,121' };
 const OG_MONTHS = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
 // Рядки, якими центр зайнятості закінчує кожен опис: «Освіта: …», «Графік: …»
 const OG_FACTS = { 'Освіта': 'study', 'Досвід': 'star', 'Вимоги': 'list', 'Графік': 'week', 'Характер': 'paper', 'Умови': 'shield', 'Соцпакет': 'gift' };
 
-const ogItems = new Map(); // картка (data-og) → { kind: 'job' | 'flea', item }
-let ogWin = null;          // відкрите вікно: { el, id, data, from, at }; from — картка, at — коли відкрили
+const ogItems = new Map(); // картка (data-og) → { kind: 'job' | 'flea' | 'estate', item }
+let ogWin = null;          // відкрите вікно: { el, id, data, photos, from, at }; from — картка, at — коли відкрили
 let ogLast = null;         // останнє відкрите — для кнопки «Вперед» у браузері
 
 function ogIcon(name) {
@@ -50,7 +54,7 @@ function ogCap(v) { const s = ogClean(v); return s.charAt(0).toUpperCase() + s.s
 function ogEmpty(v) { return !ogClean(v) || /^(-|—|не вказано|не визначено|невизначено)$/i.test(ogClean(v)); }
 // «8700 грн» → «8 700» і дрібніше «грн»
 function ogMoney(v) {
-  const s = ogClean(v).replace(/\d+/g, d => (d.length > 3 && d.length < 8 ? d.replace(/\B(?=(\d{3})+$)/g, '\u00a0') : d));
+  const s = ogClean(v).replace(/\d+/g, d => (d.length > 3 && d.length < 8 ? d.replace(/\B(?=(\d{3})+$)/g, '\u00a0') : d)).replace(/\s+\$$/, '\u00a0$$');
   const m = s.match(/^(.*\d)\s*(?:грн\.?|₴)$/i);
   return m ? `${escapeHTML(m[1])}<small> грн</small>` : escapeHTML(s);
 }
@@ -153,6 +157,23 @@ function ogJobCard(job, id) {
     ${vip ? '<span class="og-vb">VIP</span>' : ''}
   </button>`;
 }
+// Вакансії однієї групи; key — щоб номери карток різних груп не збігались
+function ogJobsHtml(jobs, key) { return `<div class="og-g og-gj">${jobs.map((job, i) => ogJobCard(job, `job-${key}-${i}`)).join('')}</div>`; }
+// Картка з фото: барахолка й нерухомість
+function ogPicCard(id, o) {
+  const n = o.photos.length, url = n ? getDriveImageUrl(o.photos[0]) : '';
+  return `<button type="button" class="og-c og-cf${o.vip ? ' og-vip' : ''}" style="--rgb:${OG_COLORS[o.vip ? 'vip' : o.kind]}" data-og="${escapeHTML(id)}" aria-haspopup="dialog">
+    <span class="og-pic">${ogIcon(o.icon)}${url ? `<img alt="" src="${escapeHTML(url)}" loading="lazy" decoding="async">` : ''}${n > 1 ? `<span class="og-count">${ogIcon('photo')}${n}</span>` : ''}</span>
+    <span class="og-in">
+      <span class="og-src">${escapeHTML(o.src)}${o.by ? `<i>${escapeHTML(o.by)}</i>` : ''}</span>
+      <span class="og-price">${o.price}</span>
+      <span class="og-name">${escapeHTML(o.name)}${o.fresh ? NEW_BADGE_HTML : ''}</span>
+      ${o.more ? `<span class="og-more">${escapeHTML(o.more)}</span>` : ''}
+      <span class="og-go">${o.go}${ogIcon('next')}</span>
+    </span>
+    ${o.vip ? '<span class="og-vb">VIP</span>' : ''}
+  </button>`;
+}
 function ogFleaKind(item) { const c = ogClean(item.category).toLowerCase(); return c.includes('електрон') ? 'device' : c.includes('одяг') ? 'wear' : 'box'; }
 function ogFleaPrice(item) {
   const s = ogClean(item.price);
@@ -161,17 +182,21 @@ function ogFleaPrice(item) {
 }
 function ogFleaCard(item, id) {
   ogItems.set(id, { kind: 'flea', item });
-  const kind = ogFleaKind(item), vip = isVipFlag(item.vip), n = item.photos.length, url = n ? getDriveImageUrl(item.photos[0]) : '';
-  return `<button type="button" class="og-c og-cf${vip ? ' og-vip' : ''}" style="--rgb:${OG_COLORS[vip ? 'vip' : kind]}" data-og="${escapeHTML(id)}" aria-haspopup="dialog">
-    <span class="og-pic">${ogIcon(kind)}${url ? `<img alt="" src="${escapeHTML(url)}" loading="lazy" decoding="async">` : ''}${n > 1 ? `<span class="og-count">${ogIcon('photo')}${n}</span>` : ''}</span>
-    <span class="og-in">
-      <span class="og-src">${escapeHTML(ogClean(item.category))}${ogEmpty(item.condition) ? '' : `<i>${escapeHTML(ogClean(item.condition))}</i>`}</span>
-      <span class="og-price">${ogFleaPrice(item)}</span>
-      <span class="og-name">${escapeHTML(ogCap(item.title))}${item.isNewItem ? NEW_BADGE_HTML : ''}</span>
-      <span class="og-go">Опис${ogIcon('next')}</span>
-    </span>
-    ${vip ? '<span class="og-vb">VIP</span>' : ''}
-  </button>`;
+  const kind = ogFleaKind(item);
+  return ogPicCard(id, { kind, icon: kind, vip: isVipFlag(item.vip), photos: item.photos, src: ogClean(item.category), by: ogEmpty(item.condition) ? '' : ogClean(item.condition), price: ogFleaPrice(item), name: ogCap(item.title), fresh: item.isNewItem, go: 'Опис' });
+}
+function ogEstateKind(item) { return /оренд/i.test(item.dealType) ? 'rent' : 'sale'; }
+// Валюта вже в ціні («4000 грн», «15000 $»); у найстаріших оголошень її немає — тоді долари
+function ogEstatePrice(item) { const s = ogClean(item.price); return ogMoney(/\d/.test(s) && !/\$|€|грн|₴|дол/i.test(s) ? s + ' $' : s || 'Договірна'); }
+function ogEstateName(item) { return ogCap(item.propertyType) + ' у Вільногірську'; }
+// Опис, який подала людина («Без опису» підставляє сайт)
+function ogOwnText(v) { return ogEmpty(v) || ogClean(v) === 'Без опису' ? '' : ogClean(v); }
+function ogEstateCard(item, id) {
+  ogItems.set(id, { kind: 'estate', item });
+  // Назви в усіх схожі, тож на картці видно й початок опису: там адреса чи район
+  const text = ogOwnText(item.description).replace(/([^\s.,;:!?])\s*\n\s*/g, '$1 · ').replace(/\s+/g, ' ').replace(/[\s,;·]+$/, '');
+  const more = text.length > 110 ? text.slice(0, 110).replace(/\s\S*$/, '') + '…' : text;
+  return ogPicCard(id, { kind: ogEstateKind(item), icon: 'home', vip: item.isVip, photos: item.photos, src: ogClean(item.dealType), by: ogEmpty(item.rooms) ? '' : 'Кімнат: ' + ogClean(item.rooms), price: ogEstatePrice(item), name: ogEstateName(item), more, fresh: item.isNewItem, go: 'Деталі' });
 }
 
 // ---- Вікно для читання ----
@@ -196,11 +221,22 @@ function ogFleaView(item) {
   return {
     color: isVipFlag(item.vip) ? 'vip' : kind, photos: item.photos.map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
     top: `<span class="og-src">${ogIcon(kind)}${escapeHTML(ogClean(item.category))}</span>`,
-    title: ogCap(item.title), under: '', price: ogFleaPrice(item), text: ogEmpty(item.description) || ogClean(item.description) === 'Без опису' ? '' : ogPlainHtml(item.description),
+    title: ogCap(item.title), under: '', price: ogFleaPrice(item), text: ogPlainHtml(ogOwnText(item.description)),
     facts: ogFactsHtml([['Стан', ogClean(item.condition), 'spark'], ['Локація', ogClean(item.location), 'pin']]), foot: '',
     calls: ogCallsHtml(item.phone)
   };
 }
+function ogEstateView(item) {
+  const kind = ogEstateKind(item);
+  return {
+    color: item.isVip ? 'vip' : kind, photos: item.photos.map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
+    top: `<span class="og-src">${ogIcon(kind === 'rent' ? 'key' : 'home')}${escapeHTML(ogClean(item.dealType))}</span>`,
+    title: ogEstateName(item), under: '', price: ogEstatePrice(item), text: ogPlainHtml(ogOwnText(item.description)),
+    facts: ogFactsHtml([["Тип об'єкта", ogClean(item.propertyType), 'home'], ['Кімнат', ogClean(item.rooms), 'rooms'], ['Локація', ogClean(item.location) || 'Вільногірськ', 'pin']]), foot: '',
+    calls: ogCallsHtml(item.phone)
+  };
+}
+const OG_VIEWS = { job: ogJobView, flea: ogFleaView, estate: ogEstateView };
 function ogPhotosHtml(photos, title) {
   if (!photos.length) return '';
   const n = photos.length, alt = i => escapeHTML(`${title} — фото ${i + 1} з ${n}`);
@@ -211,7 +247,7 @@ function ogPhotosHtml(photos, title) {
 }
 function ogShow(id, data, from) {
   ogHide(true);
-  const v = data.kind === 'job' ? ogJobView(data.item) : ogFleaView(data.item);
+  const v = OG_VIEWS[data.kind](data.item);
   const el = document.createElement('div');
   el.id = 'og-window';
   // custom-modal-overlay.active: за цим класом решта сайту знає, що відкрите вікно й прокручувати сторінку під ним не слід
@@ -232,7 +268,7 @@ function ogShow(id, data, from) {
   if (track) track.addEventListener('scroll', () => ogPhotoSync(el), { passive: true });
   document.body.appendChild(el);
   document.body.style.overflow = 'hidden';
-  ogWin = { el, id, data, from, at: Date.now() }; ogLast = { id, data };
+  ogWin = { el, id, data, photos: v.photos, from, at: Date.now() }; ogLast = { id, data };
   el.querySelector('.og-p').focus({ preventScroll: true });
 }
 function ogHide(silent) {
@@ -288,7 +324,7 @@ function ogClick(e) {
   if (e.target === e.currentTarget && Date.now() - ogWin.at < 400) return; // другий дотик подвійного натискання по картці
   if (e.target === e.currentTarget || at('[data-og-close]')) { ogClose(); return; }
   const photo = at('[data-og-photo]'), go = at('[data-og-go]'), step = at('[data-og-step]');
-  if (photo) openImageModal(ogFleaView(ogWin.data.item).photos, +photo.dataset.ogPhoto, e);
+  if (photo) openImageModal(ogWin.photos, +photo.dataset.ogPhoto, e);
   else if (go) ogPhotoGo(ogWin.el, +go.dataset.ogGo);
   else if (step) ogPhotoGo(ogWin.el, ogPhotoAt(ogWin.el) + +step.dataset.ogStep);
 }

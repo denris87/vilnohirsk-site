@@ -1,4 +1,4 @@
-/* «Комунальні послуги» (js/komunalni.js): неонові плитки послуг із показаннями лічильників і тарифи. Поки бета */
+/* «Комунальні послуги» (js/komunalni.js): неонові плитки послуг із показаннями лічильників і тарифи */
 #utilities-content{font-variant-numeric:tabular-nums}
 /* clip, а не hidden: вміст під рамкою ніщо не прокрутить (пошук по сторінці, фокус) */
 #utilities-content :is(.ku-t,.ku-p,.ku-cb,.ku-roll,.ku-show){overflow:clip}
@@ -196,25 +196,22 @@ button.ku-go{padding-right:27px}
    тож виступає на 4 px у боки — і назва починається рівно під назвами сусідніх плиток */
 .th-ico4{flex:0 0 auto;display:grid;grid-template-columns:repeat(2,17px);gap:2px;margin:0 -4px}
 .th-ico4 svg{width:17px;height:17px}
-/* «Новини та комунальний інформер» і «Комунальні послуги» — в одному ряду, по половині (22.12.2026).
-   Поки послуги в беті, новини займають половину лише там: у решти сусідньої плитки немає, і новини — на всю ширину */
-html.beta-mode .th-tile[data-merge="news"]{grid-column:span 2}
+/* «Новини та комунальний інформер» і «Комунальні послуги» — в одному ряду, по половині (22.12.2026) */
 .th-pill-sum{display:none}
 /* Телефон: під назвою новин — лише те, чого в самій назві немає */
-@media (max-width:699px){html.beta-mode [data-merge="news"] .th-dm{display:none}}
+@media (max-width:699px){[data-merge="news"] .th-dm{display:none}}
 /* Послуги — двома рядками. Висота написів на обох плитках однакова, тож рядки стоять на одному рівні */
 @media (max-width:539px){.th-dbr{display:block;height:0;overflow:hidden} .th-tile[data-tab="utilities-tab"] .th-d{line-height:1.31}}
 /* Назва новин — у три рядки: значок у куті й самим числом, щоб не налазив на неї */
 @media (max-width:479px){
-  html.beta-mode [data-merge="news"] .th-l>.th-badges{position:absolute;margin:0}
-  html.beta-mode [data-merge="news"] .th-pill-seg,html.beta-mode [data-merge="news"] .th-pill-div{display:none}
-  html.beta-mode [data-merge="news"] .th-pill-sum{display:inline}
+  [data-merge="news"] .th-l>.th-badges{position:absolute;margin:0}
+  [data-merge="news"] .th-pill-seg,[data-merge="news"] .th-pill-div{display:none}
+  [data-merge="news"] .th-pill-sum{display:inline}
 }
 @media (max-width:389px){.th-tile[data-tab="utilities-tab"] .th-d{font-size:clamp(9px,calc(5.15vw - 8.3px),10px);line-height:1.375}}
-@media (max-width:374px){html.beta-mode .th-tile[data-merge="news"]{padding-left:11px;padding-right:11px;gap:9px}}
 @media (max-width:349px){
-  html.beta-mode .th-tile[data-merge="news"] .th-l,.th-tile[data-tab="utilities-tab"] .th-l{font-size:min(13px,calc(7.05vw - 11.3px))}
-  html.beta-mode [data-merge="news"] .th-pill{padding:0 4px}
+  .th-tile[data-merge="news"] .th-l,.th-tile[data-tab="utilities-tab"] .th-l{font-size:min(13px,calc(7.05vw - 11.3px))}
+  [data-merge="news"] .th-pill{padding:0 4px}
 }
 
 /* Вузькі телефони */

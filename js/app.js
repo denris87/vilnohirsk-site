@@ -407,8 +407,23 @@ function libReady(store, key, isLoaded, retry, onGiveUp) {
 
 // PapaParse (розбір CSV) підключається з CDN.
 const papaTries = {};
+function papaLoaded() { return typeof Papa !== 'undefined' && Papa && typeof Papa.parse === 'function'; }
 function papaReady(key, retry, onGiveUp) {
-  return libReady(papaTries, key, () => typeof Papa !== 'undefined' && Papa && typeof Papa.parse === 'function', retry, onGiveUp);
+  return libReady(papaTries, key, papaLoaded, retry, onGiveUp);
+}
+
+// Вакансіям, барахолці й нерухомості, крім PapaParse, потрібні картки з js/ogoloshennya.js.
+// Файл не завантажився (обрив зв'язку) — просимо його ще раз, не частіше ніж раз на 12 секунд.
+let ogAskedAt = 0;
+function cardsReady(key, retry, onGiveUp) {
+  const cards = typeof ogJobCard === 'function';
+  if (!cards && Date.now() - ogAskedAt > 12000) {
+    ogAskedAt = Date.now();
+    const s = document.createElement('script'), tag = document.querySelector('script[src*="ogoloshennya.js"]');
+    s.src = tag ? tag.src : './js/ogoloshennya.js';
+    document.head.appendChild(s);
+  }
+  return libReady(papaTries, key, () => cards && papaLoaded(), retry, onGiveUp);
 }
 
 // js-yaml (розбір data/*.yaml) — теж з CDN, поводимось так само.
@@ -2557,7 +2572,7 @@ let startMouseX, startScrollLeft, activeSliderEl, originalSnap;
 let hasDragged = false;
 
 document.addEventListener('mousedown', (e) => {
-  const slider = e.target.closest('.tabs-nav, .flea-categories-wrapper, .carousel-container');
+  const slider = e.target.closest('.tabs-nav, .carousel-container');
   if (!slider) return;
   isMouseDragging = true;
   hasDragged = false;
@@ -2598,7 +2613,7 @@ document.addEventListener('click', (e) => {
 }, true);
 
 document.addEventListener('wheel', (e) => {
-  const hScrollEl = e.target.closest('.tabs-nav, .flea-categories-wrapper, .carousel-container');
+  const hScrollEl = e.target.closest('.tabs-nav, .carousel-container');
   if (hScrollEl) {
     const vScrollEl = e.target.closest('.alert-item');
     if (vScrollEl && vScrollEl.scrollHeight > vScrollEl.clientHeight) { return; }
@@ -4021,9 +4036,6 @@ function buildDropdown(id, photosHtml, details) {
   return `<div class="shop-details-dropdown" id="${id}" onclick="event.stopPropagation()"><div class="shop-inner-list">${photosHtml}${items}</div></div>`;
 }
 
-// Вакансії й барахолка: неонові картки й вікно для читання замість шторки (js/ogoloshennya.js). Поки бета
-function ogNew() { return typeof ogJobCard === 'function' && document.documentElement.classList.contains('beta-mode'); }
-
 function toggleShop(detailsId, tileElement) {
   const dropdown = document.getElementById(detailsId); if (!dropdown) return;
   const isOpen = dropdown.classList.contains('open'); closeAllShopDropdowns();
@@ -4158,25 +4170,7 @@ function renderEstateList(items, hasMore = false) {
   const cont = document.getElementById('estate-list-content');
   if (!items || !items.length) { cont.innerHTML = '<div class="empty-msg">Оголошень у цій категорії немає</div>'; return; }
   const sortedItems = [...items.filter(item => item.isVip).reverse(), ...items.filter(item => !item.isVip)];
-  let html = '<div class="shops-tile-grid">';
-  sortedItems.forEach((item, i) => {
-    const id = 'estate-detail-' + i; 
-    let thumbUrl = item.photos.length > 0 ? getDriveImageUrl(item.photos[0]) : '';
-    const thumb = thumbUrl ? `<img alt="Фото об’єкта нерухомості" src="${escapeHTML(thumbUrl)}" loading="lazy" decoding="async" onload="this.style.opacity='1'" style="opacity:0; transition:opacity 0.3s ease;">` : `<span style="font-size:28px;">🏠</span>`;
-    let photosHtml = '';
-    if (item.photos.length > 0) { photosHtml = `<div class="gallery-preview" onclick="openImageModal(JSON.parse(decodeURIComponent('${packForAttr(item.photos.map(getDriveImageUrl))}')), 0, event)"><img alt="Фото об’єкта нерухомості" src="${escapeHTML(getDriveImageUrl(item.photos[0]))}" loading="lazy" decoding="async" onload="if(recalcDropdownHeight) recalcDropdownHeight(this); this.style.opacity='1'" style="opacity:0; transition:opacity 0.3s ease;"><div class="gallery-text">🔍 Галерея (${item.photos.length} фото)</div></div>`; }
-    const dealColor = item.dealType.toLowerCase() === 'оренда' ? '#00b8ff' : '#ff3366';
-    let displayPrice = item.price ? String(item.price).trim() : 'Договірна';
-    // Валюта вже в ціні («4000 грн», «15000 $»); у найстаріших оголошень її немає — тоді долари, як і було
-    if (displayPrice !== 'Договірна' && !/\$|грн|₴/i.test(displayPrice)) { displayPrice += ' $'; }
-    displayPrice = displayPrice.replace(/^(\d{4,})(?=\s*(?:\$|грн))/, (d) => d.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'));
-    
-    const dropdownHtml = buildDropdown(id, photosHtml, [ {icon: '📌', label: 'Тип об\'єкта', value: `${escapeHTML(item.propertyType)} (${escapeHTML(item.dealType)})`}, {icon: '📍', label: 'Локація', value: escapeHTML(item.location || 'Вільногірськ')}, {icon: '📝', label: 'Опис та адреса', value: nl2br(item.description)}, {icon: '📞', label: 'Телефон', value: phoneLinkHtml(item.phone)} ]);
-    
-    const dot = item.isNewItem ? NEW_BADGE_HTML : '';
-    html += `<div class="shop-tile ${item.isVip ? 'vip-tile' : ''}" onclick="toggleShop('${id}', this)">${item.isVip ? '<div class="vip-badge">VIP</div>' : ''}<div class="shop-tile-photo">${thumb}</div><div class="shop-tile-cat" style="color: ${dealColor};">${escapeHTML(item.dealType)} • ${escapeHTML(item.propertyType)}</div><div class="card-row" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; margin-bottom: 6px;"><span class="card-price" style="white-space: normal !important; overflow: visible !important; text-overflow: clip !important; word-break: break-word; line-height: 1.2; flex: 1;">${escapeHTML(displayPrice)}</span><span class="card-info" style="font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; text-align: right; margin-top: 2px;">Кімнат: ${escapeHTML(item.rooms)}</span></div><div class="shop-tile-name" style="margin-bottom: 5px;">${escapeHTML(item.propertyType)} у Вільногірську${dot}</div><div class="shop-tile-chevron">Деталі ▾</div>${dropdownHtml}</div>`;
-  });
-  html += '</div>';
+  let html = `<div class="og-g og-gf">${sortedItems.map((item, n) => ogEstateCard(item, 'estate-detail-' + n)).join('')}</div>`; // js/ogoloshennya.js
   if (hasMore) { html += `<button class="load-more-btn" onclick="estateRenderLimit+=20; const tagE=document.querySelector('#estate-categories .flea-category-tag.active'); filterEstate(tagE?tagE.innerText:'Всі',tagE);">Показати ще ▾</button>`; }
   cont.innerHTML = html;
 }
@@ -4199,7 +4193,7 @@ function setEstateSort(v) {
 }
 
 async function loadEstateData() {
-  if (!papaReady('estate', loadEstateData, () => showSectionFailure('estate-list-content', 'loadEstateData', 'estate'))) return;
+  if (!cardsReady('estate', loadEstateData, () => showSectionFailure('estate-list-content', 'loadEstateData', 'estate'))) return;
   try {
     // Кэшируем на 3 минуты вместо 0 — Google Sheets всё равно не отдаёт мгновенно новые данные
     const csvText = await fetchCachedText(ESTATE_CSV_URL, 'estate_csv', 3);
@@ -4243,22 +4237,7 @@ function renderFleaMarketList(items, hasMore = false) {
   
   if (!items || !items.length) { cont.innerHTML = rulesHtml + '<div class="empty-msg">Оголошень у цій категорії немає</div>'; return; }
   const sortedItems = [...items.filter(item => isVipFlag(item.vip)).reverse(), ...items.filter(item => !isVipFlag(item.vip))];
-  let html = rulesHtml + `<div class="${ogNew() ? 'og-g og-gf' : 'shops-tile-grid'}">`;
-  sortedItems.forEach((item, i) => {
-    const id = 'flea-detail-' + i; 
-    if (ogNew()) { html += ogFleaCard(item, id); return; }
-    let thumbUrl = item.photos.length > 0 ? getDriveImageUrl(item.photos[0]) : '';
-    const thumb = thumbUrl ? `<img alt="Фото товару" src="${escapeHTML(thumbUrl)}" loading="lazy" decoding="async" onload="this.style.opacity='1'" style="opacity:0; transition:opacity 0.3s ease;">` : `<span style="font-size:28px;">📦</span>`;
-    let priceText = item.price ? String(item.price).trim() : 'Ціна договірна'; if (priceText !== "Ціна договірна" && !priceText.toLowerCase().includes("грн")) priceText += " грн";
-    let photosHtml = ''; if (item.photos.length > 0) { photosHtml = `<div class="gallery-preview" onclick="openImageModal(JSON.parse(decodeURIComponent('${packForAttr(item.photos.map(getDriveImageUrl))}')), 0, event)"><img alt="Фото товару" src="${escapeHTML(getDriveImageUrl(item.photos[0]))}" loading="lazy" decoding="async" onload="if(recalcDropdownHeight) recalcDropdownHeight(this); this.style.opacity='1'" style="opacity:0; transition:opacity 0.3s ease;"><div class="gallery-text">🔍 Галерея (${item.photos.length} фото)</div></div>`; }
-    const isVip = isVipFlag(item.vip);
-    
-    const dropdownHtml = buildDropdown(id, photosHtml, [ {icon: '📌', label: 'Категорія', value: escapeHTML(item.category)}, {icon: '📍', label: 'Локація', value: escapeHTML(item.location)}, {icon: '✨', label: 'Стан', value: escapeHTML(item.condition)}, {icon: '📝', label: 'Опис', value: nl2br(item.description)}, {icon: '📞', label: 'Контакти', value: phoneLinkHtml(item.phone)} ]);
-    
-    const dot = item.isNewItem ? NEW_BADGE_HTML : '';
-    html += `<div class="shop-tile ${isVip ? 'vip-tile' : ''}" onclick="toggleShop('${id}', this)">${isVip ? '<div class="vip-badge">VIP</div>' : ''}<div class="shop-tile-photo">${thumb}</div><div class="shop-tile-cat">${escapeHTML(item.category)}</div><div class="card-row" style="margin-bottom: 6px;"><span class="card-price" style="white-space: normal !important; overflow: visible !important; text-overflow: clip !important; word-break: break-word; line-height: 1.2; display: block;">${escapeHTML(priceText)}</span></div><div class="shop-tile-name">${escapeHTML(item.title)}${dot}</div><div class="shop-tile-chevron">Опис ▾</div>${dropdownHtml}</div>`;
-  });
-  html += '</div>';
+  let html = rulesHtml + `<div class="og-g og-gf">${sortedItems.map((item, n) => ogFleaCard(item, 'flea-detail-' + n)).join('')}</div>`;
   if (hasMore) { html += `<button class="load-more-btn" onclick="fleaRenderLimit+=20; const tagF=document.querySelector('#flea-categories .flea-category-tag.active'); filterFleaMarket(tagF?tagF.innerText:'Всі',tagF);">Показати ще ▾</button>`; }
   cont.innerHTML = html;
 }
@@ -4298,7 +4277,7 @@ function isFleaJobListing(item){
 }
 
 async function loadFleaMarketData() {
-  if (!papaReady('flea', loadFleaMarketData, () => showSectionFailure('flea-market-list-content', 'loadFleaMarketData', 'flea'))) return;
+  if (!cardsReady('flea', loadFleaMarketData, () => showSectionFailure('flea-market-list-content', 'loadFleaMarketData', 'flea'))) return;
   try {
     const csvUrl = 'https://docs.google.com/spreadsheets/d/10MgSaPFFh0mDE094UkrG1BQwHabmGvSg124F5B4T1lg/gviz/tq?tqx=out:csv&gid=111977759';
     // Кэшируем на 3 минуты — нагрузка на Google Sheets уменьшается
@@ -5756,8 +5735,6 @@ function setDczSort(mode, ev) {
   if (d) d.innerHTML = renderDczListContent();
 }
 
-function jobsGridClass() { return ogNew() ? 'og-g og-gj' : 'shops-tile-grid'; }
-
 function renderDczListContent() {
   let filtered = allDczJobs.slice();
   if (dczSortMode === 'salary_asc')  filtered.sort((a, b) => parseSalaryNum(a.salary) - parseSalaryNum(b.salary));
@@ -5774,12 +5751,9 @@ function renderDczListContent() {
     return da - db;
   });
 
-  let cards = '';
-  filtered.forEach((job, i) => { cards += createJobCardHtml(job, i, 'd'); });
+  const subtitle = '<div class="og-note">Офіційні вакансії з державного центру зайнятості Вільногірська</div>';
 
-  const subtitle = `<div ${ogNew() ? 'class="og-note"' : 'style="font-size: 10px; color: rgba(255,255,255,0.5); padding: 10px 4px 6px; line-height: 1.4;"'}>Офіційні вакансії з державного центру зайнятості Вільногірська</div>`;
-
-  const sortBar = `<div class="flea-categories-wrapper${ogNew() ? ' og-sort' : ''}" style="padding: 2px 4px 8px;">
+  const sortBar = `<div class="flea-categories-wrapper og-sort">
     <div class="flea-category-tag${dczSortMode === 'date' ? ' active' : ''}" onclick="setDczSort('date', event)">📅 Спочатку нові</div>
     <div class="flea-category-tag${dczSortMode === 'date_asc' ? ' active' : ''}" onclick="setDczSort('date_asc', event)">📅 Спочатку старі</div>
     <div class="flea-category-tag${dczSortMode === 'salary_asc' ? ' active' : ''}" onclick="setDczSort('salary_asc', event)">💵 Зарплата ↑</div>
@@ -5787,7 +5761,7 @@ function renderDczListContent() {
   </div>`;
 
   const grid = filtered.length > 0
-    ? `<div class="${jobsGridClass()}" style="padding-bottom:10px;">${cards}</div>`
+    ? ogJobsHtml(filtered, 'd')
     : '<div class="empty-msg" style="padding: 20px;">Немає вакансій</div>';
 
   return subtitle + sortBar + grid;
@@ -5817,70 +5791,11 @@ function jobSourceKey(job) {
   if (isWorkUaJob(job)) return 'workua';
   return 'local';
 }
-function jobSourceBadgeHtml(job) {
-  const key = jobSourceKey(job), src = JOB_SOURCES[key];
-  return `<div class="job-src job-src-${key}"><span aria-hidden="true">${src.icon}</span>${escapeHTML(src.badge)}</div>`;
-}
 function jobsGroupHeadHtml(key, count) {
   const src = JOB_SOURCES[key];
   return `<div class="jobs-head jobs-head-${key}"><span class="jobs-head-name">`
        + `<span aria-hidden="true">${src.icon}</span>${escapeHTML(src.head)}</span>`
        + `<span class="jobs-head-count">${count}</span></div>`;
-}
-
-function createJobCardHtml(job, index, prefix) {
-  if (ogNew()) return ogJobCard(job, `job-${prefix}-${index}`);
-  // У href пускаємо лише http(s)/tel — інше замінюємо на «пустишку»
-  const rawJobUrl = String(job.url || '');
-  const jobUrl = /^(https?:\/\/|tel:)/i.test(rawJobUrl) ? rawJobUrl : '#';
-  const isTel = jobUrl.startsWith('tel:');
-  let displayPhone = job.phone ? String(job.phone) : '';
-  if (displayPhone) { let cleanPhone = displayPhone.replace(/\D/g, ''); if (cleanPhone.length >= 10) displayPhone = '0' + cleanPhone.slice(-9); else if (cleanPhone.length === 9) displayPhone = '0' + cleanPhone; }
-  const btnText = isTel && displayPhone ? displayPhone : (isTel ? 'Зателефонувати' : 'Відгукнутися 🔗');
-  const targetAttr = isTel ? '_self' : '_blank';
-  let displaySalary = job.salary != null ? String(job.salary) : ''; if (displaySalary && displaySalary !== '-' && /^\d+$/.test(displaySalary.trim())) { displaySalary = displaySalary.trim() + ' грн'; }
-
-  const isVip = job.isVip || job.vip;
-  const vipBadge = isVip ? '<div class="vip-badge" style="background: linear-gradient(135deg, #ffcc00, #ff8800); color: #000;">VIP</div>' : '';
-  const employment = job.employment || 'Не вказано';
-  const safeDesc = job.description ? nl2br(job.description) : 'Без опису';
-  const id = `job-detail-${prefix}-${index}`;
-
-  const callBtnHtml = `<a href="${escapeHTML(jobUrl)}" target="${targetAttr}" style="display: block; width: 100%; box-sizing: border-box; text-align: center; padding: 12px; border-radius: 10px; background: linear-gradient(135deg, #007aff, #005bb5); color: #fff; font-weight: 800; font-size: 13px; text-decoration: none; margin-top: 5px; box-shadow: 0 4px 10px rgba(0, 122, 255, 0.3);" onclick="event.stopPropagation();">${escapeHTML(btnText)}</a>`;
-
-  const dropdownHtml = `<div class="shop-details-dropdown" id="${id}" onclick="event.stopPropagation()">
-      <div class="shop-inner-list" style="display: block; padding: 12px; text-align: left;">
-          <div style="font-size: 11px; font-weight: 800; color: #ffcc00; margin-bottom: 6px;">📝 Повний опис:</div>
-          <div style="font-size: 11px; color: rgba(255,255,255,0.9); line-height: 1.4; word-break: break-word; margin-bottom: 12px;">
-              ${safeDesc}
-          </div>
-          ${callBtnHtml}
-      </div>
-  </div>`;
-
-  let tileStyle = "justify-content: flex-start; text-align: left; min-width: 0; box-sizing: border-box;";
-  if (isVip) {
-      tileStyle += " background: linear-gradient(135deg, rgba(255, 170, 0, 0.25), rgba(50, 15, 0, 0.9)) !important; border: 1px solid rgba(255, 204, 0, 0.4) !important; box-shadow: 0 10px 30px rgba(255, 170, 0, 0.25), inset 0 1px 2px rgba(255, 255, 255, 0.15) !important;";
-  }
-
-  const dot = job.isNewItem ? NEW_BADGE_HTML : '';
-
-  return `<div class="shop-tile" style="${tileStyle}" onclick="toggleShop('${id}', this)">
-      ${vipBadge}
-      ${jobSourceBadgeHtml(job)}
-      <div class="shop-tile-name" style="color: var(--highlight-color); font-size: 14px; margin-bottom: 6px; margin-top: 4px;">${escapeHTML(job.title)}${dot}</div>
-      <div style="font-size: 11px; color: rgba(255,255,255,0.9); margin-bottom: 4px;"><b>Роботодавець:</b> ${escapeHTML(job.company) || 'Не вказано'}</div>
-      <div style="font-size: 11px; color: rgba(255,255,255,0.9); margin-bottom: 8px;"><b>Зайнятість:</b> ${escapeHTML(employment)}</div>
-
-      <div class="card-price" style="font-size: 16px; margin-bottom: 8px; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; word-break: break-word; line-height: 1.2;">${escapeHTML(displaySalary) || '-'}</div>
-
-      <div style="font-size: 10px; color: rgba(255,255,255,0.5); margin-bottom: 8px;">Дата: ${escapeHTML(job.date)}</div>
-
-      <div style="margin-top: auto; display: flex; justify-content: flex-end; width: 100%;">
-          <div class="shop-tile-chevron" style="background: rgba(0, 255, 156, 0.15); color: var(--time-green); padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; white-space: nowrap; display: flex; align-items: center; gap: 4px; box-shadow: none; text-transform: uppercase;">Деталі <span>▾</span></div>
-      </div>
-      ${dropdownHtml}
-  </div>`;
 }
 
 // Вакансії військового призначення на сайті не показуємо.
@@ -5911,22 +5826,18 @@ function renderJobs(jobs) {
   const regularJobs = plain.filter(j => jobSourceKey(j) === 'local');
   
   let html = '';
-  if (ogNew()) container.classList.remove('empty-msg'); // відступи й центрування «Завантаження…» карткам зайві
+  container.classList.remove('empty-msg'); // відступи й центрування «Завантаження…» карткам зайві
   if (vipJobs.length > 0) {
       html += '<div style="font-size:11px; color:var(--highlight-color); text-transform:uppercase; font-weight:800; margin-bottom:10px; text-align:left; padding-left:5px; letter-spacing: 0.5px;">🌟 VIP Вакансії</div>';
-      html += `<div class="${jobsGridClass()}" style="margin-bottom: 15px;">`;
-      vipJobs.forEach((job, i) => { html += createJobCardHtml(job, i, 'v'); });
-      html += '</div>';
+      html += `<div class="jobs-group">${ogJobsHtml(vipJobs, 'v')}</div>`;
   }
 
   // Порядок груп: після VIP — спершу місцеві роботодавці, далі центр зайнятості й Work.ua
   if (regularJobs.length > 0) {
-      let cards = '';
-      getStableShuffled(regularJobs, 'jobs').forEach((job, i) => { cards += createJobCardHtml(job, i, 'r'); });
       html += `<div class="jobs-group">
         ${jobsGroupHeadHtml('local', regularJobs.length)}
-        <div class="${ogNew() ? 'og-note' : 'jobs-note'}">Оголошення, які додали місцеві підприємці та роботодавці</div>
-        <div class="${jobsGridClass()}" style="padding-bottom:10px;">${cards}</div>
+        <div class="og-note">Оголошення, які додали місцеві підприємці та роботодавці</div>
+        ${ogJobsHtml(getStableShuffled(regularJobs, 'jobs'), 'r')}
       </div>`;
   }
 
@@ -5939,11 +5850,9 @@ function renderJobs(jobs) {
   }
 
   if (internetJobs.length > 0) {
-      let cards = '';
-      internetJobs.forEach((job, i) => { cards += createJobCardHtml(job, i, 'i'); });
       html += `<div class="jobs-group">
         ${jobsGroupHeadHtml('workua', internetJobs.length)}
-        <div class="${jobsGridClass()}" style="padding-bottom:10px; padding-top:10px;">${cards}</div>
+        ${ogJobsHtml(internetJobs, 'i')}
       </div>`;
   }
   container.innerHTML = html;
@@ -5961,7 +5870,7 @@ function publishJobs(allJobs) {
 }
 
 async function loadJobsData() {
-  if (!papaReady('jobs', loadJobsData, () => showSectionFailure('jobs-list-content', 'loadJobsData', 'jobs'))) return;
+  if (!cardsReady('jobs', loadJobsData, () => showSectionFailure('jobs-list-content', 'loadJobsData', 'jobs'))) return;
   let allJobs = [];
   try { const parsedJobs = await fetchCachedJson('https://vilnohirsk-jobs-api-production.up.railway.app/api/jobs', 'jobs_api', 1); if (Array.isArray(parsedJobs)) { allJobs = allJobs.concat(parsedJobs); } } catch(e) { logSectionError('вакансії (сервер)', e); }
   const SHEET_GID = '1809375718'; const csvUrl = `https://docs.google.com/spreadsheets/d/10MgSaPFFh0mDE094UkrG1BQwHabmGvSg124F5B4T1lg/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`;

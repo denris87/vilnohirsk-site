@@ -1,10 +1,11 @@
-/* «Вакансії» й «Барахолка» (js/ogoloshennya.js): неонові картки й вікно для читання замість шторки. Поки бета */
+/* «Вакансії», «Барахолка» й «Нерухомість» (js/ogoloshennya.js): неонові картки й вікно для читання замість шторки */
 .og-i{flex:0 0 auto;width:1.25em;height:1.25em;vertical-align:-0.25em}
 .og-c,.og-w{--c:rgb(var(--rgb))}
 
 /* ---- Картки ---- */
 .og-g{display:grid;gap:13px;padding:3px 0 14px}
-.og-gj{grid-template-columns:minmax(0,1fr)}
+.og-gj{grid-template-columns:minmax(0,1fr);padding-bottom:10px}
+.jobs-head+.og-g{padding-top:12px}
 .og-gf{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (min-width:600px){.og-gj{grid-template-columns:repeat(2,minmax(0,1fr))}.og-gf{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .og-c{-webkit-appearance:none;appearance:none;position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;box-sizing:border-box;margin:0;padding:0;border:1.5px solid rgba(var(--rgb),0.78);border-radius:20px;
@@ -34,29 +35,36 @@
 .og-em b{font-weight:700;color:rgba(255,255,255,0.9)}
 .og-low{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:auto;padding-top:12px}
 .og-cj .og-price{align-self:center}
-/* Барахолка */
+/* Барахолка й нерухомість */
 .og-pic{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:18px 18px 0 0;overflow:hidden;background:#0a1322;color:var(--c)}
 .og-pic>.og-i{width:46px;height:46px;stroke-width:1.5;opacity:0.75}
-.og-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.og-pic img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
 .og-count{position:absolute;right:8px;bottom:8px;display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:9px;background:rgba(5,10,22,0.78);font-size:12.5px;font-weight:800;line-height:1.2;color:#fff}
 .og-in{flex:1;display:flex;flex-direction:column;padding:11px 12px 12px}
 .og-cf .og-src{flex-wrap:wrap;gap:0 6px}
 .og-cf .og-src i{font-style:normal;font-weight:600;color:rgba(255,255,255,0.62)}
 .og-cf .og-price{margin-top:4px;font-size:20px}
 .og-cf .og-name{margin:5px 0 11px;font-size:14.5px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.og-cf .og-more{margin:-6px 0 12px;font-size:13px;line-height:1.38;color:rgba(255,255,255,0.72);overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .og-cf .og-go{margin-top:auto;padding:0 6px 0 10px}
 .og-gf .og-vip{grid-column:1/-1}
 .og-gf .og-vip .og-pic{aspect-ratio:16/10}
+@supports not (aspect-ratio:1){.og-pic::before{content:'';padding-top:100%}.og-gf .og-vip .og-pic::before{padding-top:62.5%}}
 .og-note{padding:11px 2px 9px;font-size:12.5px;font-weight:500;line-height:1.4;color:rgba(255,255,255,0.72)}
 
 /* Сортування й розділи — усі на виду: раніше на телефоні крайні ховались за краєм */
-.og-sort.flea-categories-wrapper{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;overflow:visible;padding:2px 0 14px!important}
-@media (min-width:600px){.og-sort.flea-categories-wrapper{grid-template-columns:repeat(4,minmax(0,1fr))}}
-html.beta-mode #flea-categories{display:grid;grid-template-columns:auto auto auto auto;gap:9px;overflow:visible;padding:4px 0 14px}
-html.beta-mode #flea-categories select{grid-column:1/-1;width:100%!important;min-width:0!important;height:40px;margin:0!important;padding:0 14px!important;border:1.5px solid rgba(56,189,248,0.4)!important;border-radius:13px!important;background-color:rgba(9,20,42,0.5)!important;font-size:13px!important;font-weight:700}
-@media (min-width:600px){html.beta-mode #flea-categories{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.5fr)}html.beta-mode #flea-categories select{grid-column:auto}}
-:is(.og-sort,html.beta-mode #flea-categories) .flea-category-tag{display:flex;align-items:center;justify-content:center;min-height:38px;box-sizing:border-box;padding:4px 6px;border:1.5px solid rgba(56,189,248,0.4);border-radius:13px;background:rgba(9,20,42,0.5);font-size:13px;font-weight:700;color:rgba(255,255,255,0.86)}
-:is(.og-sort,html.beta-mode #flea-categories) .flea-category-tag.active{border-color:#3dff9a;background:rgba(0,255,128,0.14);box-shadow:0 0 16px rgba(0,255,128,0.4);color:#fff}
+.flea-categories-wrapper{display:grid;grid-template-columns:repeat(4,auto);gap:9px;padding:4px 0 14px}
+.flea-categories-wrapper select.form-input{grid-column:1/-1;height:40px;padding:0 14px;border:1.5px solid rgba(56,189,248,0.4);border-radius:13px;background-color:rgba(9,20,42,0.5);font-size:13px;font-weight:700}
+.og-sort{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:2px}
+#estate-categories{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (min-width:600px){
+  .flea-categories-wrapper{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.5fr)}
+  .flea-categories-wrapper select.form-input{grid-column:auto}
+  .og-sort{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #estate-categories{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.flea-category-tag{display:flex;align-items:center;justify-content:center;min-height:38px;box-sizing:border-box;padding:4px 6px;border:1.5px solid rgba(56,189,248,0.4);border-radius:13px;background:rgba(9,20,42,0.5);font-size:13px;font-weight:700;white-space:nowrap;color:rgba(255,255,255,0.86);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background 0.2s ease,border-color 0.2s ease,box-shadow 0.2s ease}
+.flea-category-tag.active{border-color:#3dff9a;background:rgba(0,255,128,0.14);box-shadow:0 0 16px rgba(0,255,128,0.4);color:#fff}
 
 /* ---- Вікно ---- */
 .og-w.custom-modal-overlay{align-items:flex-end;overflow:hidden;overscroll-behavior:contain;box-sizing:border-box;padding:calc(10px + env(safe-area-inset-top,0px)) 8px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(3,8,20,0.86);-webkit-backdrop-filter:none;backdrop-filter:none;touch-action:none;color:#fff}
@@ -84,7 +92,7 @@ html.beta-mode #flea-categories select{grid-column:1/-1;width:100%!important;min
 .og-b .og-price small{font-size:0.62em}
 .og-text{margin-top:16px;padding-top:16px;border-top:1px solid rgba(var(--rgb),0.4);font-size:16.5px;line-height:1.58;color:rgba(255,255,255,0.94);overflow-wrap:break-word;-webkit-user-select:text;user-select:text}
 .og-text p{margin:0}
-.og-text :is(p,ul)+:is(p,ul){margin-top:11px}
+.og-text p+p,.og-text p+ul,.og-text ul+p,.og-text ul+ul{margin-top:11px}
 .og-text ul{margin:0;padding:0;list-style:none}
 .og-text li{position:relative;padding-left:21px}
 .og-text li+li{margin-top:9px}
@@ -113,7 +121,7 @@ html.beta-mode #flea-categories select{grid-column:1/-1;width:100%!important;min
 .og-tr::-webkit-scrollbar{display:none}
 .og-sl{-webkit-appearance:none;appearance:none;position:relative;flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;height:min(76vw,42vh,400px);margin:0;padding:0;border:0;overflow:hidden;background:none;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
 .og-sl>.og-i{width:46px;height:46px;stroke-width:1.5;color:var(--c);opacity:0.6}
-.og-sl img{position:absolute;inset:0;width:100%;height:100%}
+.og-sl img{position:absolute;top:0;left:0;width:100%;height:100%}
 .og-sl .og-bg{object-fit:cover;transform:scale(1.15);filter:blur(22px) brightness(0.5)}
 .og-sl .og-im{object-fit:contain}
 .og-n{position:absolute;left:10px;bottom:10px;padding:5px 10px;border-radius:10px;background:rgba(5,10,22,0.78);font-size:13px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;pointer-events:none}
