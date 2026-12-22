@@ -1,6 +1,6 @@
-// «Комунальні послуги» (22.12.2026): сайти постачальників — світло, газ, вода, квартплата — і показання лічильників:
-// коли та куди передавати. Поки бета (vilnohirsk.online/?tiles=1): плитка на головній — .beta-only, решта її не бачить.
-// Назви, сайти, строки — data/komunalni.yaml, вантажимо, лише коли розділ відкрили.
+// «Комунальні послуги» (22.12.2026): сайти постачальників — світло, газ, вода, квартплата, — скільки що коштує
+// й показання лічильників: коли та куди передавати. Поки бета (vilnohirsk.online/?tiles=1): плитка на головній —
+// .beta-only, решта її не бачить. Назви, сайти, тарифи, строки — data/komunalni.yaml, вантажимо, лише коли розділ відкрили.
 // Панель «День» унизу (kuBetaHtml) — для перевірки: як буде 31-го чи 5-го. Коли відкриємо для всіх — прибрати її
 // звідси та з css/komunalni.css.
 
@@ -10,9 +10,12 @@ const KU_ICONS = {
   gas: ['255,140,66', 'M12.3 2.3c.4 3.1 1.9 4.8 3.4 6.5 1.6 1.8 2.9 3.6 2.9 6.2a6.6 6.6 0 0 1-13.2 0c0-2.3 1-4 2.3-5.4.2 1.5.9 2.5 2 3 .3-4 .7-7.3 2.6-10.3zM12.1 21.4a2.9 2.9 0 0 1-2.8-3c0-1.7 1.3-2.5 2.2-4 1.6 1 3.3 2.2 3.3 4.2a2.7 2.7 0 0 1-2.7 2.8z'],
   water: ['64,190,255', 'M12 2.4c3 3.9 6.7 7.7 6.7 12.2a6.7 6.7 0 0 1-13.4 0C5.3 10.1 9 6.3 12 2.4zM8.6 14.8a3.5 3.5 0 0 0 3.3 3.5'],
   home: ['196,150,255', 'M3.2 11 12 3.2l8.8 7.8M5.4 9.2v11.4h13.2V9.2M9.7 20.6v-6.2h4.6v6.2'],
+  trash: ['132,224,96', 'M4.2 6.7h15.6M9.3 6.5V4h5.4v2.5M6.2 6.9l.9 13.4h9.8l.9-13.4M10.2 10.6v6M13.8 10.6v6'],
+  sun: ['255,190,61', 'M12 7.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4zM12 2.3v2.3M12 19.4v2.3M2.3 12h2.3M19.4 12h2.3M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7'],
+  moon: ['150,172,255', 'M20.6 14.3A8.8 8.8 0 1 1 9.7 3.4a7 7 0 0 0 10.9 10.9z'],
   other: ['46,229,157', 'M12 3.2a8.8 8.8 0 1 0 0 17.6 8.8 8.8 0 0 0 0-17.6zM12 8v4.4l3 1.8']
 };
-let kuData = null;   // { services, note } з файлу
+let kuData = null;   // { services, tariffs, note } з файлу
 let kuDrawn = 0;     // за який день намальовано розділ
 let kuBetaDay = 0;   // день, обраний на панелі бети (0 — сьогодні)
 
@@ -61,12 +64,27 @@ function kuMeter(s, today) {
     + `<div class="ku-w" role="img" aria-label="${above} ${t.days} ${word}"><small>${above}</small><span>${wheels}</span><small>${word}</small></div>`
     + `<div class="ku-mt"><b>${escapeHTML(s.name)}</b><small>${escapeHTML(s.meter.company || s.company)}</small><span>${t.open ? `до\u00a0${kuDate(t.to)} включно` : kuWhen(t)}</span>${read}</div>${go}</div>`;
 }
+// Скільки коштують. Сума рядків: «51,84» + «17,81» = «69,65», знаків після коми — як у найточнішої ціни
+function kuSum(rows) {
+  return rows.reduce((n, r) => n + Number(r.price.replace(',', '.')), 0).toFixed(Math.max(...rows.map(r => (r.price.split(',')[1] || '').length))).replace('.', ',');
+}
+function kuRow(name, price, unit, cls = '') { return `<div class="ku-r${cls}"><span>${escapeHTML(name)}</span><b>${escapeHTML(price)}</b><small>${escapeHTML(unit)}</small></div>`; }
+// Картка тарифу: одна ціна — пів ширини, день/ніч чи кілька рядків — на всю
+function kuTariff(t) {
+  const rows = (list) => list.map(r => kuRow(r.name, r.price, r.unit)).join('');
+  const zones = t.zones.map(z => `<div style="--rgb:${KU_ICONS[z.icon][0]}" class="ku-z ku-${z.icon}">${kuNeon(z.icon)}<p><b>${escapeHTML(z.name)}</b><small>${escapeHTML(z.hours)}</small></p><strong>${escapeHTML(z.price)}</strong></div>`).join('');
+  return `<div class="ku-p${zones || t.rows.length ? ' ku-wide' : ''}" style="--rgb:${KU_ICONS[t.icon][0]}"><div class="ku-ph">${kuNeon(t.icon)}<b>${escapeHTML(t.name)}</b></div>`
+    + (zones ? `<div class="ku-zs">${zones}</div>` : t.rows.length ? rows(t.rows) + (t.total ? kuRow(t.total, kuSum(t.rows), 'грн', ' ku-sum') : '') : `<strong>${escapeHTML(t.price)}</strong>`)
+    + (t.extra.length ? `<div class="ku-ex"><p>${escapeHTML(t.extraName)}</p>${rows(t.extra)}</div>` : '')
+    + (t.unit ? `<div class="ku-u">${escapeHTML(t.unit)}</div>` : '') + (t.note ? `<small class="ku-pn">${escapeHTML(t.note)}</small>` : '') + '</div>';
+}
 function kuRender() {
   const box = document.getElementById('utilities-content');
   if (!box || !kuData) return;
   kuDrawn = kuToday();
   const day = kuBetaDay || kuDrawn, sites = kuData.services.filter(s => s.site), meters = kuData.services.filter(s => s.meter);
   box.innerHTML = (sites.length ? kuHead('Постачальники', 'сайти та особисті кабінети') + `<div class="ku-ts">${sites.map(kuTile).join('')}</div>` : '')
+    + (kuData.tariffs.length ? kuHead('Скільки коштують', 'що і за що платити') + `<div class="ku-ps">${kuData.tariffs.map(kuTariff).join('')}</div>` : '')
     + (meters.length ? kuHead('Показання лічильників', 'коли та куди передавати') + `<div class="ku-ms">${meters.map(s => kuMeter(s, day)).join('')}</div>` : '')
     + (kuData.note ? `<p class="ku-note">${escapeHTML(kuData.note)}</p>` : '')
     + kuBetaHtml();
@@ -89,15 +107,26 @@ function kuBetaHtml() {
 function kuParse(raw) {
   const str = (v) => v == null ? '' : String(v).trim(), url = (v) => /^https:\/\//.test(str(v)) ? str(v) : '';
   const day = (v) => Number.isInteger(v) && v >= 1 && v <= 31 ? v : 0;
+  const list = (v) => (Array.isArray(v) ? v : []).filter(Boolean), icon = (v) => Object.keys(KU_ICONS).includes(v) ? v : 'other';
   const meter = (v) => {
     if (!v || typeof v !== 'object') return null;
     const t = { company: str(v.company), from: day(v.from), to: day(v.to), lastDays: day(v.last_days), readLastDay: v.read_last_day === true, how: str(v.how), link: url(v.link) };
     return t.to && (t.from || t.lastDays) ? t : null;
   };
-  const services = (raw && Array.isArray(raw.services) ? raw.services : []).filter(Boolean).map(s => ({
-    name: str(s.name), icon: Object.keys(KU_ICONS).includes(s.icon) ? s.icon : 'other', company: str(s.company), site: url(s.site), meter: meter(s.meter)
+  // Ціна — «51,84». Якщо в файлі забули лапки чи поставили крапку, теж зрозуміємо: 51.84, 3.6 → «51,84», «3,60»
+  const price = (v) => {
+    const p = (typeof v === 'number' ? v.toFixed(Math.max(2, (String(v).split('.')[1] || '').length)) : str(v)).replace('.', ',');
+    return /^\d+(,\d+)?$/.test(p) ? p : '';
+  };
+  const rows = (v) => list(v).map(r => ({ name: str(r.name), icon: icon(r.icon), hours: str(r.hours), price: price(r.price), unit: str(r.unit) || 'грн' })).filter(r => r.name && r.price);
+  const services = list(raw && raw.services).map(s => ({
+    name: str(s.name), icon: icon(s.icon), company: str(s.company), site: url(s.site), meter: meter(s.meter)
   })).filter(s => s.name && (s.site || s.meter));
-  return { services, note: str(raw && raw.note) };
+  const tariffs = list(raw && raw.tariffs).map(t => ({
+    name: str(t.name), icon: icon(t.icon), price: price(t.price), unit: str(t.unit), note: str(t.note), zones: rows(t.zones), rows: rows(t.rows), total: str(t.total),
+    extraName: str(t.extra && t.extra.name), extra: rows(t.extra && t.extra.rows)
+  })).filter(t => t.name && (t.price || t.zones.length || t.rows.length));
+  return { services, tariffs, note: str(raw && raw.note) };
 }
 async function loadUtilitiesData() {
   const failed = () => { if (!kuData) showSectionFailure('utilities-content', 'loadUtilitiesData', 'komunalni'); };
