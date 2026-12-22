@@ -19,7 +19,51 @@
 .ku-t b{font-size:18px;font-weight:800;line-height:1.2}
 .ku-t small{margin-top:2px;font-size:13px;font-weight:700;line-height:1.3;color:rgba(255,255,255,0.72)}
 
-/* Скільки коштують: одна ціна — пів ширини; день і ніч чи рядки із сумою — на всю. Цифри світяться кольором послуги */
+/* «Скільки коштує», згорнуто: по рамці біжить неон, послуги спалахують по черзі, кнопка кличе натиснути.
+   Скільки послуг у файлі, стільки й кроків (--n): список зсувається сходинкою саме тоді, коли він погас */
+.ku-cost{margin-bottom:22px;scroll-margin-top:10px}
+.ku-cb,.ku-cl{-webkit-appearance:none;appearance:none;display:block;width:100%;margin:0;border:0;font:inherit;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ku-cb{position:relative;isolation:isolate;overflow:hidden;padding:2.5px;border-radius:22px;background:#2b3a58;box-shadow:0 0 26px rgba(255,194,61,0.38),0 10px 24px rgba(0,0,0,0.3);text-align:left;transition:transform 0.12s ease}
+.ku-cb:active,.ku-cl:active{transform:scale(0.98)}
+.ku-cb:focus-visible,.ku-cl:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ku-cb::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:116%;aspect-ratio:1;margin:-58% 0 0 -58%;background:conic-gradient(#FFD54A,#FF8C42 12%,rgba(255,140,66,0.15) 26%,rgba(64,190,255,0.15) 38%,#40BEFF 52%,#84E060 64%,rgba(132,224,96,0.15) 78%,rgba(255,213,74,0.15) 88%,#FFD54A);animation:kuSpin 5s linear infinite}
+@keyframes kuSpin{to{transform:rotate(1turn)}}
+.ku-ci{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:13px 12px;padding:13px;border-radius:19.5px;background:radial-gradient(circle at 38px 38px,rgba(255,213,74,0.16),transparent 130px),#0f1c33}
+.ku-roll{display:block;isolation:isolate;overflow:hidden;height:var(--h)}
+.ku-roll>span{display:block;animation:kuStep calc(var(--n)*2.4s) steps(var(--n)) infinite,kuFade 2.4s ease-in-out infinite}
+.ku-roll i{--c:rgb(var(--rgb));display:flex;align-items:center;height:var(--h);font-style:normal;white-space:nowrap;color:var(--c)}
+@keyframes kuStep{to{transform:translateY(-100%)}}
+@keyframes kuFade{0%{opacity:0;translate:0 7px} 13%,87%{opacity:1;translate:0 0} 100%{opacity:0;translate:0 -7px}}
+.ku-ri{--h:58px;width:58px;border-radius:50%;background:#05090f;box-shadow:inset 0 2px 8px #000,0 0 0 1.5px rgba(255,255,255,0.16)}
+.ku-ri .ku-neon{width:36px;height:36px;margin:auto}
+.ku-ct{min-width:0}
+.ku-ct b{display:block;font-size:20px;font-weight:800;line-height:1.25}
+/* Рядок вищий за слово, а краї розчиняються: інакше світіння обрізалося б прямокутником */
+.ku-rw{--h:40px;margin:-6px -14px -7px;padding:0 14px;font-size:clamp(15.5px,4.6vw,18.5px);font-weight:800;-webkit-mask-image:linear-gradient(transparent,#000 24%,#000 76%,transparent);mask-image:linear-gradient(transparent,#000 24%,#000 76%,transparent)}
+.ku-rw i{text-shadow:0 0 10px rgba(var(--rgb),0.55)}
+.ku-ct small{display:none;font-size:13.5px;font-weight:700;line-height:1.3;color:rgba(255,255,255,0.72)}
+.ku-show{position:relative;isolation:isolate;overflow:hidden;grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:47px;border-radius:14px;background:linear-gradient(100deg,#FFE27A,#FFC63F 45%,#FF9F43);font-size:17px;font-weight:800;line-height:1.2;color:#0f1d3a}
+.ku-show::after{content:'';position:absolute;z-index:-1;top:0;bottom:0;left:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.7),transparent);transform:translateX(-140%) skewX(-20deg);animation:kuShine 3.6s ease-in-out infinite}
+@keyframes kuShine{0%,45%{transform:translateX(-140%) skewX(-20deg)} 80%,100%{transform:translateX(480%) skewX(-20deg)}}
+.ku-show svg,.ku-cl svg,.ku-up svg{flex:0 0 auto;width:20px;height:20px}
+.ku-up,.ku-cl,.ku-cost .ku-ps{display:none}
+
+/* Розгорнуто: картка стає заголовком, тарифи з'являються один за одним, цифри загоряються, як неонова вивіска */
+.ku-open .ku-cb{overflow:visible;padding:0;border-radius:12px;background:none;box-shadow:none}
+.ku-open .ku-cb::before,.ku-open .ku-roll,.ku-open .ku-show{display:none}
+.ku-open .ku-ci{grid-template-columns:minmax(0,1fr) auto;padding:2px 4px 11px;background:none}
+.ku-open .ku-ct b{font-size:19px;line-height:1.3}
+.ku-open .ku-ct small{display:block}
+.ku-open .ku-up{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.14)}
+.ku-up svg,.ku-cl svg{transform:rotate(180deg)}
+.ku-open .ku-ps{display:grid;margin-bottom:11px}
+.ku-open .ku-cl{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border:1px solid rgba(255,255,255,0.2);border-radius:14px;background:rgba(255,255,255,0.1);font-size:15px;font-weight:800;transition:transform 0.12s ease}
+.ku-open .ku-p{animation:kuIn 0.45s cubic-bezier(0.2,0.8,0.2,1) calc(var(--i)*70ms) backwards}
+.ku-open .ku-p strong,.ku-open .ku-sum b{animation:kuLit 0.8s linear calc(150ms + var(--i)*70ms) backwards}
+@keyframes kuIn{from{opacity:0;transform:translateY(20px) scale(0.97)}}
+@keyframes kuLit{0%{opacity:0} 18%{opacity:1} 30%{opacity:0.25} 48%{opacity:1} 60%{opacity:0.55} 78%,100%{opacity:1}}
+
+/* Тарифи: одна ціна — пів ширини; день і ніч чи рядки із сумою — на всю. Цифри світяться кольором послуги */
 .ku-ps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-bottom:22px}
 .ku-wide{grid-column:1/-1}
 .ku-ph{display:flex;align-items:center;gap:7px;min-height:39px;margin-bottom:8px}
@@ -64,9 +108,9 @@
 .ku-w i{--a:#0c1119;--b:#2f3848;width:27px;height:38px;overflow:hidden;border-radius:6px;background:linear-gradient(180deg,var(--a),var(--b) 46%,var(--b) 54%,var(--a));font-size:26px;font-style:normal;font-weight:800;line-height:38px;color:#fff}
 .ku-w i::before{content:'0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';display:block;white-space:pre;transform:translateY(calc(var(--d)*-38px));animation:kuRoll 0.9s cubic-bezier(0.2,0.8,0.2,1) backwards}
 .ku-w i:last-child{--a:#4d0b12;--b:#d3283b}
-.on .ku-w i:last-child{--a:#064227;--b:#17a866}
+.ku-m.on .ku-w i:last-child{--a:#064227;--b:#17a866}
 @keyframes kuRoll{from{transform:none}}
-.on .ku-w>small{color:#3dff9a}
+.ku-m.on .ku-w>small{color:#3dff9a}
 .ku-mt{min-width:0}
 .ku-mt>*{display:block;line-height:1.3}
 .ku-mt b{font-size:17px;font-weight:800;color:rgb(var(--rgb))}
@@ -74,13 +118,13 @@
 .ku-mt em{font-size:12.5px;font-style:normal;font-weight:700;color:rgba(255,255,255,0.72)}
 .ku-mt em.ku-now{color:rgb(var(--rgb))}
 .ku-mt span{font-size:13.5px;font-weight:700;color:#fff}
-.on .ku-mt span{color:#3dff9a}
+.ku-m.on .ku-mt span{color:#3dff9a}
 .ku-go{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:94px;min-height:52px;box-sizing:border-box;padding:6px 10px;border-radius:14px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);
   color:#fff;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform 0.12s ease}
 .ku-go:active{transform:scale(0.97)}
 .ku-go b{font-size:14.5px;font-weight:800;line-height:1.25}
 .ku-go small{font-size:12px;font-weight:700;line-height:1.25;opacity:0.8}
-.on .ku-go{background:#2EE59D;border-color:#2EE59D;color:#0c1f36}
+.ku-m.on .ku-go{background:#2EE59D;border-color:#2EE59D;color:#0c1f36}
 .ku-note{margin:14px 6px 0;font-size:12.5px;font-weight:600;line-height:1.5;text-align:center;color:rgba(255,255,255,0.7)}
 
 /* Панель бети */
@@ -95,7 +139,7 @@
 .th-ico4 svg{width:20px;height:20px}
 
 /* Вузькі телефони: кнопка «Передати» — окремим рядком на всю ширину */
-@media (max-width:374px){.ku-t,.ku-p{padding-left:12px;padding-right:12px} .ku-t small{font-size:12.5px} .ku-m{gap:0 9px;padding:10px} .ku-w i{width:25px} .ku-go{min-width:86px;padding:6px 5px}}
+@media (max-width:374px){.ku-ci{gap:12px 10px} .ku-ri{--h:52px;width:52px} .ku-t,.ku-p{padding-left:12px;padding-right:12px} .ku-t small{font-size:12.5px} .ku-m{gap:0 9px;padding:10px} .ku-w i{width:25px} .ku-go{min-width:86px;padding:6px 5px}}
 @media (max-width:349px){.ku-ph b{font-size:14px} .ku-wide .ku-ph b{font-size:17px} .ku-z{gap:8px 5px;padding:9px 6px 12px} .ku-z .ku-neon{width:25px;height:25px} .ku-r{font-size:14px} .ku-m{grid-template-columns:auto minmax(0,1fr)} .ku-go{grid-column:1/-1;flex-direction:row;gap:5px;min-height:44px;margin-top:9px}}
 @media (min-width:700px){.ku-ts{grid-template-columns:repeat(4,minmax(0,1fr))} .ku-wide{grid-column:auto}}
-@media (prefers-reduced-motion: reduce){.ku-t,.ku-go{transition:none} .ku-w i::before{animation:none}}
+@media (prefers-reduced-motion: reduce){.ku-t,.ku-go,.ku-cb,.ku-cl{transition:none!important} .ku-w i::before,.ku-cb::before,.ku-roll>span,.ku-show::after,.ku-p,.ku-p strong,.ku-sum b{animation:none!important}}
