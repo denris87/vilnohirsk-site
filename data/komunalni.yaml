@@ -23,9 +23,8 @@
 #
 #    Кнопка «Куди й як передати» під рядком з'являється, якщо є хоч одне з трьох:
 #    phones — телефони, кожен у лапках: "068 630 90 11"
-#    online — сервіси: name (назва), icon (telegram, viber або cabinet),
-#             link (адреса з https://, у Viber — viber://pa?chatURI=...)
-#             і note — дрібним під назвою
+#    online — сервіси: name (назва), icon (telegram або cabinet),
+#             link (адреса з https://) і note — дрібним під назвою
 #    boxes  — скриньки: просто назва в лапках або name і address
 #
 #  Скільки днів лишилось і чи можна вже передавати, сайт рахує сам
@@ -93,10 +92,6 @@ services:
         - name: "Telegram"
           icon: telegram
           link: "https://t.me/gkh_in_ua_bot"
-          note: "чат-бот"
-        - name: "Viber"
-          icon: viber
-          link: "viber://pa?chatURI=gkh_in_ua"
           note: "чат-бот"
         - name: "Кабінет споживача"
           icon: cabinet

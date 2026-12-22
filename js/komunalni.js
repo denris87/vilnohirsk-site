@@ -18,7 +18,6 @@ const KU_ICONS = {
   chat: ['64,190,255', 'M12 3.9c4.9 0 8.7 3.1 8.7 7.2s-3.8 7.2-8.7 7.2c-1.1 0-2.1-.2-3.1-.5l-4.2 2.3 1.1-3.9c-1.6-1.3-2.5-3.1-2.5-5.1 0-4.1 3.8-7.2 8.7-7.2zM8.3 11.1h.01M12 11.1h.01M15.7 11.1h.01'],
   box: ['255,190,61', 'M4 10.2h16v9.6H4zM4 10.2l2.5-5.8h11l2.5 5.8M8.7 7.3h6.6'],
   telegram: ['84,196,255', 'M20.9 4 3.1 11l5.5 2.1 9.6 6.7zM20.9 4 8.6 13.1l1 5.9 2.9-3.2'],
-  viber: ['176,148,255', 'M12 3.3c5.8 0 8.6 2 8.6 7.5s-2.8 7.4-8.6 7.4l-3.1 3v-3.2c-3.9-.6-5.5-2.9-5.5-7.2 0-5.5 2.8-7.5 8.6-7.5zM9 7.9c0 3.7 2.7 6.4 6.4 6.4M12.5 7.6a3.3 3.3 0 0 1 3.3 3.3'],
   cabinet: ['88,226,214', 'M12 4a3.9 3.9 0 1 0 0 7.8A3.9 3.9 0 0 0 12 4zM4.6 20.2c.4-3.5 3.5-5.6 7.4-5.6s7 2.1 7.4 5.6'],
   other: ['46,229,157', 'M12 3.2a8.8 8.8 0 1 0 0 17.6 8.8 8.8 0 0 0 0-17.6zM12 8v4.4l3 1.8']
 };
@@ -78,7 +77,7 @@ function kuMeter(s, today, i) {
 // «Куди й як передати»: телефони, онлайн і скриньки — згорнуто під рядком показань
 function kuWays(m, i) {
   const group = (icon, title, html) => html ? `<div class="ku-wg" style="--rgb:${KU_ICONS[icon][0]}"><p>${kuNeon(icon)}${title}</p>${html}</div>` : '';
-  const online = m.online.map(o => `<a class="ku-wa" style="--rgb:${KU_ICONS[o.icon][0]}" href="${escapeHTML(o.link)}"${/^https/.test(o.link) ? ' target="_blank" rel="noopener"' : ''}>${kuNeon(o.icon)}<span><b>${escapeHTML(o.name)}</b><small>${escapeHTML(o.note)}</small></span></a>`).join('');
+  const online = m.online.map(o => `<a class="ku-wa" style="--rgb:${KU_ICONS[o.icon][0]}" href="${escapeHTML(o.link)}" target="_blank" rel="noopener">${kuNeon(o.icon)}<span><b>${escapeHTML(o.name)}</b><small>${escapeHTML(o.note)}</small></span></a>`).join('');
   const html = group('phone', 'Телефоном', m.phones.length && `<div class="ku-wl">${m.phones.map(p => phoneLinkHtml(p, 'ku-wa ku-wn')).join('')}</div>`)
     + group('chat', 'Онлайн', online && `<div class="ku-wl">${online}</div>`)
     + group('box', 'У скриньку', m.boxes.length && `<ul class="ku-wb">${m.boxes.map(b => `<li><b>${escapeHTML(b.name)}</b>${b.address ? ` <span>${escapeHTML(b.address)}</span>` : ''}</li>`).join('')}</ul>`);
@@ -168,7 +167,7 @@ function kuParse(raw) {
     if (!v || typeof v !== 'object') return null;
     const t = { company: str(v.company), from: day(v.from), to: day(v.to), lastDays: day(v.last_days), readLastDay: v.read_last_day === true, how: str(v.how), link: url(v.link),
       phones: list(v.phones).map(p => typeof p === 'number' ? '0' + p : str(p)).filter(p => p.replace(/\D/g, '').length > 8), // без лапок файл губить перший нуль
-      online: list(v.online).map(o => ({ name: str(o.name), icon: icon(o.icon), link: /^viber:\/\/pa\?chatURI=\w+$/.test(str(o.link)) ? str(o.link) : url(o.link), note: str(o.note) })).filter(o => o.name && o.link),
+      online: list(v.online).map(o => ({ name: str(o.name), icon: icon(o.icon), link: url(o.link), note: str(o.note) })).filter(o => o.name && o.link),
       boxes: list(v.boxes).map(b => typeof b === 'object' ? { name: str(b.name), address: str(b.address) } : { name: str(b), address: '' }).filter(b => b.name)
     };
     return t.to && (t.from || t.lastDays) ? t : null;
