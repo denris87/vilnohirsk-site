@@ -1619,7 +1619,7 @@ function renderCabinet() {
   const pushSt = subOn ? `Увімкнено · ${nOn} ${pluralUk(nOn, 'тема', 'теми', 'тем')}` : perm === 'denied' ? 'Заблоковано в браузері' : 'Вимкнено';
   const tiles = `<button type="button" class="th-tile ${cabUser ? 'th-w2' : 'th-w4'}${subOn ? ' th-on' : ''}" data-act="view-push" style="--c:#FFCC00;--rgb:255,204,0">${CAB_BELL_ICO}<span class="th-txt"><span class="th-l">Сповіщення</span><span class="th-d">${pushSt}</span></span></button>`
     + (cabUser ? `<button type="button" class="th-tile th-w2" data-act="view-ads" style="--c:#00FF9C;--rgb:0,255,156">${CAB_ADS_ICO}<span class="th-txt"><span class="th-l">Мої оголошення</span><span class="th-d">${cabAdsTileText()}</span></span></button>` : '')
-    + (cabUser && typeof prCabTileHtml === 'function' ? prCabTileHtml() : '') // «Мої звернення» — «Проблеми міста» (бета)
+    + (cabUser && typeof prCabTileHtml === 'function' ? prCabTileHtml() : '') // «Мої звернення» — «Проблеми міста»
     + cabMineTilesHtml()
     + `<button type="button" class="th-tile th-w4${cabUser && cabSup.unread ? ' th-on' : ''}" data-act="view-support" style="--c:#00E5FF;--rgb:0,229,255">${CAB_ICO_SUPPORT}<span class="th-txt"><span class="th-l">Техпідтримка</span><span class="th-d">${cabSupTileText()}</span></span></button>`;
   const t = document.getElementById('cab-top'), b = document.getElementById('cab-bottom'), tl = document.getElementById('cab-tiles'), dy = document.getElementById('cab-day');
@@ -2543,7 +2543,7 @@ async function cabAction(act, btn) {
   if (act === 'retry') { cabState = 'idle'; ensureAuth(); return; }
   if (act === 'view-push' || act === 'view-ads' || act === 'view-fav' || act === 'view-me' || act === 'view-support') { cabShowView(act.slice(5)); return; }
   if (act === 'sup-new') { supportOpen(); return; }
-  if (act === 'view-problems') { if (typeof prOpenMine === 'function') prOpenMine(); return; } // «Проблеми міста» (бета)
+  if (act === 'view-problems') { if (typeof prOpenMine === 'function') prOpenMine(); return; } // «Проблеми міста»
   if (act === 'sup-reload') { cabSupLoad(); return; }
   if (act === 'sup-signin') { try { history.back(); } catch (e) { cabShowView('home'); } return; }
   if (/^(day|home|tr|fav|me)-/.test(act)) return cabMineAction(act, btn); // особисте — і без входу

@@ -1,4 +1,4 @@
-// «Проблеми міста» (08.12.2026, поки бета: vilnohirsk.online/?tiles=1). Мешканці позначають на мапі проблему —
+// «Проблеми міста» (з 08.12.2026 — у беті, далі — для всіх). Мешканці позначають на мапі проблему —
 // сухе дерево, калюжі, яму, темну вулицю — з фото й описом. Надіслати можна лише з входом у «Мій кабінет»
 // (08.12–13.12.2026 можна було й без входу — так каже сервер полем noLogin поруч із мапою); «Підтримати» —
 // будь-хто, з 13.12.2026 й без входу: один телефон (ключ браузера pr_dev) — один голос;
@@ -1607,9 +1607,8 @@ function prOpenMine() {
   prShow('mine');
   prLoadMine(true);
 }
-// Плитка в кабінеті (поки бета)
+// Плитка в кабінеті
 function prCabTileHtml() {
-  if (!document.documentElement.classList.contains('beta-mode')) return '';
   const n = PR.mine ? PR.mine.length : 0;
   const sub = n ? `${n} ${pluralUk(n, 'звернення', 'звернення', 'звернень')}` : 'Проблеми міста на мапі';
   return `<button type="button" class="th-tile th-w4" data-act="view-problems" style="--c:#FF8A4C;--rgb:255,138,76">${prIco('pin', 28, 2.2)}<span class="th-txt"><span class="th-l">Мої звернення</span><span class="th-d">${prEsc(sub)}</span></span></button>`;
@@ -1683,14 +1682,13 @@ function prAction(act, b, ev) {
   if (act === 'send') { prSend(); return; }
 }
 
-// Посилання «Поділитися»: vilnohirsk.online/?problem=12 — розділ одразу з карткою (поки бета)
+// Посилання «Поділитися»: vilnohirsk.online/?problem=12 — розділ одразу з карткою
 function prDeepLink() {
   let q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
   const id = Number(q.get('problem'));
   if (!id || !document.getElementById('problems-tab')) return;
   q.delete('problem');
   try { history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash); } catch (e) {}
-  if (!document.documentElement.classList.contains('beta-mode')) return;
   openTileSection('problems-tab', 'schedule');
   prOpenCard(id, 'map');
 }
