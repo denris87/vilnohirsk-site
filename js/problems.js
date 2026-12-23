@@ -1473,6 +1473,7 @@ function prLoginFirst(after) {
   cabAfter = 'problems';
   openCabinet();
   try { history.pushState({ tileSection: 'cabinet', back: 'section' }, ''); } catch (e) {}
+  if (KB) cabShowView('me', true); // новий кабінет: одразу екран «Вхід»
 }
 function prLoginNoteHtml() {
   if (PR.noLogin) return `<div class="cab-note cab-after"><b>📍 Проблеми міста: бачити свої звернення можна лише з входом</b><span>Ваше ім'я та пошту на мапі не показуємо — лише «Мешканець».</span></div>`;

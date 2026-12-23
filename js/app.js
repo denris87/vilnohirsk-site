@@ -60,6 +60,10 @@ let isPageVisible = true;
 const NX = typeof nxOn === 'function' && nxOn();
 if (!NX) document.documentElement.classList.remove('neon');
 const nxI = (emoji, icon) => (NX ? ogIcon(icon) : emoji);
+// Новий «Мій кабінет» — «Мій дім» (поки лише в бета-версії): js/kabinet.js і css/kabinet.css з класом html.kab.
+// Файл не завантажився — KB хибне, і працює старий кабінет, що нижче
+const KB = typeof kbOn === 'function' && kbOn();
+if (KB) document.documentElement.classList.add('kab');
 
 // Тимчасово вимкнені розділи: замість змісту — картка «🛠 Технічне обслуговування», на плитці — значок 🛠.
 // Такий розділ і не вантажиться (карта — без Leaflet, довідник — без запиту на сервер).
@@ -853,6 +857,8 @@ document.addEventListener('click', function(e) {
   if (e.target.closest('.image-modal') || e.target.closest('.custom-modal-box')) return;
   if (e.target.closest('.section-bar')) return; // шапка розділу, відкритого з плитки, — свої кнопки
   if (e.target.closest('.sec-tabs')) return; // перемикач частин об'єднаного розділу — теж (інакше клік закривав би розділ)
+  if (e.kbIn) return; // новий кабінет: натиснуту кнопку він міг уже перемалювати, і в сторінці її не знайти
+  if (KB && e.target.closest('#toast-container')) return; // торкнулися спливного повідомлення над розділом — розділ лишається (поки лише в бета-версії)
   if (e.target.closest('#cabinet')) return; // кабінет — свої кнопки («Відкрити довідник» відкриває розділ — не закривати його тут же)
   if (!e.target.closest('.alert-group')) { const alertDrawer = document.getElementById('alert-drawer'); if (alertDrawer) { alertDrawer.classList.remove('open'); document.querySelectorAll('#alert-tabs .tab-alert').forEach(b => b.classList.remove('active')); } }
   if (!e.target.closest('.train') && !e.target.closest('.details') && !e.target.closest('.pb-category')) { document.querySelectorAll('.details.open').forEach(el => el.classList.remove('open')); document.querySelectorAll('.pb-category.open').forEach(el => el.classList.remove('open')); }
@@ -1117,6 +1123,7 @@ let trainsTileList = null;       // рейси для плитки «Елект�
 let trainsTileTomorrow = null;   // рейси, що курсуватимуть завтра: «завтра перша о …» напередодні зміни розкладу — вже за новим
 let trainsTileDelays = {};       // номер рейсу (лише цифри) → затримка в хвилинах
 let svitloTileState = null;      // графік світла для плитки (null — вимкнено чи не завантажився)
+let svitloKnown = false;         // чи відомо вже, є графік чи немає: доки вантажиться — «завантажується», а не «не публікується»
 
 function tileSourceTab(tabId) {
   return document.querySelector(`.tab-btn[onclick*="'${tabId}'"], .tab-alert[onclick*="'${tabId}'"]`);
@@ -1201,7 +1208,7 @@ function tileBoardSet(key, b) {
 // Графік змінили (чи вийшов новий), а людина його ще не відкривала: жовта рамка, а рядок під цифрами починається
 // з «оновлено» (значок-«пігулка» на вузькій плитці з'їв би весь цей рядок)
 function renderSvitloTile(state) {
-  svitloTileState = state || null;
+  svitloTileState = state || null; svitloKnown = true;
   cabMineRefresh(); // відкритий кабінет: «Мій день» — за тим самим станом
   const tile = document.getElementById('th-svitlo');
   if (!tile) return;
@@ -1470,7 +1477,7 @@ function ensureAuth() {
       cabAuth = firebase.auth();
       cabAuth.languageCode = 'uk'; // листи (підтвердження, відновлення пароля) і вікно Google — українською
       cabState = 'ready';
-      cabAuth.onAuthStateChanged(u => { cabUser = u; cabKnown = true; cabConfirmDelete = false; if (!u) { cabMode = 'in'; cabEmailOpen = false; } cabAuthMark(!!u); cabAds = cabAdsBlank(); cabSup = cabSupBlank(); cabResetBanned(u); renderAccount(); if (u) { cabLoadAds(); cabHello(document.documentElement.classList.contains('cabinet-open')); cabSupAuto(); if (cabAfter) cabRunAfter(); } });
+      cabAuth.onAuthStateChanged(u => { const first = !cabKnown; cabUser = u; cabKnown = true; cabConfirmDelete = false; if (!u) { cabMode = 'in'; cabEmailOpen = false; } cabAuthMark(!!u); cabAds = cabAdsBlank(); cabSup = cabSupBlank(); cabResetBanned(u); if (KB) kbAuthDone(u, first); renderAccount(); if (u) { cabLoadAds(); cabHello(document.documentElement.classList.contains('cabinet-open')); cabSupAuto(); if (cabAfter && !KB) cabRunAfter(); } });
     } catch (e) { cabState = 'error'; logSectionError('кабінет', e); renderAccount(); }
   };
   if (typeof firebase.auth === 'function') { start(); return; }
@@ -1513,6 +1520,7 @@ function renderAccount() {
 }
 
 function renderCabinet() {
+  if (KB) { kbRender(); return; }
   const body = document.getElementById('cabinet-body');
   if (!body) return;
   // Головний екран кабінету: вгорі вхід чи профіль, далі плитки («Сповіщення», «Мої оголошення»), унизу вихід.
@@ -1594,15 +1602,7 @@ function renderCabinet() {
     const a = cabAdsHtml();
     if (sub.dataset.v !== a) { sub.dataset.v = a; sub.innerHTML = a; }
   } else if (cabView === 'support') {
-    if (cabUser && cabSup.state === 'idle') { cabSup.state = 'queued'; setTimeout(() => cabSupLoad(), 0); }
-    const a = cabSupHtml();
-    if (sub.dataset.v !== a) {
-      // Перемальовуємо — не губимо недописане повідомлення й фокус
-      const drafts = {}, f0 = document.activeElement && document.activeElement.closest ? document.activeElement.closest('.sup-th-form') : null;
-      sub.querySelectorAll('.sup-th-form').forEach(f => { const t = f.querySelector('textarea'); if (t && t.value) drafts[f.dataset.n] = t.value; });
-      sub.dataset.v = a; sub.innerHTML = a;
-      sub.querySelectorAll('.sup-th-form').forEach(f => { const t = f.querySelector('textarea'); if (!t) return; if (drafts[f.dataset.n]) t.value = drafts[f.dataset.n]; if (f0 && f0.dataset.n === f.dataset.n) t.focus(); });
-    }
+    cabSupDraw(sub);
   } else if (sub.innerHTML) { sub.innerHTML = ''; sub.dataset.v = ''; }
   cabSupWatch(cabView === 'support');
 }
@@ -1643,6 +1643,17 @@ function cabSupHtml() {
     return top + `<div class="cab-card cab-center sup-empty"><b>Звернень поки немає</b><p>Напишіть нам — помилка, питання чи ідея. Оберіть «У кабінеті», і відповідь з'явиться тут.</p></div>`;
   }
   return top + s.items.map(cabSupThreadHtml).join('');
+}
+// trim — новий кабінет: кнопку «Нове звернення» він малює сам
+function cabSupDraw(box, trim) {
+  if (cabUser && cabSup.state === 'idle') { cabSup.state = 'queued'; setTimeout(() => cabSupLoad(), 0); }
+  const a = trim ? trim(cabSupHtml()) : cabSupHtml();
+  if (box.dataset.v === a) return;
+  // Перемальовуємо — не губимо недописане повідомлення й фокус
+  const drafts = {}, f0 = document.activeElement && document.activeElement.closest ? document.activeElement.closest('.sup-th-form') : null;
+  box.querySelectorAll('.sup-th-form').forEach(f => { const t = f.querySelector('textarea'); if (t && t.value) drafts[f.dataset.n] = t.value; });
+  box.dataset.v = a; box.innerHTML = a;
+  box.querySelectorAll('.sup-th-form').forEach(f => { const t = f.querySelector('textarea'); if (!t) return; if (drafts[f.dataset.n]) t.value = drafts[f.dataset.n]; if (f0 && f0.dataset.n === f.dataset.n) t.focus(); });
 }
 function cabSupThreadHtml(it) {
   const n = Number(it.n) || 0, msgs = Array.isArray(it.msgs) ? it.msgs : [];
@@ -1727,13 +1738,16 @@ function cabMineTilesHtml() {
 }
 function cabShowView(v, fromHistory) {
   // «Мій дім» тимчасово вимкнено; екрана, якого вже немає («Назад» на колишню «Статистику»), — на головний
-  cabView = !CAB_VIEW_TITLES[v] || (v === 'myhome' && !CAB_BIN_ON) ? 'home' : v;
+  const box = document.getElementById('cabinet');
+  if (KB && box && cabView === 'home' && v !== 'home') kbTop = box.scrollTop; // повернуться — головний екран там, де й був
+  if (KB && cabView === 'me' && v !== 'me') { cabAfter = ''; cabConfirmDelete = false; } // передумали — форма, заради якої входили, і «Видалити акаунт?» вже не чекають
+  cabView = !(KB ? KB_TITLES : CAB_VIEW_TITLES)[v] || (v === 'myhome' && !CAB_BIN_ON) ? 'home' : v;
   if (cabView === 'push') { cabPushDraft = null; cabPushConfirmOff = false; }
   if (cabView === 'ads' && !fromHistory) { cabAds.confirm = ''; cabLoadAds(); }
   if (cabView === 'support' && cabUser && cabSup.state !== 'idle' && cabSup.state !== 'queued') cabSupLoad(cabSup.state === 'ready'); // свіже листування щоразу, коли відкривають
   if (!fromHistory && cabView !== 'home') { try { history.pushState({ tileSection: 'cabinet', sub: cabView }, ''); } catch (e) {} }
   renderCabinet();
-  const c = document.getElementById('cabinet'); if (c) c.scrollTop = 0;
+  if (box) box.scrollTop = KB && cabView === 'home' ? kbTop : 0;
 }
 
 // === Особисте в кабінеті: «Мій день», «Мій дім», «Мої електрички», «Обране», «Мої дані» ===
@@ -1980,7 +1994,7 @@ function pbToggleFav(btn) {
   const list = myFavs(), i = list.findIndex(f => f.k === it.k);
   if (i >= 0) list.splice(i, 1);
   else {
-    if (list.length >= MY_FAV_MAX) { showToast(`В «Обраному» вже ${MY_FAV_MAX} номерів — приберіть зайві в кабінеті`, 'error'); return; }
+    if (list.length >= MY_FAV_MAX) { showToast(`${KB ? 'У «Моїх номерах»' : 'В «Обраному»'} вже ${MY_FAV_MAX} номерів — приберіть зайві в кабінеті`, 'error'); return; }
     list.unshift({ k: it.k, t: it.t, p: it.p, c: it.c });
   }
   mySet(MY_FAV_KEY, list);
@@ -1988,7 +2002,7 @@ function pbToggleFav(btn) {
   btn.classList.toggle('on', on); btn.textContent = on ? '★' : '☆';
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   btn.setAttribute('aria-label', (on ? 'Прибрати з обраного: ' : 'Додати в обране: ') + it.t);
-  showToast(on ? '⭐ Додано в «Обране» — воно в кабінеті' : 'Прибрано з «Обраного»', on ? 'success' : 'info');
+  showToast(on ? (KB ? '⭐ Додано в «Мої номери» — вони в кабінеті' : '⭐ Додано в «Обране» — воно в кабінеті') : (KB ? 'Прибрано з «Моїх номерів»' : 'Прибрано з «Обраного»'), on ? 'success' : 'info');
 }
 
 // «Мої дані»: підставити ім'я й телефон у щойно відкриту форму (лише в порожні поля)
@@ -2036,7 +2050,7 @@ function cabMineAction(act, btn) {
     renderCabinet();
     return;
   }
-  if (act === 'fav-del') { mySet(MY_FAV_KEY, myFavs().filter(f => f.k !== btn.dataset.k)); showToast('Прибрано з «Обраного»', 'info'); renderCabinet(); return; }
+  if (act === 'fav-del') { mySet(MY_FAV_KEY, myFavs().filter(f => f.k !== btn.dataset.k)); showToast(KB ? 'Номер прибрано' : 'Прибрано з «Обраного»', 'info'); renderCabinet(); return; }
   if (act === 'fav-guide') { cabGoSection('city-guide-tab', 'market'); return; }
   if (act === 'me-clear') {
     mySet(MY_PROFILE_KEY, null);
@@ -2064,6 +2078,7 @@ function cabPushSaved() { return (cabPushSubscribed() ? getCurrentCategories() :
 function cabPushDirty() { return (cabPushDraft || []).slice().sort().join(',') !== cabPushSaved().sort().join(','); }
 
 function renderCabPush() {
+  if (KB) { kbRender(); return; }
   const box = document.getElementById('cab-push');
   if (!box) return;
   if (!cabPushDraft) cabPushDraft = cabPushSaved();
@@ -2120,14 +2135,15 @@ async function cabPushAction(act, btn) {
   if (act === 'push-queue') { if (svitloTileState) openSvitloModal(); else showToast('Графік відключень зараз не публікується', 'info'); return; }
   if (act === 'push-off') { cabPushConfirmOff = true; renderCabPush(); return; }
   if (act === 'push-off-no') { cabPushConfirmOff = false; renderCabPush(); return; }
-  const done = () => { cabPushDraft = null; cabPushConfirmOff = false; renderCabPush(); };
+  // ok === false — не вдалося: у новому кабінеті вибрані теми лишаються, щоб натиснути ще раз, а не обирати заново
+  const done = ok => { if (!(KB && ok === false)) cabPushDraft = null; cabPushConfirmOff = false; renderCabPush(); };
   if (act === 'push-off-yes') return cabBusy(btn, async () => { await unsubscribeFromPush(); done(); });
   if (!cabPushDraft || !cabPushDraft.length) {
     if (act === 'push-save') { cabPushConfirmOff = true; renderCabPush(); return; } // зняли всі теми — це вимкнення
     showToast('⚠️ Оберіть хоча б одну тему', 'error'); return;
   }
-  if (act === 'push-on') return cabBusy(btn, async () => { await subscribeToPush(cabPushDraft.slice()); done(); });
-  if (act === 'push-save') return cabBusy(btn, async () => { await savePushPreferences(cabPushDraft.slice()); done(); });
+  if (act === 'push-on') return cabBusy(btn, async () => done(await subscribeToPush(cabPushDraft.slice())));
+  if (act === 'push-save') return cabBusy(btn, async () => done(await savePushPreferences(cabPushDraft.slice())));
 }
 // === «Мої оголошення» в кабінеті ===
 // Поїздки з «Попутників» приймає наш сервер на Railway — він пам'ятає, хто подав поїздку з кабінету.
@@ -2200,7 +2216,7 @@ async function cabAdsToken() {
   if (!cabUser) return '';
   try { return await cabUser.getIdToken(); } catch (e) { return ''; }
 }
-function cabAdsChanged() { if (cabUser) cabLoadAds(true); } // подали оголошення — оновити «Мої оголошення» і лічильник на плитці
+function cabAdsChanged() { if (KB) kbAdsChanged(); if (cabUser) cabLoadAds(true); } // подали оголошення — оновити «Мої оголошення» і лічильник на плитці
 
 // Попутки: коли поїздка зникає (так само рахує й сервер попуток, за київським часом).
 // Час «з … до …» — через годину після кінця проміжку: «з 12:00 до 12:30» — о 13:30, «з 23:30 до 00:30» — о 01:30 наступного дня.
@@ -2409,10 +2425,12 @@ function cabLoginFirst(kind) {
   const root = document.documentElement, k = CAB_AD_KINDS[kind];
   if (!root.classList.contains('tiles-mode')) { showToast(`🔐 ${k.name}: подати оголошення можна лише з входом у «Мій кабінет»`, 'info'); return; }
   cabAfter = kind;
+  if (KB && root.classList.contains('cabinet-open')) { cabShowView('me'); return; } // «Подати оголошення» в самому кабінеті
   const fromSection = root.classList.contains('section-open') && !root.classList.contains('cabinet-open');
   openCabinet();
   // Відкрили з розділу — окремий крок в історії: «Назад» поверне в розділ, а не на головну
   if (fromSection) { try { history.pushState({ tileSection: 'cabinet', back: 'section' }, ''); } catch (e) {} }
+  if (KB) cabShowView('me', fromSection); // одразу екран «Вхід»
 }
 // Щойно ввійшли — повернутися в розділ і відкрити форму, заради якої входили
 function cabRunAfter() {
@@ -2475,6 +2493,7 @@ async function cabBusy(btn, fn) {
 }
 
 async function cabAction(act, btn) {
+  if (KB && kbAction(act, btn)) return;
   if (act === 'retry') { cabState = 'idle'; ensureAuth(); return; }
   if (act === 'view-push' || act === 'view-ads' || act === 'view-fav' || act === 'view-me' || act === 'view-support') { cabShowView(act.slice(5)); return; }
   if (act === 'sup-new') { supportOpen(); return; }
@@ -2542,6 +2561,7 @@ function openCabinet(ev, focus) {
   if (ev) ev.stopPropagation();
   const root = document.documentElement;
   if (!root.classList.contains('tiles-mode')) return;
+  const fresh = !root.classList.contains('cabinet-open');
   root.classList.add('cabinet-open');
   cabView = focus === 'push' ? 'push' : 'home';
   if (!root.classList.contains('section-open')) {
@@ -2552,15 +2572,15 @@ function openCabinet(ev, focus) {
   const c = document.getElementById('cabinet'); if (c) c.scrollTop = 0;
   ensureAuth(); // бібліотека входу — щойно відкрили кабінет (тим, хто вже входив, — ще під час завантаження сторінки)
   if (cabUser) cabHello(true); // свіжий стан: чи не заблоковано
-  renderCabinet();
+  if (KB && fresh) kbShown(); else renderCabinet();
 }
 
 function initCabinet() {
   if (!document.documentElement.classList.contains('tiles-mode')) return;
   const body = document.getElementById('cabinet-body');
   if (body) {
-    body.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) cabAction(b.dataset.act, b); });
-    body.addEventListener('submit', (e) => { e.preventDefault(); if (e.target.id === 'cab-me-form') cabMeSave(e.target); else if (e.target.classList.contains('sup-th-form')) cabSupReply(e.target); else cabSubmit(e.target); });
+    body.addEventListener('click', (e) => { if (KB) e.kbIn = true; const b = e.target.closest('[data-act]'); if (b) cabAction(b.dataset.act, b); });
+    body.addEventListener('submit', (e) => { e.preventDefault(); if (KB && kbSubmit(e.target)) return; if (e.target.id === 'cab-me-form') cabMeSave(e.target); else if (e.target.classList.contains('sup-th-form')) cabSupReply(e.target); else cabSubmit(e.target); });
     body.addEventListener('change', (e) => { if (e.target.matches('input[data-cat]')) cabPushToggle(e.target); });
     let homeTimer = null;
     body.addEventListener('input', (e) => {
@@ -6074,7 +6094,7 @@ function supportReplyRender(strict) {
     el.classList.toggle('sup-ok', !!c);
     el.classList.toggle('sup-bad', !c && !!strict);
   } else if (mode === 'cabinet') {
-    if (cabUser) { txt = '✓ Відповідь прийде в «Мій кабінет» → «Техпідтримка»' + (cabPushSubscribed() ? ' і сповіщенням на цей пристрій.' : '.'); kind = 'ok'; }
+    if (cabUser) { txt = `✓ Відповідь прийде в «Мій кабінет» → «${KB ? KB_TITLES.support : 'Техпідтримка'}»` + (cabPushSubscribed() ? ' і сповіщенням на цей пристрій.' : '.'); kind = 'ok'; }
     else {
       ok = false; kind = strict ? 'bad' : '';
       txt = strict ? 'Спершу увійдіть — або оберіть інший варіант.' : 'Відповідь прийде у ваш кабінет на сайті — увійдіть, це кілька секунд.';
@@ -6112,7 +6132,8 @@ document.addEventListener('click', (e) => {
   const t = document.getElementById('beta-feedback-text'), tp = document.querySelector('#custom-feedback-form input[name="topic"]:checked');
   supportDraft = { text: t ? t.value : '', topic: tp ? tp.value : '', photos: supPhotos.slice() };
   closeModalForm(null, 'feedback-modal');
-  openCabinet();
+  if (!KB || !document.documentElement.classList.contains('cabinet-open')) openCabinet();
+  if (KB) cabShowView('me');
 }, true);
 async function supportSignIn(btn) {
   ensureAuth();
@@ -6164,7 +6185,7 @@ async function submitSupport(event) {
         body: JSON.stringify({ formType: 'feedback', text: `[${SUPPORT_TOPIC_LABEL[topic] || SUPPORT_TOPIC_LABEL.other}] ${text}` + (contact ? `\n\n---Контакт для зв'язку---\n${contact}` : '') }) });
     }
     const inCab = !!(d && d.status === 'ok' && d.mode === 'cabinet' && d.n);
-    showToast(inCab ? `✅ Надіслано! Звернення №${d.n} — відповідь прийде в «Мій кабінет» → «Техпідтримка»`
+    showToast(inCab ? `✅ Надіслано! Звернення №${d.n} — відповідь прийде в «Мій кабінет» → «${KB ? KB_TITLES.support : 'Техпідтримка'}»`
       : contact ? (contact.charAt(0) === '@' ? '✅ Надіслано! Відповімо вам у Telegram' : '✅ Надіслано! Напишемо в Telegram або зателефонуємо')
       : mode === 'none' ? '✅ Надіслано! Дякуємо — ми все прочитаємо' : '✅ Надіслано! Дякуємо', 'success');
     // Скрипт каже, скільки фото прийняв; менше, ніж додали (чи старий скрипт без фото) — сказати
