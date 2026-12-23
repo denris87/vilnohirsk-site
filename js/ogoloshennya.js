@@ -368,13 +368,7 @@ function ogClose() {
 }
 // Крок по історії, який стосується вікна (викликає popstate в app.js): true — далі нічого не робити
 function ogOwnsPop(st) {
-  const photo = document.querySelector('.image-modal.active');
-  if (ogWin && photo) { // «Назад» над фото на весь екран — закрити лише фото
-    photo.classList.remove('active');
-    try { history.pushState(Object.assign({}, st, { og: 1 }), ''); } catch (e) {}
-    return true;
-  }
-  if (ogWin) { ogHide(); return true; }
+  if (ogWin) { ogHide(); return true; } // фото на весь екран над вікном має свій крок — його закриває app.js
   if (st.og) { // «Вперед» — знову те саме вікно, якщо розділ ще відкритий
     if (ogLast && document.documentElement.classList.contains('section-open')) ogShow(ogLast.id, ogLast.data, null);
     return true;
@@ -413,7 +407,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (!ogWin) return;
   const photo = document.querySelector('.image-modal.active');
-  if (e.key === 'Escape') { if (photo) { photo.classList.remove('active'); return; } ogClose(); return; }
+  if (e.key === 'Escape') { if (photo) { closeImageModal(); return; } ogClose(); return; }
   if (photo) return;
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && ogWin.el.querySelector('.og-ar')) { e.preventDefault(); ogPhotoGo(ogWin.el, ogPhotoAt(ogWin.el) + (e.key === 'ArrowRight' ? 1 : -1)); return; }
   if (e.key !== 'Tab') return; // Tab ходить лише по вікну

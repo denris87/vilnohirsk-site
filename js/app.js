@@ -229,10 +229,12 @@ function showToast(message, type = 'info') {
     toast.textContent = message;
     container.appendChild(toast);
     requestAnimationFrame(() => { toast.style.transform = 'translateY(0)'; toast.style.opacity = '1'; });
-    setTimeout(() => {
-        toast.style.transform = 'translateY(-20px)'; toast.style.opacity = '0';
+    const hide = () => {
+        toast.style.transform = 'translateY(-20px)'; toast.style.opacity = '0'; toast.style.pointerEvents = 'none';
         setTimeout(() => toast.remove(), 300);
-    }, type === 'error' ? 4500 : 3000);
+    };
+    const timer = setTimeout(hide, type === 'error' ? 4500 : 3000);
+    toast.addEventListener('click', () => { clearTimeout(timer); hide(); }); // торкнулися — одразу прибираємо: воно закриває «Назад»
 }
 
 function getDriveImageUrl(rawUrl) {
@@ -521,6 +523,8 @@ function openImageModal(images, index, event) {
   
   const modalObj = document.getElementById('image-modal');
   modalObj.style.zIndex = '9999999';
+  // Фото на весь екран — окремий крок в історії: «Назад» телефону закриває фото, а не розділ чи картку під ним
+  if (!modalObj.classList.contains('active')) { try { history.pushState(Object.assign({}, history.state, { photo: 1 }), ''); } catch (e) {} }
   modalObj.classList.add('active');
   
   document.body.style.overflow = 'hidden'; setTimeout(() => { track.style.transition = 'transform 0.3s cubic-bezier(0.25,1,0.5,1)'; }, 50);
@@ -590,14 +594,17 @@ function handleTouchEnd(e) {
   }
 }
 
-function closeImageModal(event) { 
+let photoPop = false; // фото закрили хрестиком — його крок в історії саме знімається
+function closeImageModal(event, fromHistory) { 
     if (event && event.target.id !== 'image-modal' && !event.target.classList.contains('image-modal-close') && !event.target.classList.contains('image-modal-slider') && !event.target.classList.contains('image-modal-slide')) { return; } 
     const modalObj = document.getElementById('image-modal');
+    if (!modalObj.classList.contains('active')) return;
     modalObj.classList.remove('active'); 
     
     if (!document.querySelector('.custom-modal-overlay.active')) {
         document.body.style.overflow = ''; 
     }
+    if (!fromHistory && history.state && history.state.photo) { photoPop = true; history.back(); }
 }
 
 function renderGallery(photos) {
@@ -661,7 +668,8 @@ function validateCaptcha(formId) {
   if (!userInput) return true;
   // Лише цифри (пробіл, крапка чи символ клавіатури — не помилка) і як число: «08» = «8»
   const typed = userInput.value.replace(/\D/g, '');
-  const expected = CAPTCHA_ANSWERS[formId] ?? (answerInput ? answerInput.value : '');
+  // Без «??»: iPhone 5s, 6 (iOS 12) і Android до 2020 року його не розуміють — і тоді не працює весь цей файл
+  const known = CAPTCHA_ANSWERS[formId], expected = known === undefined || known === null ? (answerInput ? answerInput.value : '') : known;
   if (typed === '' || expected === '' || Number(typed) !== Number(expected)) {
       showToast('🤖 Невірна відповідь у перевірці на анти-спам! Спробуйте ще раз.', 'error');
       setupCaptcha(formId);
@@ -854,17 +862,20 @@ function closeModalForm(event, modalId) {
 function closeAllShopDropdowns() { document.querySelectorAll('.shop-details-dropdown.open').forEach(el => { el.classList.remove('open'); if (el.parentElement) el.parentElement.classList.remove('tile-active'); }); document.querySelectorAll('.shops-tile-grid').forEach(grid => { grid.style.paddingBottom = '0px'; }); }
 
 document.addEventListener('click', function(e) {
-  if (e.target.closest('.image-modal') || e.target.closest('.custom-modal-box')) return;
-  if (e.target.closest('.section-bar')) return; // шапка розділу, відкритого з плитки, — свої кнопки
-  if (e.target.closest('.sec-tabs')) return; // перемикач частин об'єднаного розділу — теж (інакше клік закривав би розділ)
-  if (e.kbIn) return; // новий кабінет: натиснуту кнопку він міг уже перемалювати, і в сторінці її не знайти
-  if (KB && e.target.closest('#toast-container')) return; // торкнулися спливного повідомлення над розділом — розділ лишається (поки лише в бета-версії)
-  if (e.target.closest('#cabinet')) return; // кабінет — свої кнопки («Відкрити довідник» відкриває розділ — не закривати його тут же)
-  if (!e.target.closest('.alert-group')) { const alertDrawer = document.getElementById('alert-drawer'); if (alertDrawer) { alertDrawer.classList.remove('open'); document.querySelectorAll('#alert-tabs .tab-alert').forEach(b => b.classList.remove('active')); } }
-  if (!e.target.closest('.train') && !e.target.closest('.details') && !e.target.closest('.pb-category')) { document.querySelectorAll('.details.open').forEach(el => el.classList.remove('open')); document.querySelectorAll('.pb-category.open').forEach(el => el.classList.remove('open')); }
-  if (!e.target.closest('.shop-tile')) { closeAllShopDropdowns(); }
-  if (!e.target.closest('.schedule-group')) { const transportWidget = document.getElementById('main-list-widget'); if (transportWidget) transportWidget.classList.remove('open'); document.querySelectorAll('#schedule-tabs .tab-btn').forEach(b => b.classList.remove('active')); }
-  if (!e.target.closest('.market-group')) { const marketWidget = document.getElementById('market-drawer'); if (marketWidget) marketWidget.classList.remove('open'); document.querySelectorAll('#market-tabs .tab-btn').forEach(b => b.classList.remove('active')); }
+  // Де натиснули — за шляхом події, а не через e.target.closest(): кнопка, що перемальовує свій екран (напр. «Увійти через e-mail» у кабінеті), на цю мить
+  // вже прибрана зі сторінки, і closest() не бачить, що вона була в кабінеті. Розділ під ним закривався — після входу чи «Назад» людина бачила порожній екран
+  const path = e.composedPath ? e.composedPath() : [];
+  const within = (sel) => (path.length ? path.some(n => n.matches && n.matches(sel)) : !!e.target.closest(sel));
+  if (within('.image-modal') || within('.custom-modal-overlay')) return; // разом із тлом: дотик повз вікно закриває лише вікно, а не розділ під ним
+  if (within('#toast-container')) return; // повідомлення вгорі екрана — теж не «повз розділ» (закривало розділ, викидало на головну)
+  if (within('.section-bar')) return; // шапка розділу, відкритого з плитки, — свої кнопки
+  if (within('.sec-tabs')) return; // перемикач частин об'єднаного розділу — теж (інакше клік закривав би розділ)
+  if (within('#cabinet')) return; // кабінет — свої кнопки («Відкрити довідник» відкриває розділ — не закривати його тут же)
+  if (!within('.alert-group')) { const alertDrawer = document.getElementById('alert-drawer'); if (alertDrawer) { alertDrawer.classList.remove('open'); document.querySelectorAll('#alert-tabs .tab-alert').forEach(b => b.classList.remove('active')); } }
+  if (!within('.train') && !within('.details') && !within('.pb-category')) { document.querySelectorAll('.details.open').forEach(el => el.classList.remove('open')); document.querySelectorAll('.pb-category.open').forEach(el => el.classList.remove('open')); }
+  if (!within('.shop-tile')) { closeAllShopDropdowns(); }
+  if (!within('.schedule-group')) { const transportWidget = document.getElementById('main-list-widget'); if (transportWidget) transportWidget.classList.remove('open'); document.querySelectorAll('#schedule-tabs .tab-btn').forEach(b => b.classList.remove('active')); }
+  if (!within('.market-group')) { const marketWidget = document.getElementById('market-drawer'); if (marketWidget) marketWidget.classList.remove('open'); document.querySelectorAll('#market-tabs .tab-btn').forEach(b => b.classList.remove('active')); }
 });
 
 function recalcDropdownHeight(imgEl) {
@@ -1184,6 +1195,8 @@ function closeTileSection(fromHistory) {
 window.addEventListener('popstate', (e) => {
   // У кабінеті «Назад» повертає з підекрана («Сповіщення», «Мої оголошення») на головний екран кабінету
   if (alarmTorchIsOpen()) { alarmTorchClose(true); return; } // «Назад», коли світить ліхтарик, — вимикає його
+  if (photoPop) { photoPop = false; return; } // фото вже закрили — лише знявся його крок
+  if (document.getElementById('image-modal').classList.contains('active')) { closeImageModal(null, true); return; } // «Назад» над фото на весь екран — закрити лише фото
   const st = e.state || {};
   if (typeof ogOwnsPop === 'function' && ogOwnsPop(st)) return; // вікно вакансії чи товару (js/ogoloshennya.js)
   if (typeof prOwnsPop === 'function' && prOwnsPop(st)) return; // «Проблеми міста»: крок назад усередині розділу (js/problems.js)
@@ -1515,6 +1528,12 @@ function cabAuthMark(on) { try { if (on) localStorage.setItem('cab_auth', '1'); 
 function cabAuthUsed() {
   try { return localStorage.getItem('cab_auth') === '1' || !!localStorage.getItem('cab_hello') || localStorage.getItem('tiles_mode') === '1'; } catch (e) { return false; }
 }
+// Посилання з Facebook чи Instagram відкривається в їхньому вбудованому браузері, а там Google не дозволяє входити (помилка
+// disallowed_useragent) — кажемо про це одразу. '' — звичайний браузер або встановлений сайт
+function cabInApp() {
+  const ua = navigator.userAgent || '';
+  return /Instagram/.test(ua) ? 'Instagram' : /FBAN|FBAV|FB_IAB/.test(ua) ? 'Facebook' : /musical_ly|BytedanceWebview|TikTok/i.test(ua) ? 'TikTok' : /; wv\)/.test(ua) || (/iP(hone|ad|od)/.test(ua) && !/Safari\//.test(ua) && !navigator.standalone) ? 'іншого застосунку' : ''; // iPhone: без «Safari» в назві — вікно всередині застосунку (з екрана «Додому» — standalone)
+}
 function cabName(u) { return (u && (u.displayName || (u.email || '').split('@')[0])) || 'Ви'; }
 function cabAvatar(u, size) {
   if (u && u.photoURL && /^https:\/\//.test(u.photoURL)) return `<img class="cab-ava-img" src="${escapeHTML(u.photoURL)}" alt="" width="${size}" height="${size}" referrerpolicy="no-referrer">`;
@@ -1558,6 +1577,7 @@ function renderCabinet() {
       <div class="cab-hero"><span class="cab-hero-ico">${CAB_USER_ICO}</span><h2>Мій кабінет</h2>
         <p>Увійдіть, щоб подавати оголошення й керувати ними: бачити, що на модерації, і видаляти свої. Сповіщення, «Мій день» і «Обране» працюють і без входу.</p></div>
       ${cabAfter === 'problems' && typeof prLoginNoteHtml === 'function' ? prLoginNoteHtml() : ''}${cabAfter && CAB_AD_KINDS[cabAfter] ? `<div class="cab-note cab-after"><b>${CAB_AD_KINDS[cabAfter].ico} ${CAB_AD_KINDS[cabAfter].name}: подати оголошення можна лише з входом</b><span>Увійдіть через Google або e-mail — і форма оголошення відкриється сама.</span></div>` : ''}
+      ${cabInApp() ? `<div class="cab-note"><b>Сайт відкрито всередині ${cabInApp()}</b><span>Вхід через Google тут не працює. Увійдіть через e‑mail або відкрийте vilnohirsk.online у Chrome чи Safari.</span></div>` : ''}
       <button type="button" class="cab-google" data-act="google">${CAB_G_LOGO}<span>Увійти через Google</span></button>
       ${!cabEmailOpen && !up ? `<button type="button" class="cab-btn cab-btn-ghost cab-wide" data-act="email-open">Увійти через e-mail</button>
       <p class="cab-fine">Входячи, ви погоджуєтеся з <a href="/privacy.html" target="_blank" rel="noopener">політикою конфіденційності</a>.</p>` : `
@@ -2422,6 +2442,7 @@ async function cabHello(force) {
 // Перед видаленням акаунта: стерти e-mail та ім'я із записів статистики
 async function cabBye() {
   try { await cabScript({ formType: 'cabinet_bye', idToken: await cabUser.getIdToken() }); } catch (e) { logSectionError('кабінет: видалення з таблиці', e); }
+  if (typeof prForget === 'function') await prForget(); // …і зі звернень «Проблеми міста»
   try { localStorage.removeItem('cab_hello'); } catch (e) {}
 }
 // === Барахолка, Нерухомість і Знахідки — лише з входом у «Мій кабінет» ===
@@ -2456,17 +2477,20 @@ function cabLoginFirst(kind) {
 }
 // Щойно ввійшли — повернутися в розділ і відкрити форму, заради якої входили
 function cabRunAfter() {
-  if (cabAfter === 'problems') {
-    cabAfter = '';
-    if (history.state && history.state.back === 'section') { try { history.back(); } catch (e) {} }
-    setTimeout(() => { if (cabUser && typeof prAfterLogin === 'function') prAfterLogin(); }, 150);
-    return;
-  }
-  const k = CAB_AD_KINDS[cabAfter];
+  const after = cabAfter, k = CAB_AD_KINDS[after];
   cabAfter = '';
-  if (!k || !k.form) return;
-  if (history.state && history.state.back === 'section') { try { history.back(); } catch (e) {} }
-  setTimeout(() => { if (cabUser) openModalForm(k.form[0], k.form[1]); }, 150);
+  if (after === 'problems') cabBackThen(() => { if (cabUser && typeof prAfterLogin === 'function') prAfterLogin(); });
+  else if (k && k.form) cabBackThen(() => { if (cabUser) openModalForm(k.form[0], k.form[1]); });
+}
+// Спершу — з кабінету назад у розділ, далі go. Чекаємо, поки браузер справді повернеться (popstate), а не якусь паузу: на повільному
+// телефоні це довше, і новий крок ліг би поверх кабінету — після входу людина бачила б кабінет, а не форму
+function cabBackThen(go) {
+  if (!(history.state && history.state.back === 'section')) { setTimeout(go, 150); return; }
+  let done = false;
+  const next = () => { if (done) return; done = true; window.removeEventListener('popstate', next); setTimeout(go, 60); };
+  window.addEventListener('popstate', next);
+  setTimeout(next, 2000); // раптом браузер не скаже
+  try { history.back(); } catch (e) { next(); }
 }
 
 // Заблокованому не даємо подати оголошення (сервер його все одно не прийме)
@@ -2601,7 +2625,7 @@ function initCabinet() {
   if (!document.documentElement.classList.contains('tiles-mode')) return;
   const body = document.getElementById('cabinet-body');
   if (body) {
-    body.addEventListener('click', (e) => { if (KB) e.kbIn = true; const b = e.target.closest('[data-act]'); if (b) cabAction(b.dataset.act, b); });
+    body.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) cabAction(b.dataset.act, b); });
     body.addEventListener('submit', (e) => { e.preventDefault(); if (KB && kbSubmit(e.target)) return; if (e.target.id === 'cab-me-form') cabMeSave(e.target); else if (e.target.classList.contains('sup-th-form')) cabSupReply(e.target); else cabSubmit(e.target); });
     body.addEventListener('change', (e) => { if (e.target.matches('input[data-cat]')) cabPushToggle(e.target); });
     let homeTimer = null;
