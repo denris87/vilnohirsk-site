@@ -565,6 +565,11 @@ html.neon .nb-win .sup-fine{font-size:13px;color:rgba(255,255,255,0.74)}
 html.neon .nb-win button.sup-ph-add{border:1.5px dashed rgba(var(--rgb),0.7);background:#0a1425;color:#fff;font-size:13.5px}
 html.neon .nb-win button.sup-ph-add svg{color:rgb(var(--rgb));filter:drop-shadow(0 0 5px rgba(var(--rgb),0.85))}
 
+/* «Ціни на пальне» — вікно, яке відкриває сповіщення */
+html.neon .nb-fuel-sub{margin:-10px 0 16px;font-size:14px;font-weight:600;line-height:1.35;color:rgba(255,255,255,0.8)}
+html.neon .nb-fuel{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:11px;padding:13px 17px;border:1.5px solid rgba(var(--rgb),0.78);border-radius:17px;background:#0a1425;box-shadow:0 0 14px rgba(var(--rgb),0.3)}
+html.neon .nb-fuel b{font-size:26px;font-weight:900;line-height:1;color:rgb(var(--rgb));text-shadow:0 0 12px rgba(var(--rgb),0.6)}
+html.neon .nb-fuel>span{line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;color:#fff}
 html.neon .nb-win .dj-title{font-size:22px}
 html.neon .nb-win .dj-text{max-width:320px;font-size:15.5px;color:rgba(255,255,255,0.86)}
 html.neon .nb-win .dj-btn{border-radius:17px;box-shadow:0 0 22px rgba(255,255,255,0.38)}

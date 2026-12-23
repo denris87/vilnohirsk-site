@@ -2761,6 +2761,7 @@ function openFuelModal() {
 
   const rows = fuels.map(f => {
     const color = /^#[0-9a-f]{3,8}$/i.test(String(f.color || '')) ? f.color : '#00ff9c';
+    if (NX) return `<div class="nb-fuel" style="--rgb:${secTabRgb(color)}"><b>${escapeHTML(String(f.name))}</b><span>${buildBigFuelPrice(f.price)}</span></div>`;
     return `<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;border-radius:16px;background:rgba(0,0,0,0.28);border:1px solid ${color}55;margin-bottom:12px;box-shadow:0 4px 12px rgba(0,0,0,0.25);">`
       + `<span style="font-size:32px;font-weight:900;color:${color};line-height:1;letter-spacing:0.5px;">${escapeHTML(String(f.name))}</span>`
       + `<span style="color:#fff;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;">${buildBigFuelPrice(f.price)}</span>`
@@ -2777,10 +2778,11 @@ function openFuelModal() {
     <div class="custom-modal-box" onclick="event.stopPropagation()" style="max-width:430px;">
       <div class="close-modal-btn" onclick="closeFuelModal()" style="width:42px;height:42px;font-size:28px;">&times;</div>
       <h3 class="form-title" style="color:#ffcc00;margin-bottom:4px;font-size:19px;padding-right:30px;">⛽ Ціни на пальне</h3>
-      <div style="text-align:center;font-size:14px;color:rgba(255,255,255,0.7);font-weight:700;margin-bottom:16px;">«Укрнафта» · грн/л</div>
-      ${upd}
+      ${NX ? `<p class="nb-fuel-sub">«Укрнафта» · грн/л${currentFuelData.updated ? ' · на ' + escapeHTML(String(currentFuelData.updated)) : ''}</p>` : `<div style="text-align:center;font-size:14px;color:rgba(255,255,255,0.7);font-weight:700;margin-bottom:16px;">«Укрнафта» · грн/л</div>
+      ${upd}`}
       <div>${rows}</div>
     </div>`;
+  if (NX) nxWin(modal, '255,204,0', 'fuel');
   document.body.appendChild(modal);
   document.body.style.overflow = 'hidden';
 }
@@ -3010,7 +3012,7 @@ function svitloUnseenTitle(d, u) {
 // Спливаюче повідомлення вгорі — один раз на кожну зміну графіка (далі лишається підсвічена смуга)
 function svitloUpdateToast() {
   const d = currentSvitloData, u = svitloUnseen(d, getSvitloSeen());
-  if (!u) return;
+  if (!u || pushWait === 'svitlo') return; // прийшли зі сповіщення про графік — зараз відкриється саме він
   const key = svitloSnapSig(svitloSnapshot(d)) + '|' + (d.revised || '');
   try { if (localStorage.getItem('svitlo_toast') === key) return; localStorage.setItem('svitlo_toast', key); } catch (e) { return; }
   const t = d.revised ? svitloRevShort(d.revised, d.updated) : '';
@@ -5945,6 +5947,8 @@ async function loadJobsData() {
 async function showDailyVolunteerAlert() {
     // Доба рахується за Києвом, як і весь інший час на сайті
     const today = getKyivNow().toDateString(); const lastSeen = localStorage.getItem('last_zsu_alert_date'); if (lastSeen === today) return;
+    // Сайт відкрили сповіщенням — не закриваємо собою розділ, по який людина прийшла: покажемося, коли вона повернеться на головну
+    if (pushCame && (pushWait || document.documentElement.classList.contains('section-open') || document.querySelector('.custom-modal-overlay.active'))) { setTimeout(showDailyVolunteerAlert, 1500); return; }
     try {
         if (typeof jsyaml === 'undefined') return; // парсер ще вантажиться — покажемо наступного разу
         const res = await fetch('./data/zsu.yaml?v=' + Date.now());
@@ -7238,18 +7242,10 @@ function alarmFromPush() {
 }
 
 function initAirAlarm() {
-  // Push про тривогу веде на /#air-alarm — відкриваємо розділ і прибираємо #air-alarm з адреси
-  if (location.hash === '#air-alarm') {
-    try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
-    setTimeout(alarmFromPush, 0);
-  }
-  // Сайт уже відкритий: клік по push лише перемикає на його вкладку (так робить Firebase) і надсилає їй повідомлення.
-  // А поки вкладка видима, Firebase push у систему не показує — віддає його сторінці: тоді одразу оновлюємо тривогу
+  // Поки вкладка видима, Firebase push у систему не показує — віддає його сторінці: тоді одразу оновлюємо тривогу
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
     const d = (e && e.data) || {};
-    if (!d.isFirebaseMessaging) return;
-    if (d.messageType === 'notification-clicked' && /#air-alarm$/.test(String((d.fcmOptions && d.fcmOptions.link) || ''))) alarmFromPush();
-    else if (d.messageType === 'push-received') loadAirAlarm(true);
+    if (d.isFirebaseMessaging && d.messageType === 'push-received') loadAirAlarm(true);
   });
   loadAirAlarm(true);
   setInterval(() => loadAirAlarm(), ALARM_EVERY);
@@ -7260,10 +7256,104 @@ function initAirAlarm() {
   });
 }
 
+// =========================================================================
+// === СПОВІЩЕННЯ ВІДКРИВАЄ СВІЙ РОЗДІЛ (23.12.2026) ===
+// Посилання у сповіщенні — vilnohirsk.online/#<тема> (ставить Push.gs; теми — PUSH_CATEGORIES), про тривогу — /#air-alarm
+// (Alarm.gs), «Відповідь техпідтримки» — /?cab=support (Support.gs). Ті самі адреси працюють і з дописів.
+// Тема → [вкладка, група, чим оновити]: сайт міг стояти відкритим ще з ранку, тож дані розділу беремо свіжі.
+// =========================================================================
+const PUSH_GO = {
+  'air-alarm': ['air-alarm', 'alert', openAlarmSection], svitlo: pushSvitlo, fuel: pushFuel,
+  communal: ['alert-feed', 'alert', loadAlerts], news: ['alert-feed', 'alert', loadAlerts], smittya: ['garbage-tab', 'market', loadGarbageData],
+  volunteers: ['alert-volunteers', 'alert', loadVolunteersData], phoenix: ['alert-phoenix', 'alert', loadPhoenixData],
+  events: ['alert-events', 'alert', loadEventsData], gallery: ['alert-gallery', 'alert', loadGalleryData], promos: ['alert-promos', 'alert', loadPromosData],
+  trains: ['trains', 'schedule', loadTrainsData], train_delays: ['trains', 'schedule', loadDelaysData], buses: ['buses', 'schedule', loadBusesData],
+  long_trains: ['long-trains', 'schedule', loadLongTrainsData], blablacar: ['blablacar', 'schedule', loadBlaBlaCarData],
+  estate: ['estate-tab', 'market', loadEstateData], shopping: ['shopping-tab', 'market', loadShopsData], flea: ['flea-market-tab', 'market', loadFleaMarketData],
+  jobs: ['jobs-tab', 'market', loadJobsData], lost: ['lost-found-tab', 'market', loadLostFoundData]
+};
+const PAGE_LINK = location.href; // з якою адресою відкрили сторінку: #тему й ?cab= далі з неї прибираємо
+let pushCame = false; // сайт відкрили сповіщенням (або посиланням на розділ)
+let pushWait = '';    // тема, дані якої ще вантажаться, щоб відкрити її вікно
+
+function pushTopic(link) {
+  try {
+    const u = new URL(link, location.href), t = u.searchParams.get('cab') === 'support' ? 'support' : u.hash.slice(1);
+    return t === 'support' || Object.prototype.hasOwnProperty.call(PUSH_GO, t) ? t : '';
+  } catch (e) { return ''; }
+}
+// fresh — сторінка щойно відкрилась за цим посиланням: дані розділів уже вантажаться
+function pushGo(topic, fresh) {
+  const root = document.documentElement, go = PUSH_GO[topic];
+  if (!root.classList.contains('beta-mode')) { if (topic === 'air-alarm') alarmFromPush(); return; } // решта тем — поки бета
+  if (topic === 'support') {
+    if (root.classList.contains('cabinet-open') && cabView === 'support') cabSupAuto(); // листування вже відкрите: недописану відповідь не чіпаємо
+    else { openCabinet(); cabShowView('support'); }
+    return;
+  }
+  if (!go) return;
+  const photo = document.querySelector('.image-modal.active');
+  if (photo) photo.classList.remove('active');
+  if (typeof go === 'function') { // вікно поверх усього
+    pushWait = topic;
+    go(fresh).catch(e => logSectionError('перехід зі сповіщення', e)).then(() => { pushWait = ''; });
+    return;
+  }
+  // Вікна, які лише читають, закриваємо — розділ відкрився б під ними. Форму оголошення лишаємо: набраний текст пропав би
+  if (typeof ogHide === 'function') ogHide(true);
+  closeSvitloModal(); closeFuelModal();
+  ['daily-zsu-modal', 'donate-modal'].forEach(id => closeModalForm(null, id));
+  if (root.classList.contains('cabinet-open')) closeTileSection(true);
+  openTileSection(go[0], go[1]);
+  if (fresh && topic !== 'air-alarm') return;
+  Object.keys(memoryDataCache).forEach(k => { memoryDataCache[k].time = 0; }); // наступні запити — свіжі, а старе лишається про запас
+  go[2]();
+}
+// Чекаємо, поки дані завантажаться (на повільному інтернеті — до 15 секунд)
+async function pushReady(has) { for (let i = 0; i < 60 && !has(); i++) await sleep(250); }
+// Графік світла: спершу свіжі дані, потім вікно — інакше відкрився б той, що лежав на сторінці
+async function pushSvitlo(fresh) {
+  closeSvitloModal();
+  if (!fresh) await loadSvitloData();
+  await pushReady(() => currentSvitloData);
+  tileAction('svitlo');
+}
+// Ціни на пальне: на новій головній їх немає, лише в цьому вікні
+async function pushFuel() {
+  await loadFuelData();
+  await pushReady(() => currentFuelData);
+  openFuelModal();
+}
+// Тема в адресі: прибираємо, щоб оновлення сторінки не відкривало розділ знову, і відкриваємо
+function pushFromAddress(fresh) {
+  const topic = pushTopic(location.href);
+  if (!topic || topic === 'support') return; // ?cab=support при відкритті сторінки — cabDeepLink
+  if (topic !== 'air-alarm' && !document.documentElement.classList.contains('beta-mode')) return;
+  try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+  setTimeout(() => pushGo(topic, fresh), 0);
+}
+function initPushGo() {
+  let echo = pushTopic(PAGE_LINK) ? Date.now() : 0;
+  pushCame = !!echo && document.documentElement.classList.contains('beta-mode');
+  pushFromAddress(true);
+  window.addEventListener('hashchange', () => pushFromAddress(false));
+  // Сайт уже відкритий: клік по сповіщенню лише перемикає на його вкладку (так робить Firebase) і надсилає їй посилання
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
+    const d = (e && e.data) || {};
+    if (!d.isFirebaseMessaging || d.messageType !== 'notification-clicked') return;
+    const link = String((d.fcmOptions && d.fcmOptions.link) || ''), was = echo;
+    echo = 0;
+    // Нову вкладку Firebase відкриває за посиланням сам, а за 3 с надсилає його ще й сюди — розділ уже відкрито
+    if (link === PAGE_LINK && Date.now() - was < 15000) return;
+    pushGo(pushTopic(link));
+  });
+}
+
 const initApp = () => {
   applyMaintenance();
   initTileHome();
   initAirAlarm();
+  initPushGo();
   initLtDelays();
   // Стара головна (дата й час, погода, курси валют, ціни на пальне) у новому дизайні схована — їх не вантажимо
   loadAlerts(); loadDelaysData(); loadSvitloData();
