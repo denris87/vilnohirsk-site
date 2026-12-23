@@ -7235,12 +7235,6 @@ function openAlarmSection(ev) {
   alarmSheltersLoad();
 }
 
-// Клік по push про тривогу: одразу розділ тривоги (кабінет, якщо відкритий, закриваємо)
-function alarmFromPush() {
-  if (document.documentElement.classList.contains('cabinet-open')) closeTileSection(true);
-  openAlarmSection();
-}
-
 function initAirAlarm() {
   // Поки вкладка видима, Firebase push у систему не показує — віддає його сторінці: тоді одразу оновлюємо тривогу
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
@@ -7285,7 +7279,6 @@ function pushTopic(link) {
 // fresh — сторінка щойно відкрилась за цим посиланням: дані розділів уже вантажаться
 function pushGo(topic, fresh) {
   const root = document.documentElement, go = PUSH_GO[topic];
-  if (!root.classList.contains('beta-mode')) { if (topic === 'air-alarm') alarmFromPush(); return; } // решта тем — поки бета
   if (topic === 'support') {
     if (root.classList.contains('cabinet-open') && cabView === 'support') cabSupAuto(); // листування вже відкрите: недописану відповідь не чіпаємо
     else { openCabinet(); cabShowView('support'); }
@@ -7332,13 +7325,12 @@ async function pushFuel() {
 function pushFromAddress(fresh) {
   const topic = pushTopic(location.href);
   if (!topic || topic === 'support') return; // ?cab=support при відкритті сторінки — cabDeepLink
-  if (topic !== 'air-alarm' && !document.documentElement.classList.contains('beta-mode')) return;
   try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
   setTimeout(() => pushGo(topic, fresh), 0);
 }
 function initPushGo() {
   let echo = pushTopic(PAGE_LINK) ? Date.now() : 0;
-  pushCame = !!echo && document.documentElement.classList.contains('beta-mode');
+  pushCame = !!echo;
   pushFromAddress(true);
   window.addEventListener('hashchange', () => pushFromAddress(false));
   // Сайт уже відкритий: клік по сповіщенню лише перемикає на його вкладку (так робить Firebase) і надсилає їй посилання
@@ -7346,8 +7338,7 @@ function initPushGo() {
     const d = (e && e.data) || {};
     if (!d.isFirebaseMessaging || d.messageType !== 'notification-clicked') return;
     // Адреса буває у fcmOptions.link, а буває лише в notification.click_action — Firebase і сам дивиться обидва поля
-    const beta = document.documentElement.classList.contains('beta-mode'); // друге поле — поки бета
-    const link = String((d.fcmOptions && d.fcmOptions.link) || (beta && d.notification && d.notification.click_action) || ''), was = echo;
+    const link = String((d.fcmOptions && d.fcmOptions.link) || (d.notification && d.notification.click_action) || ''), was = echo;
     echo = 0;
     // Нову вкладку Firebase відкриває за посиланням сам, а за 3 с надсилає його ще й сюди — розділ уже відкрито
     if (link === PAGE_LINK && Date.now() - was < 15000) return;
