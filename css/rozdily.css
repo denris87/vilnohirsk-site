@@ -294,6 +294,7 @@ html.beta-mode .nb-poster,html.beta-mode .nb-shot{-webkit-appearance:none;appear
 html.beta-mode .nb-poster>.og-i,html.beta-mode .nb-shot>.og-i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;stroke-width:1.5;color:var(--c);opacity:0.6}
 html.beta-mode .nb-poster{min-height:180px}
 html.beta-mode .nb-poster img{position:relative;display:block;width:100%;height:auto}
+html.beta-mode .nb-poster .og-bg{display:none}
 html.beta-mode .nb-shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:3px 0 14px}
 @media (min-width:600px){html.beta-mode .nb-shots{grid-template-columns:repeat(3,minmax(0,1fr))}}
 html.beta-mode .nb-shot{aspect-ratio:1;border-radius:18px;border-color:rgba(var(--rgb),0.6);box-shadow:0 0 14px rgba(var(--rgb),0.28)}
@@ -590,3 +591,155 @@ html.beta-mode .nb-win [style*="font-size: 13px"]{font-size:15.5px!important}
 html.beta-mode .nb-win [style*="font-size: 11px"]{font-size:13.5px!important;color:rgba(255,255,255,0.76)!important}
 html.beta-mode .nb-win button[style*="font-size: 14px"]{min-height:52px;border-radius:17px!important;font-size:16.5px!important}
 html.beta-mode .nb-win button[style*="font-size: 13px"]{min-height:48px;border-radius:17px!important;color:#fff!important}
+
+/* ===== Телефон (340–599): картки по дві в ряд, текст дрібніший =====
+   23.12.2026: «может сделать в линию по 2… сильно крупно если сидеть в телефоне, с компьютера все идеально» —
+   тому тут лише телефон, на ширших екранах усе як було. Вужче 340 (дуже малий екран чи збільшений масштаб) —
+   теж як було, по одній: двом там тісно. Блок стоїть останнім: він перекриває правила вище. */
+html.beta-mode .nx-short{display:none}
+@media (min-width:340px) and (max-width:599px){
+  html.beta-mode .nx-full{display:none}
+  html.beta-mode .nx-short{display:inline}
+  /* Рейси й автобуси: пара карток, під нею на всю ширину — розклад того рейсу, який відкрили (він підсвічений) */
+  html.beta-mode .table-head{display:none}
+  html.beta-mode .nx-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;column-gap:10px}
+  html.beta-mode .nx-two>.details{grid-column:1/-1;min-width:0}
+  html.beta-mode .nx-two>.details.open{margin:0 0 13px;padding:9px}
+  html.beta-mode .nx-two .train,html.beta-mode #buses-list .nx-two .train{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:0 6px;min-height:0;margin-bottom:10px;padding:10px 11px;border-radius:16px}
+  html.beta-mode .nx-two .train.nx-on{border-color:rgb(var(--rgb));box-shadow:0 0 0 2px rgba(var(--rgb),0.3),0 0 26px rgba(var(--rgb),0.65),0 6px 14px rgba(0,0,0,0.2)}
+  html.beta-mode .nx-two .train .train-num-box,html.beta-mode #long-trains-list .nx-two .train-num-box{grid-area:1/1;min-height:26px;padding:3px 8px;border-radius:9px;font-size:13.5px!important}
+  html.beta-mode .nx-two .train .time-val,html.beta-mode #long-trains-list .nx-two .time-val{grid-area:1/2;font-size:18.5px}
+  html.beta-mode .nx-two .train .time-val.soon{font-size:15.5px}
+  html.beta-mode .nx-two .train .route-text{grid-area:2/1/3/3;align-self:start;margin-top:8px;font-size:13.5px}
+  html.beta-mode .nx-two .route-text>span span{font-size:12px!important;white-space:nowrap}
+  html.beta-mode .nx-two .train-new-tag,html.beta-mode .nx-two .train-end-tag{grid-area:3/1/4/3;gap:2px 5px;margin-top:8px;padding-top:7px;font-size:12px}
+  html.beta-mode .nx-two .train-new-tag .og-i,html.beta-mode .nx-two .train-end-tag .og-i{width:14px;height:14px}
+  html.beta-mode .nx-two .train-new-date,html.beta-mode .nx-two .train-end-date{flex:1 1 100%;font-size:12px}
+  html.beta-mode #buses-list .nx-two .train-num-box{padding:3px 7px}
+  html.beta-mode #buses-list .nx-two .train-num-box .og-i{width:20px;height:20px}
+  html.beta-mode #buses-list .nx-two .time-val{font-size:12.5px!important}
+  /* Зупинки — двома стовпчиками по черзі: увесь маршрут на одному екрані; у автобусів поруч — два напрямки */
+  html.beta-mode .nx-two .schedule-grid{display:block;columns:2;column-gap:19px;column-rule:1px solid rgba(var(--sec),0.32);padding:3px 9px;border:1px solid rgba(var(--sec),0.28);border-radius:13px;background:rgba(255,255,255,0.045)}
+  html.beta-mode .nx-two .schedule-grid .schedule-column{display:contents}
+  html.beta-mode .nx-two .schedule-row{break-inside:avoid;gap:6px;padding:5px 0;font-size:13px}
+  html.beta-mode .nx-two .schedule-row .time-green,html.beta-mode .nx-two .schedule-row .time-passed,html.beta-mode .nx-two .schedule-row .time-normal{font-size:13.5px}
+  html.beta-mode .nx-two .station-number{display:none}
+  html.beta-mode .nx-two .station-name-text{-webkit-hyphens:manual;hyphens:manual} /* переноси — лише наші, з nxSoft: Safari різав «Запоріжжя-Ка-м’янське» */
+  html.beta-mode .nx-two .row-highlight{margin:0 -6px;padding-left:5px;padding-right:5px;border-radius:9px}
+  html.beta-mode .nx-two .stop-diff:not(.row-highlight){margin:0 -5px;padding-left:5px;padding-right:5px}
+  html.beta-mode .nx-two .bus-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  html.beta-mode .nx-two .bus-grid .schedule-column{padding:1px 8px 3px;border-radius:13px}
+  html.beta-mode .nx-two .schedule-column>div[style*='text-align:center']{align-self:center;margin:6px 0 4px!important;font-size:12.5px!important;line-height:1.3}
+  html.beta-mode .nx-two .bus-row-clickable.expanded{margin:0 -5px;padding-left:5px;padding-right:5px;border-radius:9px}
+  html.beta-mode .nx-two .bus-stops-chevron{width:20px;height:20px;border-radius:7px}
+  html.beta-mode .nx-two .bus-stops-list{margin-left:1px}
+  html.beta-mode .nx-two .bus-stop-row{gap:5px;padding:4px 0 4px 7px;font-size:12.5px}
+  html.beta-mode .nx-two .details-divider{margin:9px 0}
+  html.beta-mode .nx-two .details-note{padding:8px 11px;border-radius:12px;font-size:13px;line-height:1.45}
+  html.beta-mode .nx-two .lt-variants-legend{margin-bottom:9px;font-size:12.5px}
+  html.beta-mode .nx-two .lt-variant{padding:9px 8px}
+  html.beta-mode .nx-two .lt-variant .schedule-grid{column-gap:15px;padding:3px 7px}
+  html.beta-mode .nx-two .lt-variant-head{font-size:14px}
+  html.beta-mode .trains-status-ok{gap:10px;margin-bottom:10px;padding:9px 12px;border-radius:16px}
+  html.beta-mode .trains-status-ok .ok-ico .og-i{width:25px;height:25px}
+  html.beta-mode .trains-status-ok .ok-title{font-size:14.5px}
+  html.beta-mode .trains-status-ok .ok-sub{font-size:12.5px}
+  html.beta-mode .uzc-panel,html.beta-mode .lt-delays.ltk-panel{padding:11px 10px 10px;border-radius:17px}
+  html.beta-mode .uzc-title,html.beta-mode .ltk-title{font-size:16px}
+  html.beta-mode .uzc-card{margin-top:10px;padding:11px 10px;border-radius:14px}
+  html.beta-mode .uzc-delay b{font-size:24px}
+  html.beta-mode .uzc-tile .t b{font-size:19px}
+  html.beta-mode .uzc-btn{min-height:40px;font-size:13.5px}
+  html.beta-mode .ltk-grp{margin-top:11px}
+  html.beta-mode .ltk-rt{font-size:15px}
+  html.beta-mode .ltk-tm b{font-size:16px}
+  html.beta-mode .ltk-stamp b{font-size:18px}
+  html.beta-mode .nb-chg{margin-bottom:10px;padding:10px 12px 11px;border-radius:16px}
+  html.beta-mode .nb-chg h3{font-size:15px}
+  html.beta-mode .nb-chg p{margin:4px 0 7px;font-size:13px}
+  html.beta-mode .nb-chg small{margin-top:7px;font-size:12.5px}
+  html.beta-mode .train-change-tag{padding:4px 11px;font-size:13.5px}
+
+  /* Попутники */
+  html.beta-mode #blablacar .blabla-actions{gap:10px;margin-bottom:10px}
+  html.beta-mode .nb-big{gap:5px;min-height:78px;padding:9px 6px;border-radius:16px;font-size:15px}
+  html.beta-mode .nb-big>.og-i{width:26px;height:26px}
+  html.beta-mode .nb-big small{margin-top:2px;font-size:12.5px}
+  html.beta-mode .blabla-toggle-container{gap:10px;margin-bottom:11px}
+  html.beta-mode .blabla-tab-btn{gap:7px;min-height:44px;padding:4px 9px;border-radius:13px;font-size:12.5px}
+  html.beta-mode .nb-list{gap:10px}
+  html.beta-mode .nb-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.beta-mode .nb-ride{padding:10px 11px 11px;border-radius:16px}
+  html.beta-mode .nb-ride .nb-top{flex-direction:column;gap:3px}
+  html.beta-mode .nb-ride h3{font-size:14px;line-height:1.3}
+  html.beta-mode .nb-ride h3>span{display:block}
+  html.beta-mode .nb-ride .og-price{font-size:16px}
+  html.beta-mode .nb-ride .og-price small,html.beta-mode .og-cj:not(.og-vip) .og-price small{font-size:0.76em}
+  html.beta-mode .nb-ride .nb-when,html.beta-mode .nb-ride .nb-who{flex-direction:column;gap:4px;margin-top:7px;font-size:13px}
+  html.beta-mode .nb-ride .nb-who{margin-top:4px;font-size:12.5px}
+  html.beta-mode .nb-ride .nb-when span,html.beta-mode .nb-ride .nb-who span{gap:6px;min-width:0;overflow-wrap:anywhere}
+  html.beta-mode .nb-ride .nb-say{margin-top:8px;padding-top:7px;font-size:12.5px;line-height:1.4}
+  html.beta-mode .nb-ride .nb-calls{gap:7px;padding-top:10px}
+  html.beta-mode .nb-ride .og-call{flex:1 1 100%;gap:6px;min-height:40px;padding:4px 5px;border-radius:12px;box-shadow:0 0 12px rgba(46,229,157,0.5);font-size:14.5px;white-space:nowrap}
+
+  /* Вакансії: джерело — значком, назва групи стоїть над картками. VIP лишається на всю ширину */
+  html.beta-mode .og-gj{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  html.beta-mode .og-gj .og-vip{grid-column:1/-1}
+  html.beta-mode .og-cj:not(.og-vip){padding:9px 11px 11px;border-radius:16px}
+  html.beta-mode .og-cj:not(.og-vip) .og-src{font-size:0}
+  html.beta-mode .og-cj:not(.og-vip) .og-src .og-i{width:17px;height:17px}
+  html.beta-mode .og-cj:not(.og-vip) .og-date{font-size:12px}
+  html.beta-mode .og-cj:not(.og-vip) .og-name{margin-top:6px;font-size:14.5px}
+  html.beta-mode .og-cj:not(.og-vip) .og-firm{margin-top:4px;font-size:12px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+  html.beta-mode .og-cj:not(.og-vip) .og-em{margin-top:4px;font-size:12px}
+  html.beta-mode .og-cj:not(.og-vip) .og-low{flex-direction:column;align-items:stretch;gap:8px;padding-top:9px}
+  html.beta-mode .og-cj:not(.og-vip) .og-price{align-self:flex-start;font-size:17px}
+  html.beta-mode .og-cj:not(.og-vip) .og-go{min-height:34px;font-size:13px}
+  html.beta-mode .jobs-head{padding:9px 13px;font-size:14px}
+
+  /* ФЕНІКС: фото зверху, цілком */
+  html.beta-mode .nb-people{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  html.beta-mode .nb-man{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;border-radius:16px}
+  html.beta-mode .nb-face{min-height:46vw}
+  html.beta-mode .nb-man-b{justify-content:flex-start;gap:4px;padding:9px 10px 11px}
+  html.beta-mode .nb-man .og-src{font-size:12px}
+  html.beta-mode .nb-man h3{font-size:14px}
+  html.beta-mode .nb-sign{font-size:12.5px}
+  html.beta-mode .nb-man dl{gap:2px 6px;margin-top:2px;font-size:12.5px}
+  html.beta-mode .nb-head{padding:8px 12px}
+  html.beta-mode .nb-head b{font-size:15px}
+
+  /* Афіші — однакові плитки: афіша видна цілком, за нею розмите тло; дотик відкриває її на весь екран */
+  html.beta-mode .nb-posters .nb-poster{min-height:62vw;border-radius:16px}
+  html.beta-mode .nb-posters .nb-poster img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
+  html.beta-mode .nb-posters .nb-poster .og-bg{display:block;object-fit:cover;transform:scale(1.2);filter:blur(14px) brightness(0.45)}
+
+  /* Решта — на всю ширину, але компактніша */
+  html.beta-mode .nb-add{min-height:46px;margin-bottom:10px;padding:8px 16px;border-radius:15px;font-size:15px}
+  html.beta-mode .nb-note{padding-bottom:10px;font-size:13px}
+  html.beta-mode .nb-tip{margin-bottom:11px;padding:10px 12px;font-size:13px}
+  html.beta-mode .nb-news h3{font-size:16px}
+  html.beta-mode .nb-news .og-text{margin-top:9px;padding-top:9px;font-size:15px;line-height:1.5}
+  html.beta-mode .sm-beta-note{margin-bottom:10px;padding:10px 13px;border-radius:16px}
+  html.beta-mode .sm-beta-title{font-size:15px}
+  html.beta-mode .sm-beta-text{font-size:13px}
+  html.beta-mode .sm-route{margin-bottom:11px;border-radius:16px}
+  html.beta-mode .sm-route-head{padding:9px 13px}
+  html.beta-mode .sm-route-name,html.beta-mode .sm-span{font-size:15px}
+  html.beta-mode .sm-stop{grid-template-columns:62px minmax(0,1fr);padding:7px 13px}
+  html.beta-mode .sm-time b{font-size:16px}
+  html.beta-mode .sm-addr{font-size:14px}
+}
+/* Вужчі телефони: номер на кнопці — без слухавки, щоб був в один рядок; у ФЕНІКСІ дата поруч із підписом, а де не вміщається — під ним */
+@media (min-width:340px) and (max-width:374px){
+  html.beta-mode .nb-ride .og-call .og-i{display:none}
+  html.beta-mode .nx-two .lt-variant .schedule-row{font-size:12.5px}
+  html.beta-mode .nb-ride .og-call{font-size:14px}
+  html.beta-mode .og-cj:not(.og-vip) .og-name{font-size:14px}
+  html.beta-mode .nb-man dl{gap:2px 4px;font-size:12px}
+}
+@media (min-width:340px) and (max-width:366px){html.beta-mode .nb-man dl{display:block;line-height:1.4}html.beta-mode .nb-man dt,html.beta-mode .nb-man dd{display:inline}html.beta-mode .nb-man dt::after{content:' '}html.beta-mode .nb-man dd::after{content:'\A';white-space:pre}}
+@supports (grid-template-rows:subgrid){@media (min-width:340px) and (max-width:599px){
+  html.beta-mode .nx-two .bus-grid{grid-template-rows:auto 1fr}
+  html.beta-mode .nx-two .bus-grid .schedule-column{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:0}
+}}

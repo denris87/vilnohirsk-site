@@ -4380,7 +4380,7 @@ function renderGrid(data, isChanges = false, alwaysWhite = false) {
       if (idx < total) {
         const r = data[idx]; const past = isPast(r[1]); const isVil = (r[0] || "").toLowerCase().includes('вільногірськ'); const rowClass = (isVil ? 'schedule-row row-highlight' : 'schedule-row') + (r[2] ? ' stop-diff' : '');
         let timeClass = (alwaysWhite || isChanges) ? 'time-normal' : (past ? 'time-passed' : 'time-green');
-        html += `<div class="${rowClass}"><div class="schedule-left"><span class="station-number">${idx + 1}.</span><span class="station-name-text">${escapeHTML(r[0])}</span></div><div class="${timeClass}">${escapeHTML(r[1])}</div></div>`;
+        html += `<div class="${rowClass}"><div class="schedule-left"><span class="station-number">${idx + 1}.</span><span class="station-name-text">${NX ? nxSoft(escapeHTML(r[0])) : escapeHTML(r[0])}</span></div><div class="${timeClass}">${escapeHTML(r[1])}</div></div>`;
       }
     }
     html += '</div>';
@@ -4391,7 +4391,8 @@ function renderGrid(data, isChanges = false, alwaysWhite = false) {
 function toggleTransportDetails(id, el) {
     const target = document.getElementById(id); if (!target) return;
     const isOpening = !target.classList.contains('open'); document.querySelectorAll('.schedule-group .details.open').forEach(detail => detail.classList.remove('open'));
-    if (isOpening) { target.classList.add('open'); setTimeout(() => { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 350); }
+    if (NX) document.querySelectorAll('.train.nx-on').forEach(row => row.classList.remove('nx-on'));
+    if (isOpening) { target.classList.add('open'); if (NX) el.classList.add('nx-on'); setTimeout(() => { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 350); }
 }
 
 // Зміна розкладу електрички з певної дати — необов'язкові поля поїзда в schedule.yaml
@@ -4440,6 +4441,7 @@ async function loadTrainsData(){
       let changedTrains = [];
       const changed = [];
       const soonFrom = [], soonUntil = []; // новий розклад, що ще не діє (from), і до якого дня курсують нинішні рейси (until)
+      const rows = []; // бета: рейси парами (nxPairs)
 
       // Двійник з новим розкладом записаний у файлі з «new» у номері («6018 new») — на сайті номер без нього
       const cleanNum = (num) => String(num || '').replace(/new/ig, '').replace(/[\s\-_]+$/,'').trim();
@@ -4470,11 +4472,11 @@ async function loadTrainsData(){
         let badgeHtml = '', rowClass = '', numClass = hc ? ' has-changes' : '';
         if (win.fromText || (badgeText && !win.untilText)) {
           // Зелена плашка: текст із badge (без нього — «НОВИЙ»), а до дати from — ще й «з …»
-          const since = win.fromText ? ` <span class="train-new-date">з ${escapeHTML(win.fromText)}</span>` : '';
+          const since = win.fromText ? ` <span class="train-new-date">з ${NX ? nxYear(win.fromText) : escapeHTML(win.fromText)}</span>` : '';
           badgeHtml = `<div class="train-new-tag">${nxI('🆕', 'spark')} ${escapeHTML(badgeText || 'НОВИЙ')}${since}</div>`;
           rowClass = ' train-new'; numClass = '';
         } else if (win.untilText) {
-          badgeHtml = `<div class="train-end-tag">${nxI('⛔', 'time')} КУРСУЄ <span class="train-end-date">до ${escapeHTML(win.untilText)}</span></div>`;
+          badgeHtml = `<div class="train-end-tag">${nxI('⛔', 'time')} КУРСУЄ <span class="train-end-date">до ${NX ? nxYear(win.untilText) : escapeHTML(win.untilText)}</span></div>`;
           rowClass = ' train-ending'; numClass = ' has-changes';
         }
 
@@ -4485,13 +4487,14 @@ async function loadTrainsData(){
         const details = `${x.fullSchedule ? renderGrid(x.fullSchedule, false, win.pending) : "Немає даних"}${hc ? `<div class="details-divider"></div><div class="details-note">${noteLinesHtml(x.note)}</div>` : ''}${x.altSchedule ? renderGrid(x.altSchedule, true) : ""}`;
 
         if (NX) rowClass += timeSc ? ' nx-' + timeSc : ' nx-wait'; // минулі рейси — тихіші, найближчі — яскравіші
-        h += `<div class="train${rowClass}" onclick="toggleTransportDetails('${id}', this)"><div class="train-num-box${numClass}">${escapeHTML(number)}</div>${routeCell}<div class="time-val ${timeSc}">${escapeHTML(win.pending ? (x.time || '—') : st.dt)}</div></div><div class="details" id="${id}">${details}</div>`;
+        const row = `<div class="train${rowClass}" onclick="toggleTransportDetails('${id}', this)"><div class="train-num-box${numClass}">${escapeHTML(number)}</div>${routeCell}<div class="time-val ${timeSc}">${escapeHTML(win.pending ? (x.time || '—') : st.dt)}</div></div><div class="details" id="${id}">${details}</div>`;
+        if (NX) rows.push({ n: number, route: x.route, h: row }); else h += row;
       });
       // Список перемальовується щоразу (час і статуси мають оновлюватись),
       // але відкриті деталі рейсів відновлюємо — інакше вони закривались кожні 2 хв
       const openDetails = Array.from(document.querySelectorAll('#list .details.open')).map(el => el.id);
-      document.getElementById("list").innerHTML = h + `</div>`;
-      openDetails.forEach(oid => { const el = document.getElementById(oid); if (el) el.classList.add('open'); });
+      document.getElementById("list").innerHTML = h + (NX ? nxPairs(rows) : '') + `</div>`;
+      openDetails.forEach(oid => { const el = document.getElementById(oid); if (el) { el.classList.add('open'); if (NX) el.previousElementSibling.classList.add('nx-on'); } });
       
       // Обновляем баннер изменений без перезаписи всей разметки (фикс дубля)
       const banner = document.getElementById("trains-changes-banner");
@@ -4519,7 +4522,7 @@ async function loadTrainsData(){
         schedBox.style.display = soonFrom.length ? 'flex' : 'none';
         if (soonFrom.length) {
           schedBox.querySelector('.ok-title').textContent = `Новий розклад з ${short(soonFrom[0])}`;
-          schedBox.querySelector('.ok-sub').textContent = (ends.length === 1 ? `Чинний діє до ${short(ends[0])}. ` : '') + 'Новий час — у зелених рядках';
+          schedBox.querySelector('.ok-sub').textContent = (ends.length === 1 ? `Чинний діє до ${short(ends[0])}. ` : '') + (NX ? 'Новий час — у зелених картках' : 'Новий час — у зелених рядках');
         }
       }
 
@@ -4606,7 +4609,10 @@ const LONG_TRAINS_PINNED = ['38', '42', '41', '37'];
 //          (без badgeUntil — поки поле є у файлі).
 // Повертає null (плашки немає), { gone: true } (рейсу вже немає) або { cls, html }.
 function longTrainPlate(x, today) {
-  const dmy = (p) => p.iso.split('-').reverse().join('.');
+  const dmy = (p) => {
+    const s = p.iso.split('-').reverse().join('.'), year = '.' + today.slice(0, 4);
+    return NX && s.endsWith(year) ? `${s.slice(0, -5)}<span class="nx-full">${year}</span>` : s; // бета: на телефоні — без поточного року
+  };
   const until = parseScheduleDate(x.until), from = parseScheduleDate(x.from), badgeUntil = parseScheduleDate(x.badgeUntil);
   if (until && today > until.iso) return { gone: true };
   if (until) return { cls: ' train-ending', html: `<div class="train-end-tag">${nxI('⛔', 'time')} КУРСУЄ <span class="train-end-date">до ${dmy(until)} включно</span></div>` };
@@ -4632,6 +4638,7 @@ async function loadLongTrainsData() {
       // Дата теж у підписі: опівночі плашки змінюються, навіть якщо дані з кешу ті самі
       const today = getKyivDateISO();
       if (!dataChanged('render_longtrains', { today, trains: sortedTrains })) return; // без змін — не закриваємо відкриті деталі
+      const rows = []; // бета: рейси парами (nxPairs)
       sortedTrains.forEach((x,i) => {
         if(!x) return; const id = "lt-" + i; const sm = x.stops ? x.stops.map(s => [s.station, s.time]) : [];
         // Плашка зміни розкладу з сервера: «КУРСУЄ до …» (старий) або «НОВИЙ з …» (новий)
@@ -4652,9 +4659,10 @@ async function loadLongTrainsData() {
         const routeCell = `<div class="route-cell"><div class="route-text${isMulti ? ' multi' : ''}">${NX ? nxRouteHtml(routeText) : routeText}</div>${untilTag}</div>`;
         const numHtml = String(x.number || '').split('/').map(escapeHTML).join('/<wbr>');
         const detailsHtml = isMulti ? renderTrainVariants(x.variants) : `${sm.length ? renderGrid(sm, false, true) : "Немає даних"}${longTrainInfoHtml(x)}`;
-        h += `<div class="train${rowClass}" onclick="toggleTransportDetails('${id}', this)"><div class="train-num-box${isMulti ? ' multi' : ''}">${numHtml}</div>${routeCell}<div class="time-val">${escapeHTML(x.time)}</div></div><div class="details" id="${id}">${detailsHtml}</div>`;
+        const row = `<div class="train${rowClass}" onclick="toggleTransportDetails('${id}', this)"><div class="train-num-box${isMulti ? ' multi' : ''}">${numHtml}</div>${routeCell}<div class="time-val">${escapeHTML(x.time)}</div></div><div class="details" id="${id}">${detailsHtml}</div>`;
+        if (NX) rows.push({ n: String(x.number || ''), route: x.route, h: row }); else h += row;
       });
-      document.getElementById("long-trains-list").innerHTML = h;
+      document.getElementById("long-trains-list").innerHTML = NX ? h + nxPairs(rows) : h;
     }
   }catch(e){ logSectionError('потяги', e); invalidateRender('render_longtrains'); document.getElementById("long-trains-list").innerHTML='<div class="empty-msg">Помилка завантаження</div>'; }
 }
@@ -5104,6 +5112,7 @@ async function loadBusesData(){
     const d = await fetchCachedJson("https://vilnohirskbuses-production.up.railway.app/api/buses", 'buses_api', 30);
     if(d&&d.buses) {
       let h = `<div class="table-head"><div>Тип</div><div>Маршрут</div><div>Статус</div></div>`;
+      const rows = []; // бета: маршрути парами (nxPairs)
       d.buses.forEach((b,i) => {
         if(!b) return; const id = "bus-" + i; let ch = '';
         if(b.directions) b.directions.forEach((dir, dIdx) => {
@@ -5117,19 +5126,20 @@ async function loadBusesData(){
               return `<div class="schedule-row"><div class="schedule-left"><span class="station-name-text">${escapeHTML(label)}</span></div><div class="time-normal">${escapeHTML(time)}</div></div>`;
             }
             const stopsId = `bus-stops-${i}-${dIdx}-${rIdx}`;
-            const stopsHtml = row.stops.map(s => `<div class="bus-stop-row"><span class="bus-stop-name">${escapeHTML(s[0])}</span><span class="bus-stop-time">${escapeHTML(s[1])}</span></div>`).join('');
+            const stopsHtml = row.stops.map(s => `<div class="bus-stop-row"><span class="bus-stop-name">${NX ? nxSoft(escapeHTML(s[0])) : escapeHTML(s[0])}</span><span class="bus-stop-time">${escapeHTML(s[1])}</span></div>`).join('');
             return `<div class="schedule-row bus-row-clickable" onclick="event.stopPropagation(); document.getElementById('${stopsId}').classList.toggle('open'); this.classList.toggle('expanded');"><div class="schedule-left"><span class="station-name-text">${escapeHTML(label)} <span class="bus-stops-chevron">${nxI('▾', 'down')}</span></span></div><div class="time-normal">${escapeHTML(time)}</div></div><div class="bus-stops-list" id="${stopsId}">${stopsHtml}</div>`;
           }).join('');
-          ch += `<div class="schedule-column"><div style="text-align:center; color:var(--highlight-color); font-size:11px; margin-bottom:10px; font-weight:800; text-transform:uppercase;">${escapeHTML(dir.title)}</div>${rh}</div>`;
+          ch += `<div class="schedule-column"><div style="text-align:center; color:var(--highlight-color); font-size:11px; margin-bottom:10px; font-weight:800; text-transform:uppercase;">${escapeHTML(dir.title)}</div>${NX ? `<div class="nx-rows">${rh}</div>` : rh}</div>`;
         });
         let extraInfo = '';
         if (b.note) extraInfo += `<div class="details-divider"></div><div class="details-note">${noteLinesHtml(b.note)}</div>`;
         if (b.info) extraInfo += `<div class="details-divider"></div><div class="details-note" style="color: #74b9ff; background: rgba(116, 185, 255, 0.1); border-color: rgba(116, 185, 255, 0.15);">${noteLinesHtml(b.info)}</div>`;
-        h += `<div class="train" onclick="toggleTransportDetails('${id}', this)"><div class="train-num-box" style="background:transparent; font-size:20px;">${nxI('🚌', 'bus')}</div><div class="route-text">${NX ? nxRouteHtml(escapeHTML(b.route)) : escapeHTML(b.route)}</div><div class="time-val future" style="font-size:11px;">Розклад ${nxI('▾', 'down')}</div></div><div class="details" id="${id}"><div class="bus-grid">${ch}</div>${extraInfo}</div>`;
+        const row = `<div class="train" onclick="toggleTransportDetails('${id}', this)"><div class="train-num-box" style="background:transparent; font-size:20px;">${nxI('🚌', 'bus')}</div><div class="route-text">${NX ? nxRouteHtml(escapeHTML(b.route)) : escapeHTML(b.route)}</div><div class="time-val future" style="font-size:11px;">Розклад ${nxI('▾', 'down')}</div></div><div class="details" id="${id}"><div class="bus-grid">${ch}</div>${extraInfo}</div>`;
+        if (NX) rows.push({ h: row }); else h += row;
       });
       // Перемальовуємо лише коли розклад справді змінився, інакше автооновлення
       // щоразу згортало б відкриті деталі маршруту
-      if (dataChanged('render_buses', d.buses)) document.getElementById("buses-list").innerHTML = h;
+      if (dataChanged('render_buses', d.buses)) document.getElementById("buses-list").innerHTML = NX ? h + nxPairs(rows) : h;
     }
   }catch(e){ logSectionError('автобуси', e); invalidateRender('render_buses'); document.getElementById("buses-list").innerHTML='<div class="empty-msg">Помилка завантаження</div>'; } 
 }

@@ -68,6 +68,37 @@ function nxRules(html) {
 function nxEmpty(icon, text) { return `<div class="nb nb-empty">${ogIcon(icon)}<span>${escapeHTML(text)}</span></div>`; }
 const NX_TG = '<a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a>';
 // «П'ятихатки-Пас. → Дніпро-Гол.» — звідки й куди окремими рядками: назви великі й не розриваються посередині
+// Рейси й автобуси парами: на телефоні пара стоїть в один ряд, розклад відкритого рейсу — під нею на всю ширину.
+// Старий («КУРСУЄ до …») і новий розклад одного поїзда — завжди поруч. rows: [{ n: номер, route, h: розмітка }]
+function nxPairs(rows) {
+  const twins = (a, b) => !!a && !!b && (a.n ? a.n === b.n || (a.route === b.route && /train-ending/.test(a.h) && /train-new/.test(b.h)) : false);
+  let h = '';
+  for (let i = 0; i < rows.length; i += 1) {
+    const two = rows[i + 1] && (twins(rows[i], rows[i + 1]) || !twins(rows[i + 1], rows[i + 2]));
+    h += `<div class="nx-two">${rows[i].h}${two ? rows[++i].h : ''}</div>`;
+  }
+  return h;
+}
+// Лише для ширших екранів (.nx-full) — на телефоні карток дві в ряд, і довге там коротшає.
+// Поточний рік на плашці: «до 25 грудня включно»
+function nxYear(text) { return escapeHTML(text).replace(new RegExp(' ' + getKyivNow().getFullYear() + '(?= |$)'), m => `<span class="nx-full">${m}</span>`); }
+// М'які переноси в дуже довгих словах: у вузькій картці слово ділиться по складах («Верхньо-дніпровськ»), а не будь-де.
+// Після дефіса («Слюсар-інструментальник») — лише в ще довших: там слово й так переходить на новий рядок цілим
+function nxSoft(html) {
+  return String(html).replace(/(^|[^а-яєіїґi'’ʼ])([а-яєіїґi'’ʼ]{15,})/gi, (m, pre, w) => {
+    if (pre === '-' && w.length < 17) return m;
+    const two = w.replace(/^(верхньо|нижньо|електро|дніпро|тепло|радіо|мікро|авто)(?=.{6,14}$)/i, '$1\u00AD');
+    return pre + (two !== w ? two : w.replace(/([аеєиіїоуюяi][^аеєиіїоуюяi]*?)(?=(?:[бвгґдзкпстфхцчшщ][рлнв]|[бвгґджзйклмнпрстфхцчшщ])[ь'’ʼ]?[аеєиіїоуюяi])/gi, '$1\u00AD'));
+  });
+}
+// Роботодавець: «ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ "ФК ПЛЮС"» на телефоні — «ТОВ "ФК ПЛЮС"»
+const NX_FORMS = [['товариство з обмеженою відповідальністю', 'ТОВ'], ['комунальне некомерційне підприємство', 'КНП'], ['комунальне підприємство', 'КП'], ['державне підприємство', 'ДП'], ['приватне підприємство', 'ПП'],
+  ['приватне акціонерне товариство', 'ПрАТ'], ['публічне акціонерне товариство', 'ПАТ'], ['акціонерне товариство', 'АТ'], ['комунальний заклад', 'КЗ'], ['відокремлений структурний підрозділ', 'ВСП'], ['фізична особа[ -–]+підприємець', 'ФОП']]
+  .map(f => [new RegExp('^' + f[0].replace(/і/g, '[іi]') + '(?![а-яєіїґi])', 'i'), f[1]]); // «i» — і латинська: у даних трапляється
+function nxFirm(text) {
+  const f = NX_FORMS.find(x => x[0].test(text)), head = f ? text.match(f[0])[0] : '';
+  return (f ? `<span class="nx-full">${escapeHTML(head)}</span><span class="nx-short">${f[1]}</span>` : '') + nxSoft(escapeHTML(text.slice(head.length)));
+}
 function nxRouteHtml(html) {
   const m = String(html).match(/^(.+?)\s*([→⇄])\s*(.+)$/), via = !m && String(html).match(/^(.+?)\s+(\([^)]+\))$/);
   return m ? `<span>${m[1]}</span><span><i>${m[2]}</i> ${m[3]}</span>` : via ? `<span>${via[1]}</span><span>${via[2]}</span>` : `<span>${html}</span>`;
@@ -77,7 +108,7 @@ function nxRouteHtml(html) {
 function nxRide(x, driver) {
   const time = ogClean(x.time).replace(/\s*[-–—]\s*/g, ' – '), n = ogClean(x.seats);
   return `<article class="nb nb-ride" style="--rgb:${driver ? '0,255,156' : '255,184,28'}">
-    <div class="nb-top"><h3>${escapeHTML(ogClean(x.from))} <i>→</i> ${escapeHTML(ogClean(x.to))}${x.isNewItem ? NEW_BADGE_HTML : ''}</h3>${driver ? `<span class="og-price">${x.price > 0 ? ogMoney(x.price + ' грн') : 'Договірна'}</span>` : ''}</div>
+    <div class="nb-top"><h3><span>${nxSoft(escapeHTML(ogClean(x.from)))}</span> <span><i>→</i> ${nxSoft(escapeHTML(ogClean(x.to)))}${x.isNewItem ? NEW_BADGE_HTML : ''}</span></h3>${driver ? `<span class="og-price">${x.price > 0 ? ogMoney(x.price + ' грн') : 'Договірна'}</span>` : ''}</div>
     <div class="nb-when"><span>${ogIcon('week')}${escapeHTML(rideDateText(x.date))}</span><span>${ogIcon('time')}${escapeHTML(time)}</span></div>
     <div class="nb-who"><span>${ogIcon('user')}${escapeHTML(ogClean(x.name))}</span>${n ? `<span>${driver ? 'Місць' : 'Потрібно місць'}: <b>${escapeHTML(n)}</b></span>` : ''}</div>
     ${ogClean(x.comment) ? `<p class="nb-say">${escapeHTML(ogClean(x.comment))}</p>` : ''}
@@ -98,7 +129,7 @@ function nxFeedHtml(items) {
 }
 function nxEventsHtml(items) {
   if (!items.length) return nxEmpty('ticket', 'Афіш поки немає');
-  return `<div class="nb-list nb-two nb-posters">${items.map((x, i) => `<button type="button" class="nb-poster" onclick="openImageModal(windowEventImages, ${i}, event)" aria-label="Збільшити афішу ${i + 1} з ${items.length}">${ogIcon('ticket')}<img alt="Афіша" src="${escapeHTML(getDriveImageUrl(x.photo || x.image || x.url))}"${i ? ' loading="lazy"' : ''} decoding="async">${x.isNewItem ? '<b class="nb-dot" title="Нове"></b>' : ''}</button>`).join('')}</div>`;
+  return `<div class="nb-list nb-two nb-posters">${items.map((x, i) => `<button type="button" class="nb-poster" onclick="openImageModal(windowEventImages, ${i}, event)" aria-label="Збільшити афішу ${i + 1} з ${items.length}">${ogIcon('ticket')}<img class="og-bg" alt="" src="${escapeHTML(getDriveImageUrl(x.photo || x.image || x.url))}" loading="lazy" decoding="async"><img alt="Афіша" src="${escapeHTML(getDriveImageUrl(x.photo || x.image || x.url))}"${i ? ' loading="lazy"' : ''} decoding="async">${x.isNewItem ? '<b class="nb-dot" title="Нове"></b>' : ''}</button>`).join('')}</div>`;
 }
 function nxGalleryHtml(photos) {
   const note = `<div class="nb-note">Маєте круті фото нашого міста? Надсилайте: ${NX_TG}</div>`;
