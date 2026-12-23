@@ -467,7 +467,12 @@ html.neon .pr-tap svg{color:rgb(var(--po))}
 html.neon .pr-hint,html.neon .pr-float,html.neon .pr-place{border-color:rgba(var(--po),0.65);background:rgba(15,28,51,0.97);box-shadow:0 0 16px rgba(var(--po),0.3)}
 html.neon .pr-float.ok{border-color:rgba(0,255,156,0.65);box-shadow:0 0 16px rgba(0,255,156,0.3)}
 html.neon .pr-card,html.neon .pr-item,html.neon .pr-vcard{border:1.5px solid rgba(var(--po),0.55);border-radius:18px;background:#0f1c33;box-shadow:0 0 14px rgba(var(--po),0.24)}
-html.neon .pr-cat{background:#0f1c33;border-color:rgba(255,255,255,0.24)}
+html.neon .pr-cat{background:#0f1c33;border:1.5px solid rgba(255,255,255,0.24)}
+/* Обраний вид — рамка, світіння й фон його кольору (до 23.12.2026 рядок вище перебивав .pr-cat.on, і вибору було не видно) */
+html.neon .pr-cat.on{background:#24375c;border-color:var(--c);box-shadow:0 0 0 1.5px var(--c)}
+@supports (background:color-mix(in srgb,red,blue)){
+html.neon .pr-cat.on{background:color-mix(in srgb,var(--c) 34%,#0f1c33);box-shadow:0 0 0 1.5px var(--c),0 0 18px color-mix(in srgb,var(--c) 60%,transparent)}
+}
 html.neon .pr-cat svg{filter:drop-shadow(0 0 5px var(--c))}
 html.neon .pr-sheet{border-top:1.5px solid rgba(var(--po),0.8);background:radial-gradient(300px 170px at 0 0,rgba(var(--po),0.2),transparent),#0f1c33;box-shadow:0 0 28px rgba(var(--po),0.4),0 -12px 30px rgba(0,0,0,0.35)}
 html.neon .pr-flabel{font-size:14px;letter-spacing:0;text-transform:none;color:rgba(255,255,255,0.88)}

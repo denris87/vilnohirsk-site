@@ -117,11 +117,48 @@ const PR = {
   mounted: false,
   sendNote: '',             // що пише кнопка, поки надсилаємо («Готуємо відео…», «Надсилаємо відео… 45%»)
   vfail: null,              // звернення надіслано, а відео — ні: { id, token, blob, err } — «Надіслати відео ще раз»
+  formV: {},                // що вже намальовано в частинах форми (prRenderForm)
+  saveTimer: 0,             // чернетку зберігаємо, коли людина на мить перестала писати (prDraftSave)
+  photoJob: null,           // фото саме зменшуються — «Надіслати» їх дочекається
+  starting: false,          // натиснули «Повідомити» — чекаємо, чи людина ввійшла
   afterPick: null,          // автор вибрав фото «після» до свого звернення: { id, photos, sending } (з 13.12.2026)
 };
-PR.draft = prBlankDraft();
+PR.draft = prDraftLoad() || prBlankDraft();
 try { if (localStorage.getItem('pr_base') === 'sat') PR.base = 'sat'; } catch (e) {} // минулого разу дивилися супутник
 function prBlankDraft() { return { lat: null, lng: null, address: '', addrState: 'idle', landmark: '', cat: '', text: '', photos: [], video: null }; }
+
+// Чернетка нового звернення — ще й у пам'яті цієї вкладки (sessionStorage), на годину: телефон, якому забракло пам'яті на камеру,
+// перезавантажує сторінку, і фото з описом зникли б. Надіслали — стираємо. Фото — окремим записом: пишемо, лише коли вони змінилися
+// (photos). Не вмістилися всі (вкладці дозволено до 5 МБ) — скільки вмістилось. Відео не зберігаємо — завелике.
+function prDraftSave(photos) {
+  const d = PR.draft;
+  if (PR.sending) return; // уже надсилається: перед цим збережено, після — стерто
+  try {
+    if (!d.photos.length && !d.text.trim() && !d.landmark.trim() && !d.cat) { prDraftForget(); return; }
+    sessionStorage.setItem('pr_draft', JSON.stringify({ at: Date.now(), lat: d.lat, lng: d.lng, address: d.address, landmark: d.landmark, cat: d.cat, text: d.text }));
+    if (!photos) return;
+    sessionStorage.removeItem('pr_draft_ph');
+    for (let n = d.photos.length; n > 0; n--) {
+      try { sessionStorage.setItem('pr_draft_ph', JSON.stringify(d.photos.slice(0, n))); return; } catch (e) {}
+    }
+  } catch (e) {} // приватний режим — без запасної копії
+}
+function prDraftForget() {
+  clearTimeout(PR.saveTimer);
+  try { sessionStorage.removeItem('pr_draft'); sessionStorage.removeItem('pr_draft_ph'); } catch (e) {}
+}
+function prDraftLoad() {
+  try {
+    const o = JSON.parse(sessionStorage.getItem('pr_draft') || 'null');
+    if (!o || !(Date.now() - o.at < 3600000)) { prDraftForget(); return null; }
+    const d = prBlankDraft(), str = (v, n) => String(v == null ? '' : v).slice(0, n);
+    if (prInBounds(o.lat, o.lng)) { d.lat = o.lat; d.lng = o.lng; d.address = str(o.address, 120); d.addrState = d.address ? 'ok' : 'idle'; }
+    d.landmark = str(o.landmark, PR_LANDMARK_MAX); d.text = str(o.text, PR_TEXT_MAX); d.cat = Object.prototype.hasOwnProperty.call(PR_CATS, o.cat) ? o.cat : '';
+    const ph = JSON.parse(sessionStorage.getItem('pr_draft_ph') || '[]');
+    d.photos = (Array.isArray(ph) ? ph : []).filter(x => typeof x === 'string' && /^data:image\/jpeg;base64,/.test(x) && !/["'<>\s]/.test(x)).slice(0, PR_PHOTOS);
+    return d;
+  } catch (e) { return null; }
+}
 
 // MARK: - Дрібниці
 
@@ -192,13 +229,35 @@ function prNeedsVerify() {
   const u = cabUser;
   return !!(u && !u.emailVerified && (u.providerData || []).some(p => p && p.providerId === 'password'));
 }
+const PR_VERIFY = 'Підтвердьте e-mail: лист — у вашій пошті, далі «Я підтвердив» у «Моєму кабінеті»';
+// Заблокований акаунт (кабінет) — звернень не приймаємо, як і оголошень
+function prBlocked() {
+  if (!(cabUser && cabBanned)) return false;
+  showToast('🚫 Ваш акаунт заблоковано: надсилати звернення не можна', 'error');
+  return true;
+}
 async function prPost(path, body, timeoutMs) {
   const res = await fetchWithTimeout(PR_API + path, { method: 'POST', headers: PR_JSON, body: JSON.stringify(body) }, timeoutMs || 15000);
   const j = await res.json().catch(() => ({}));
   if (!res.ok) { const e = new Error(j.error || `HTTP ${res.status}`); e.status = res.status; e.login = !!j.login; throw e; }
   return j;
 }
+// Запит від того, хто ввійшов. Сервер вірить ключу входу, а він живе до години: людина щойно підтвердила пошту (чи годинник телефону
+// збився) — у ключі ще старе, і сервер відмовляє. Тоді беремо свіжий ключ і надсилаємо ще раз. idToken — першим у тілі: так його шукає сервер
+async function prPostAs(u, path, body, timeoutMs) {
+  const send = async (fresh) => prPost(path, Object.assign({ idToken: u ? await u.getIdToken(fresh) : '' }, body), timeoutMs);
+  try { return await send(false); } catch (e) { if (!u || e.status !== 401) throw e; }
+  return send(true);
+}
+// Акаунт видаляють (app.js, cabBye): ім'я й пошту автора сервер стирає і з його звернень. Самі звернення лишаються — на мапі вони без підпису
+async function prForget() {
+  try { await prPostAs(cabUser, '/forget', {}); }
+  catch (e) { logSectionError('проблеми міста: видалення акаунта', e); }
+}
 function prErrText(e) {
+  if (e && /^auth\/(network|timeout|internal)/.test(e.code || '')) return 'Немає зв\'язку із сервером — перевірте інтернет і спробуйте ще раз';
+  if (e && /^auth\/(user-disabled|too-many)/.test(e.code || '')) return cabError(e);
+  if (e && /^auth\//.test(e.code || '')) return 'Вхід застарів — увійдіть у «Мій кабінет» ще раз'; // Firebase пояснює англійською
   if (e && e.name === 'AbortError') return 'Зв\'язок повільний — спробуйте ще раз';
   if (e && e.message && !/^HTTP \d+$|Failed to fetch|NetworkError|Load failed/i.test(e.message)) return e.message;
   return 'Немає зв\'язку із сервером — перевірте інтернет і спробуйте ще раз';
@@ -254,6 +313,8 @@ function prApplyState(st) {
     PR.card = id; PR.cardFrom = st.from || 'map'; prShow(PR.cardFrom); return;
   }
   PR.card = 0; PR.cardBig = 0;
+  // Звернення вже надіслано (не дійшло лише відео) — кроку «Де проблема?» в нього нема: з «Надіслати відео ще раз» — одразу на мапу
+  if (view === 'place' && PR.vfail) { prGoMap(); return; }
   prShow(view);
 }
 // Після «Назад» із кабінету (app.js ставить заголовок розділу) — заголовок і кнопка нашого кроку
@@ -335,6 +396,12 @@ function prMount() {
     const b = e.target.closest('[data-pr]');
     if (b && root.contains(b)) prAction(b.dataset.pr, b, e);
   });
+  // «Надіслати» одразу після опису: курсор лишаємо в полі, поки кнопка не спрацює (prSend забере його сам). Інакше на Android поле
+  // втрачало його ще до самого натискання, нижня панель ставала на своє місце — палець влучав повз, і перше «Надіслати» пропадало
+  root.addEventListener('mousedown', (e) => {
+    const a = document.activeElement;
+    if (a && a.id === 'pr-text' && e.target.closest('.pr-dock [data-pr]')) e.preventDefault();
+  });
   root.addEventListener('input', (e) => {
     const t = e.target;
     if (t.id === 'pr-landmark') PR.draft.landmark = t.value.slice(0, PR_LANDMARK_MAX);
@@ -342,6 +409,7 @@ function prMount() {
       PR.draft.text = t.value.slice(0, PR_TEXT_MAX);
       const n = document.getElementById('pr-text-cnt'); if (n) n.textContent = `${PR.draft.text.length} / ${PR_TEXT_MAX}`;
     }
+    clearTimeout(PR.saveTimer); PR.saveTimer = setTimeout(prDraftSave, 500);
   });
   root.addEventListener('keydown', (e) => {
     if (e.target.id === 'pr-landmark' && e.key === 'Enter') { e.preventDefault(); prAction('next'); }
@@ -399,7 +467,11 @@ function prRenderBot() {
     const present = Object.keys(PR_CATS).filter(k => (PR.items || []).some(p => (p.cat in PR_CATS ? p.cat : 'other') === k));
     const legend = present.length ? `<div class="pr-legend">${present.map(k => `<button type="button" class="pr-lg${PR.hidden.has(k) ? ' off' : ''}" data-pr="cat" data-v="${k}" aria-pressed="${!PR.hidden.has(k)}"><i style="--c:${PR_CATS[k].c}"></i>${prEsc(PR_CATS[k].name)}</button>`).join('')}</div>` : '';
     let float = '';
-    if (PR.done) {
+    if (PR.sending) {
+      float = `<div class="pr-float"><span id="pr-sendnote">${prEsc(PR.sendNote || 'Надсилаємо…')}</span></div>`;
+    } else if (PR.vfail) {
+      float = `<div class="pr-float">${prIco('video', 20, 2.2)}<span>Звернення №${Number(PR.vfail.id) || ''} надіслано, а відео — ні</span><button type="button" class="pr-link" data-pr="vform">Надіслати відео ще раз</button></div>`;
+    } else if (PR.done) {
       float = `<div class="pr-float ok">${prIco('check', 20, 3)}<span>Звернення №${PR.done} надіслано на перевірку. Після перевірки воно з'явиться на мапі.</span>${PR.doneGuest ? '' : '<button type="button" class="pr-link" data-pr="mine">Мої звернення</button>'}</div>`;
     } else if (PR.loading && !PR.items) {
       float = '<div class="pr-float"><span>Завантаження звернень…</span></div>';
@@ -440,17 +512,31 @@ function prRenderPage() {
   if (!el) return;
   const page = PR.view === 'list' || PR.view === 'form' || PR.view === 'mine';
   el.hidden = !page;
+  if (PR.view === 'form' && !PR.vfail) {
+    if (el.dataset.v !== 'form' || !document.getElementById('pr-text')) { el.dataset.v = 'form'; el.innerHTML = prFormHtml(); PR.formV = {}; }
+    prRenderForm();
+    return;
+  }
   let html = '';
   if (PR.view === 'list') html = prListHtml();
-  else if (PR.view === 'form') html = prFormHtml();
+  else if (PR.view === 'form') html = prVfailHtml();
   else if (PR.view === 'mine') html = prMineHtml();
   if (el.dataset.v === html) return;
-  // Форма: поки людина пише опис, не перемальовуємо (інакше зникли б курсор і клавіатура);
-  // самій формі фонові оновлення (свої звернення, підтримки) однаково нічого не міняють
-  const ta = document.getElementById('pr-text');
-  if (PR.view === 'form' && ta && document.activeElement === ta && el.querySelector('.pr-page-in')) return;
   el.dataset.v = html;
   el.innerHTML = html;
+}
+
+// Форму, яка вже на екрані, оновлюємо частинами — лише те, що змінилося (фото, відео, вид, кнопка). Цілком не можна: на iPhone
+// дотик до кнопки не забирає курсор з «Опису», тож поле мусить лишатися тим самим — інакше зникли б курсор, клавіатура й слово,
+// яке саме пишуть. (До 23.12.2026 з курсором в «Описі» форма не оновлювалась зовсім: обраний вид і додане фото було не видно.)
+const PR_FORM = { 'pr-f-loc': prFormLocHtml, 'pr-f-photos': prSlotsHtml, 'pr-vbox': prVideoHtml, 'pr-f-cats': prCatsHtml, 'pr-f-note': prFormNoteHtml, 'pr-f-dock': prFormDockHtml };
+function prRenderForm() {
+  for (const id of Object.keys(PR_FORM)) {
+    const e = document.getElementById(id), html = PR_FORM[id]();
+    if (e && PR.formV[id] !== html) { PR.formV[id] = html; e.innerHTML = html; }
+  }
+  const ta = document.getElementById('pr-text');
+  if (ta) ta.readOnly = PR.sending;
 }
 
 function prItemRow(p, mine) {
@@ -465,7 +551,7 @@ function prItemRow(p, mine) {
       mine && p.afterWait && p.afterWait.length ? 'фото «після» на перевірці' : ''].filter(Boolean).join(' · ');
   }
   return `<button type="button" class="pr-item${p.status === 'done' || p.status === 'rej' ? ' dim' : ''}" data-pr="card" data-id="${p.id}" data-from="${mine ? 'mine' : 'list'}">
-    <span class="th">${ph ? `<img src="${prEsc(ph)}" alt="" loading="lazy" decoding="async">` : ''}${p.video ? `<i>${prIco('play', 22)}</i>` : ''}</span>
+    <span class="th">${ph ? `<img src="${prEsc(ph)}" alt="" loading="lazy" decoding="async">` : ''}${p.video && p.video.url ? `<i>${prIco('play', 22)}</i>` : ''}</span>
     <span><span class="mt" style="display:block">${prEsc(prTitle(p))}</span><span class="pr-row">${prPill(p.status, st.t)}${prCatChip(p.cat)}</span>${sub ? `<span class="ms" style="display:block">${prEsc(sub)}</span>` : ''}</span></button>`;
 }
 
@@ -479,28 +565,43 @@ function prListHtml() {
     <div class="pr-dock"><div class="pr-dock-in"><button type="button" class="pr-cta" data-pr="new">${prIco('camera', 21, 2.3)}Повідомити про проблему</button></div></div>`;
 }
 
+// Форма: незмінне — тут, а частини, що міняються, поки її заповнюють, — у PR_FORM (кожна у своєму елементі)
 function prFormHtml() {
-  if (PR.vfail) return prVfailHtml();
   const d = PR.draft;
-  const slots = d.photos.map((src, i) => `<div class="pr-slot"><img src="${src}" alt="Фото ${i + 1}"><button type="button" class="rm" data-pr="rmphoto" data-i="${i}" aria-label="Прибрати фото ${i + 1}">${prIco('x', 14, 3)}</button></div>`).join('')
-    + (d.photos.length < PR_PHOTOS ? `<button type="button" class="pr-slot add" data-pr="addphoto">${prIco('camera', 24, 2)}Додати</button>` : '');
-  const cats = Object.keys(PR_CATS).map(k => { const c = PR_CATS[k]; return `<button type="button" class="pr-cat${d.cat === k ? ' on' : ''}" style="--c:${c.c}" data-pr="pickcat" data-v="${k}" aria-pressed="${d.cat === k}">${prIco(c.i, 22, 2.2)}${prEsc(c.name)}</button>`; }).join('');
-  const where = d.address || (prInBounds(d.lat, d.lng) ? `${d.lat.toFixed(5)}, ${d.lng.toFixed(5)}` : 'Місце не обрано');
   return `<div class="pr-page-in">
-    <div class="pr-card pr-locrow">${prIco('pin', 22, 2.2)}<div class="lt">${prEsc(where)}${d.landmark ? `<span>${prEsc(d.landmark)}</span>` : ''}</div><button type="button" class="pr-link" data-pr="back">Змінити</button></div>
-    <div><div class="pr-flabel">Фото <em>до ${PR_PHOTOS}</em></div><div class="pr-slots">${slots}</div></div>
-    <div><div class="pr-flabel">Відео <em>до 1 хвилини</em></div><div id="pr-vbox">${prVideoHtml()}</div><div class="pr-hint-s">Людей і номери авто краще не знімати.</div></div>
-    <div><div class="pr-flabel">Що сталося?</div><div class="pr-cats">${cats}</div></div>
+    <div class="pr-card pr-locrow" id="pr-f-loc"></div>
+    <div><div class="pr-flabel">Фото <em>до ${PR_PHOTOS}</em></div><div class="pr-slots" id="pr-f-photos"></div></div>
+    <div><div class="pr-flabel">Відео <em>до 1 хвилини</em></div><div id="pr-vbox"></div><div class="pr-hint-s">Людей і номери авто краще не знімати.</div></div>
+    <div><div class="pr-flabel">Що сталося?</div><div class="pr-cats" id="pr-f-cats"></div></div>
     <div><label class="pr-flabel" for="pr-text">Опис</label><div class="pr-ta-wrap"><textarea class="pr-ta" id="pr-text" maxlength="${PR_TEXT_MAX}" rows="4" placeholder="Що сталося й чим це заважає? Напр.: після дощу весь тротуар біля зупинки в калюжах">${prEsc(d.text)}</textarea><span class="pr-ta-cnt" id="pr-text-cnt">${d.text.length} / ${PR_TEXT_MAX}</span></div></div>
-    <div class="pr-note">${prIco('shield', 20, 2.2)}<div><b>Ваше ім'я не публікуємо</b>На мапі — лише фото, місце й опис з підписом «Мешканець».${cabUser ? ' Ім\'я та пошту бачить тільки адміністратор.' : ''} Дані з фото й відео (телефон, GPS) видаляємо.</div></div>
+    <div class="pr-note" id="pr-f-note"></div>
   </div>
-  <div class="pr-dock"><div class="pr-dock-in"><button type="button" class="pr-cta go" id="pr-send" data-pr="send"${PR.sending ? ' disabled' : ''}>${PR.sending ? prEsc(PR.sendNote || 'Надсилаємо…') : `${prIco('check', 20, 3)}Надіслати на перевірку`}</button><div class="pr-under">Після перевірки звернення з'явиться на мапі</div></div></div>`;
+  <div class="pr-dock"><div class="pr-dock-in" id="pr-f-dock"></div></div>`;
+}
+function prFormLocHtml() {
+  const d = PR.draft, where = d.address || (prInBounds(d.lat, d.lng) ? `${d.lat.toFixed(5)}, ${d.lng.toFixed(5)}` : 'Місце не обрано');
+  return `${prIco('pin', 22, 2.2)}<div class="lt">${prEsc(where)}${d.landmark ? `<span>${prEsc(d.landmark)}</span>` : ''}</div><button type="button" class="pr-link" data-pr="back">Змінити</button>`;
+}
+function prSlotsHtml() {
+  const d = PR.draft, off = PR.sending ? ' disabled' : '';
+  return d.photos.map((src, i) => `<div class="pr-slot"><img src="${src}" alt="Фото ${i + 1}"><button type="button" class="rm" data-pr="rmphoto" data-i="${i}" aria-label="Прибрати фото ${i + 1}"${off}>${prIco('x', 14, 3)}</button></div>`).join('')
+    + (d.photos.length < PR_PHOTOS ? `<button type="button" class="pr-slot add" data-pr="addphoto"${PR.photoJob ? ' disabled' : off}>${prIco('camera', 24, 2)}${PR.photoJob ? 'Готуємо…' : 'Додати'}</button>` : '');
+}
+function prCatsHtml() {
+  const d = PR.draft, off = PR.sending ? ' disabled' : '';
+  return Object.keys(PR_CATS).map(k => { const c = PR_CATS[k]; return `<button type="button" class="pr-cat${d.cat === k ? ' on' : ''}" style="--c:${c.c}" data-pr="pickcat" data-v="${k}" aria-pressed="${d.cat === k}"${off}>${prIco(c.i, 22, 2.2)}${prEsc(c.name)}</button>`; }).join('');
+}
+function prFormNoteHtml() {
+  return `${prIco('shield', 20, 2.2)}<div><b>Ваше ім'я не публікуємо</b>На мапі — лише фото, місце й опис з підписом «Мешканець».${cabUser ? ' Ім\'я та пошту бачить тільки адміністратор.' : ''} Дані з фото й відео (телефон, GPS) видаляємо.</div>`;
+}
+function prFormDockHtml() {
+  return `<button type="button" class="pr-cta go" id="pr-send" data-pr="send"${PR.sending ? ' disabled' : ''}>${PR.sending ? prEsc(PR.sendNote || 'Надсилаємо…') : `${prIco('check', 20, 3)}Надіслати на перевірку`}</button><div class="pr-under">Після перевірки звернення з'явиться на мапі</div>`;
 }
 
 // Відео у формі: «Додати відео» або картка — кадр, поступ стискання, готове чи що не так
 function prVideoHtml() {
   const v = PR.draft.video;
-  if (!v) return `<button type="button" class="pr-vadd" data-pr="addvideo">${prIco('video', 22, 2)}Додати відео</button>`;
+  if (!v) return `<button type="button" class="pr-vadd" data-pr="addvideo"${PR.sending ? ' disabled' : ''}>${prIco('video', 22, 2)}Додати відео</button>`;
   let title = 'Відео', line = '';
   if (v.state === 'work') line = `<span class="pr-vline">Готуємо відео… <b class="pr-vpct">${v.pct}%</b></span><span class="pr-vbar"><i style="width:${v.pct}%"></i></span>`;
   else if (v.state === 'error') line = `<span class="pr-vline bad">${prEsc(v.err)}</span>`;
@@ -548,12 +649,24 @@ function prRenderSheet() {
   }
   if (box.dataset.v === html) return;
   const sc = box.querySelector('.pr-sheet-scroll'), top = sc ? sc.scrollTop : 0, same = box.dataset.id === String(PR.card);
+  // Змінилась лише кількість підтримок — оновлюємо саму кнопку: відео, що грає в картці, не обривається
+  const sup = same && p ? box.querySelector('[data-pr="sup"]') : null, rest = (s) => String(s || '').replace(/<button[^>]*data-pr="sup"[^]*?<\/button>/, '');
+  if (sup && rest(box.dataset.v) === rest(html)) {
+    const on = prSupported(p.id);
+    sup.classList.toggle('on', on);
+    sup.setAttribute('aria-pressed', String(on));
+    sup.innerHTML = prSupInner(p, on);
+    box.dataset.v = html;
+    return;
+  }
   box.dataset.v = html; box.dataset.id = String(PR.card);
   box.innerHTML = html;
   // Оновили ту саму картку (підтримка) — без стрибка вгору
   if (same && top) { const s2 = box.querySelector('.pr-sheet-scroll'); if (s2) s2.scrollTop = top; }
   if (p && PR.cardFrom === 'map' && PR.view === 'map') prFocusPin(p);
 }
+
+const prSupInner = (p, on) => `${prIco('thumb', 18, 2.2)}${on ? 'Ви підтримали' : 'Підтримати'} · ${Number(p.sup) || 0}`;
 
 // Етапи звернення для картки: що вже було (з часом) і що далі (next: true — сірим, без часу).
 // Пропущений етап (з «Передано» одразу «Вирішено») зникає — його ж не було. Відхилене — лише те, що було.
@@ -583,7 +696,7 @@ function prCardHtml(p) {
   let state = '';
   if (p.status === 'review') state = '<div class="pr-state"><b>На перевірці</b>Звернення бачите лише ви. Після перевірки воно з\'явиться на мапі.</div>';
   else if (p.status === 'rej') state = `<div class="pr-state bad"><b>Відхилено</b>${prEsc(p.reason || 'Не пройшло перевірку.')}</div>`;
-  const btns = pub ? `<div class="pr-btns"><button type="button" class="pr-btn fill sup${on ? ' on' : ''}" data-pr="sup" data-id="${p.id}" aria-pressed="${on}">${prIco('thumb', 18, 2.2)}${on ? 'Ви підтримали' : 'Підтримати'} · ${Number(p.sup) || 0}</button><button type="button" class="pr-btn" data-pr="share" data-id="${p.id}">${prIco('share', 18, 2.2)}Поділитися</button></div>` : '';
+  const btns = pub ? `<div class="pr-btns"><button type="button" class="pr-btn fill sup${on ? ' on' : ''}" data-pr="sup" data-id="${p.id}" aria-pressed="${on}">${prSupInner(p, on)}</button><button type="button" class="pr-btn" data-pr="share" data-id="${p.id}">${prIco('share', 18, 2.2)}Поділитися</button></div>` : '';
   const where = prWhere(p);
   const addr = where ? `<div class="pr-addr">${prIco('pin', 16, 2.4)}<span>${prEsc(where)}</span></div>` : '';
   const txt = p.text && prTitle(p) !== String(p.text).replace(/\s+/g, ' ').trim() ? `<p class="pr-txt">${prEsc(p.text)}</p>` : '';
@@ -600,7 +713,7 @@ function prCardHtml(p) {
     if (ba) top = `<div class="pr-peek-i wide">${head}</div>${ba}`; // «До → Після» — на всю ширину, під назвою
     else {
       const n = photos.length + (hasV ? 1 : 0), src = (hasV && v.poster) || photos[0] || '';
-      const thumb = n ? `<button type="button" class="pr-thumb${hasV ? ' v' : ''}" ${hasV ? 'data-pr="big" aria-label="Відео"' : 'data-pr="photo" data-i="0" aria-label="Фото 1"'}>${src ? `<img src="${prEsc(src)}" alt="" decoding="async">` : ''}${hasV ? `<span class="pl">${prIco('play', 18, 2.4)}</span>` : ''}${n > 1 ? `<span class="n">${prIco('image', 12, 2.4)}${n}</span>` : ''}</button>` : '';
+      const thumb = n ? `<button type="button" class="pr-thumb${hasV ? ' v' : ''}" ${hasV ? `data-pr="big" aria-label="${v.url ? 'Відео' : 'Кадр з відео'}"` : 'data-pr="photo" data-i="0" aria-label="Фото 1"'}>${src ? `<img src="${prEsc(src)}" alt="" decoding="async">` : ''}${hasV && v.url ? `<span class="pl">${prIco('play', 18, 2.4)}</span>` : ''}${n > 1 ? `<span class="n">${prIco('image', 12, 2.4)}${n}</span>` : ''}</button>` : '';
       top = `<div class="pr-peek">${thumb}<div class="pr-peek-i">${head}</div></div>`;
     }
     return `<div class="pr-sheet peek" role="dialog" aria-label="${prEsc(prTitle(p))}"><div class="pr-sheet-scroll"><div class="pr-grab"></div>
@@ -640,7 +753,7 @@ function prBaHtml(p, big) {
   const bact = photos.length ? 'data-pr="photo" data-i="0"' : onlyV ? `data-pr="${big ? 'bvid' : 'big'}"` : 'disabled';
   const done = p.status === 'done' ? (p.history || []).slice().reverse().find(h => h.s === 'done') : null;
   const cap = done ? `<div class="pr-ba-cap">${prIco('check', 15, 3)}<span>Вирішено ${prEsc(prDay(done.at))}${done.note ? ` · ${prEsc(done.note)}` : ''}</span></div>` : '';
-  return `<div class="pr-ba${big ? ' big' : ''}">${tile(photos[0] || (hasV && v.poster) || '', 'До', 'b', bact, photos.length, onlyV)}<span class="arr">${prIco('arrow', 15, 2.8)}</span>${tile(after[0], 'Після', 'a', 'data-pr="aphoto" data-i="0"', after.length, false)}</div>${cap}`;
+  return `<div class="pr-ba${big ? ' big' : ''}">${tile(photos[0] || (hasV && v.poster) || '', 'До', 'b', bact, photos.length, onlyV && !!v.url)}<span class="arr">${prIco('arrow', 15, 2.8)}</span>${tile(after[0], 'Після', 'a', 'data-pr="aphoto" data-i="0"', after.length, false)}</div>${cap}`;
 }
 // «14 грудня» / «сьогодні» — день без часу
 function prDay(ms) { return prDate(ms).replace(/, \d\d:\d\d$/, ''); }
@@ -651,13 +764,13 @@ function prAfterHtml(p) {
   if (!m || !(m.status in { new: 1, sent: 1, work: 1, done: 1 })) return '';
   const wait = m.afterWait || [];
   const room = PR_PHOTOS - (m.after || []).length - wait.length;
-  const pick = PR.afterPick && PR.afterPick.id === p.id && PR.afterPick.photos.length ? PR.afterPick : null;
-  const off = pick && pick.sending ? ' disabled' : '';
+  const pick = PR.afterPick && PR.afterPick.id === p.id && (PR.afterPick.photos.length || PR.afterPick.busy) ? PR.afterPick : null;
+  const off = pick && (pick.sending || pick.busy) ? ' disabled' : '';
   let html = '';
   if (wait.length) html += `<div class="pr-aw"><span class="th">${wait.map(u => `<img src="${prEsc(u)}" alt="" decoding="async">`).join('')}</span><span><b>Фото «після» на перевірці</b>${wait.length > 1 ? 'З\'являться' : 'З\'явиться'} на мапі, щойно адміністратор перевірить.</span></div>`;
   if (pick) {
-    html += `<div class="pr-slots">${pick.photos.map((src, i) => `<div class="pr-slot"><img src="${src}" alt="Фото «після» ${i + 1}"><button type="button" class="rm" data-pr="afterrm" data-i="${i}" aria-label="Прибрати фото ${i + 1}"${off}>${prIco('x', 14, 3)}</button></div>`).join('')}${pick.photos.length < room ? `<button type="button" class="pr-slot add" data-pr="afteradd"${off}>${prIco('camera', 24, 2)}Додати</button>` : ''}</div>
-      <div class="pr-btns"><button type="button" class="pr-btn fill go" data-pr="aftersend"${off}>${pick.sending ? 'Надсилаємо…' : 'Надіслати фото «після»'}</button><button type="button" class="pr-btn" data-pr="aftercancel"${off}>Скасувати</button></div>`;
+    html += `<div class="pr-slots">${pick.photos.map((src, i) => `<div class="pr-slot"><img src="${src}" alt="Фото «після» ${i + 1}"><button type="button" class="rm" data-pr="afterrm" data-i="${i}" aria-label="Прибрати фото ${i + 1}"${off}>${prIco('x', 14, 3)}</button></div>`).join('')}${pick.photos.length < room ? `<button type="button" class="pr-slot add" data-pr="afteradd"${off}>${prIco('camera', 24, 2)}${pick.busy ? 'Готуємо…' : 'Додати'}</button>` : ''}</div>
+      <div class="pr-btns"><button type="button" class="pr-btn fill go" data-pr="aftersend"${off}>${pick.sending ? 'Надсилаємо…' : pick.busy ? 'Готуємо фото…' : 'Надіслати фото «після»'}</button><button type="button" class="pr-btn" data-pr="aftercancel"${off}>Скасувати</button></div>`;
   } else if (room > 0) {
     html += `<button type="button" class="pr-btn pr-afbtn" data-pr="afteradd">${prIco('camera', 18, 2.2)}Додати фото «після»</button><p class="pr-afhint">Проблему вирішили? Сфотографуйте це місце зараз — фото з'явиться поруч із першим після перевірки.</p>`;
   }
@@ -667,25 +780,28 @@ async function prAfterAdd(files) {
   const id = PR.card, m = prMineItem(id);
   if (!m || !files.length) return;
   const room = PR_PHOTOS - (m.after || []).length - (m.afterWait || []).length;
-  if (!PR.afterPick || PR.afterPick.id !== id) PR.afterPick = { id: id, photos: [], sending: false };
+  if (!PR.afterPick || PR.afterPick.id !== id) PR.afterPick = { id: id, photos: [], sending: false, busy: false };
   const pick = PR.afterPick;
-  if (pick.sending) return;
+  if (pick.sending || pick.busy) return;
+  pick.busy = true; prRenderSheet(); // фото саме зменшуються
   for (const f of files) {
     if (pick.photos.length >= room) { showToast(`Фото «після» — до ${PR_PHOTOS}`, 'info'); break; }
     try { pick.photos.push(await shrinkPhoto(f)); } // 1600 px, JPEG — як у новому зверненні
     catch (e) { showToast('Не вдалося прочитати фото — оберіть інше (JPG чи PNG)', 'error'); }
   }
+  pick.busy = false;
   prRenderSheet();
 }
 async function prAfterSend() {
   const pick = PR.afterPick;
-  if (!pick || pick.sending || !pick.photos.length) return;
+  if (!pick || pick.sending || pick.busy || !pick.photos.length) return;
   if (!cabUser) { prLoginFirst(null); return; }
-  if (prNeedsVerify()) { showToast('Підтвердьте e-mail: лист — у вашій пошті, далі «Я підтвердив» у «Моєму кабінеті»', 'info'); return; }
+  if (prBlocked()) return;
+  if (prNeedsVerify()) { showToast(PR_VERIFY, 'info'); return; }
   const u = cabUser;
   pick.sending = true; prRenderSheet();
   try {
-    const j = await prPost('/after', { idToken: await u.getIdToken(), id: pick.id, photos: pick.photos }, 90000);
+    const j = await prPostAs(u, '/after', { id: pick.id, photos: pick.photos }, 90000);
     const i = j.item && PR.mine ? PR.mine.findIndex(x => x.id === j.item.id) : -1;
     if (i >= 0) PR.mine[i] = j.item;
     if (PR.afterPick === pick) PR.afterPick = null;
@@ -703,7 +819,7 @@ async function prAfterSend() {
 // MARK: - Мапа
 // Дві мапи з однаковими діями (PR.map): об'ємна MapLibre (prMapGL) і запасна пласка Leaflet (prMapLeaflet).
 // Масштаб z — як у Leaflet. resize(), setBase('map'|'sat'), view(lat, lng, z, animate), zoom(), setZoom(z), center(),
-// point(lat, lng) → {x, y} на екрані, size() → {x, y}, panBy(dx, dy), place(on) — крок «Де проблема?» (мапа рівна згори),
+// point(lat, lng) → {x, y} на екрані, size() → {x, y}, lead(lat, lng, x, y), place(on) — крок «Де проблема?» (мапа рівна згори),
 // markers(items, card) — мітки звернень.
 
 function prEnsureMap() {
@@ -867,7 +983,8 @@ function prMapGL(el) {
     center() { const c = m.getCenter(); return { lat: c.lat, lng: c.lng }; },
     point(lat, lng) { const p = m.project([lng, lat]); return { x: p.x, y: p.y }; },
     size() { const c = m.getContainer(); return { x: c.clientWidth, y: c.clientHeight }; },
-    panBy(dx, dy) { m.panBy([dx, dy], { duration: 350 }); },
+    // Точку мапи — на це місце екрана. Не panBy: мапа нахилена, і здалеку мітка не доїжджала — лишалась наполовину за краєм
+    lead(lat, lng, x, y) { const s = api.size(); m.easeTo({ center: [lng, lat], offset: [x - s.x / 2, y - s.y / 2], duration: 350 }); },
     // «Де проблема?» — рівна; повернулися на мапу — знову як була (на супутнику — лишається рівною).
     // Підпис джерел мапи тут — лише значком «i» (розгорнутий ліз би під «Моє місце»), як після першого руху мапи
     place(on) {
@@ -926,7 +1043,7 @@ function prMapLeaflet(el) {
     center() { const c = map.getCenter(); return { lat: c.lat, lng: c.lng }; },
     point(lat, lng) { const p = map.latLngToContainerPoint([lat, lng]); return { x: p.x, y: p.y }; },
     size() { const s = map.getSize(); return { x: s.x, y: s.y }; },
-    panBy(dx, dy) { map.panBy([dx, dy], { animate: true }); },
+    lead(lat, lng, x, y) { const p = map.latLngToContainerPoint([lat, lng]); map.panBy([p.x - x, p.y - y], { animate: true }); },
     place() {},
     markers(items, card) {
       layer.clearLayers();
@@ -952,7 +1069,7 @@ function prMapClick(at) {
     if (PR.view !== view || !PR.map || (view === 'map' && PR.card)) return; // поки чекали, все змінилося
     if (view === 'place') { PR.map.view(at.lat, at.lng, Math.max(PR.map.zoom(), 17)); return; } // адресу визначить prPlaceMoved
     const lat = Math.round(at.lat * 1e6) / 1e6, lng = Math.round(at.lng * 1e6) / 1e6;
-    if (!prInBounds(lat, lng)) return; // поза Вільногірськом звернень не приймаємо
+    if (!prInBounds(lat, lng) || prBusy()) return; // поза Вільногірськом звернень не приймаємо
     const d = PR.draft;
     d.lat = lat; d.lng = lng; d.address = ''; d.addrState = 'idle';
     prStartNew(); // крок «Де проблема?» стане на цю мітку (prPlaceStart) і наблизить мапу
@@ -1015,7 +1132,7 @@ function prFocusPin(p) {
     const head = (top ? top.offsetTop + top.offsetHeight : 0) + 64; // збільшена мітка — під фільтрами, а не за ними
     const free = size.y - (sheet ? sheet.offsetHeight : size.y * 0.6);
     const want = Math.max(head, Math.min(free * 0.6, free - 12));
-    if (pt.y < head || pt.y > free - 8 || pt.x < 30 || pt.x > size.x - 30) PR.map.panBy(pt.x - size.x / 2, pt.y - want);
+    if (pt.y < head || pt.y > free - 8 || pt.x < 30 || pt.x > size.x - 30) PR.map.lead(p.lat, p.lng, size.x / 2, want);
   }, 60);
 }
 
@@ -1093,13 +1210,23 @@ function prLocate(btn) {
 
 // MARK: - Крок 2: фото, що сталося, опис
 
-async function prAddPhotos(files) {
-  for (const f of files) {
-    if (PR.draft.photos.length >= PR_PHOTOS) { showToast(`Не більше ${PR_PHOTOS} фото`, 'info'); break; }
-    try { PR.draft.photos.push(await shrinkPhoto(f)); } // 1600 px, JPEG — спільне з техпідтримкою (app.js)
-    catch (e) { showToast('Не вдалося прочитати фото — оберіть інше (JPG чи PNG)', 'error'); }
-  }
+function prAddPhotos(files) {
+  if (!files.length || PR.sending) return PR.photoJob;
+  const before = PR.photoJob, d = PR.draft;
+  const job = (async () => {
+    await before; // ще готуються попередні — по черзі
+    for (const f of files) {
+      if (d.photos.length >= PR_PHOTOS) { showToast(`Не більше ${PR_PHOTOS} фото`, 'info'); break; }
+      try { d.photos.push(await shrinkPhoto(f)); prDraftSave(true); } // 1600 px, JPEG — спільне з техпідтримкою (app.js)
+      catch (e) { showToast('Не вдалося прочитати фото — оберіть інше (JPG чи PNG)', 'error'); }
+      prRenderPage();
+    }
+    if (PR.photoJob === job) PR.photoJob = null;
+    prRenderPage();
+  })();
+  PR.photoJob = job;
   prRenderPage();
+  return job;
 }
 
 function prCheck() {
@@ -1114,24 +1241,28 @@ function prCheck() {
 
 async function prSend() {
   if (PR.sending) return;
-  const ta = document.getElementById('pr-text'); if (ta) PR.draft.text = ta.value.slice(0, PR_TEXT_MAX);
+  const ta = document.getElementById('pr-text');
+  if (ta) { PR.draft.text = ta.value.slice(0, PR_TEXT_MAX); prDraftSave(); ta.blur(); } // клавіатура телефону закривається — видно, що відбувається
+  if (PR.photoJob) { prSending('Готуємо фото…'); await PR.photoJob; prSending(''); prDraftSave(true); }
   const err = prCheck();
   if (err) { showToast(err, 'error'); return; }
   // Тимчасово (сервер: noLogin) — і без входу; хто ввійшов, той надсилає від себе (звернення буде в «Моїх»)
   if (!cabUser && !PR.noLogin) { prLoginFirst({ kind: 'form' }); return; }
-  if (prNeedsVerify() && !PR.noLogin) { showToast('Підтвердьте e-mail: лист — у вашій пошті, далі «Я підтвердив» у «Моєму кабінеті»', 'info'); return; }
+  if (prBlocked()) return;
+  if (prNeedsVerify() && !PR.noLogin) { showToast(PR_VERIFY, 'info'); return; }
   const d = PR.draft, u = cabUser, v = d.video;
-  PR.sending = true; PR.sendNote = v && v.state === 'work' ? 'Готуємо відео…' : 'Надсилаємо…'; prRenderPage();
+  // Що надсилаємо — таким, як є зараз: поки стискається відео, людина може повернутися на крок назад і зрушити мапу
+  const body = { lat: d.lat, lng: d.lng, address: d.address, landmark: d.landmark.trim(), cat: d.cat, text: d.text.trim(), photos: d.photos.slice() };
+  prSending(v && v.state === 'work' ? 'Готуємо відео…' : 'Надсилаємо…');
   let j;
   try {
     // Відео ще стискається — дочекаємося (кнопка каже, що відбувається)
     if (v && v.state === 'work') await v.done;
     if (v && v.state !== 'ready') throw new Error(v.err || 'Відео не вдалося підготувати — приберіть його або оберіть інше');
     prSendNote('Надсилаємо…');
-    j = await prPost('/new', { idToken: u ? await u.getIdToken() : '', lat: d.lat, lng: d.lng, address: d.address, landmark: d.landmark.trim(),
-      cat: d.cat, text: d.text.trim(), photos: d.photos, video: v ? { seconds: v.seconds, size: v.blob.size, poster: v.poster } : null }, 90000);
+    j = await prPostAs(u, '/new', Object.assign(body, { video: v ? { seconds: v.seconds, size: v.blob.size, poster: v.poster } : null }), 90000);
   } catch (e) {
-    PR.sending = false; PR.sendNote = ''; prRenderPage();
+    prSending('');
     // Сервер знову просить вхід (без входу вже не можна) — до кабінету, як раніше
     if (e.login) { PR.noLogin = false; prLoginFirst({ kind: 'form' }); return; }
     showToast('⚠️ ' + prErrText(e), 'error');
@@ -1139,23 +1270,31 @@ async function prSend() {
   }
   PR.done = j.id || 0;
   PR.doneGuest = !u;
-  if (u && j.item && PR.mine && PR.mineUid === u.uid) PR.mine.unshift(j.item);
+  if (u && j.item && PR.mine && PR.mineUid === u.uid && !PR.mine.some(x => x.id === j.item.id)) PR.mine.unshift(j.item);
   PR.mineAt = 0;
   try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'problem_sent', problem_cat: d.cat }); } catch (e) {}
+  prDraftForget();
   // Звернення вже є — тепер саме відео (сервер дав ключ лише для нього)
   if (v && j.upload && !(await prSendVideo(j.id, j.upload, v.blob))) return;
   if (PR.draft === d) PR.draft = prBlankDraft();
   prSendDone();
 }
-// Усе надіслано — на мапу з «Звернення №… надіслано» (якщо людина ще на кроці форми)
+// Надсилаємо (note — що пише кнопка) чи вже ні ('')
+function prSending(note) { PR.sending = !!note; PR.sendNote = note; prRenderAll(); }
+// Поки надсилається одне, друге не починаємо (і мітку не зрушуємо): скажемо, що зайнято
+function prBusy() {
+  if (PR.sending) showToast('Зачекайте — ще надсилаємо попереднє звернення', 'info');
+  return PR.sending;
+}
+// Усе надіслано — на мапу з «Звернення №… надіслано» (якщо людина ще на кроці форми чи повернулася на «Де проблема?»)
 function prSendDone() {
   PR.sending = false; PR.sendNote = ''; PR.vfail = null;
-  if (PR.view === 'form') prGoMap(); else prRenderAll();
+  if (PR.view === 'form' || PR.view === 'place') prGoMap(); else prRenderAll();
 }
+// Де саме пише, що відбувається: кнопка форми й смуга на мапі (повернулися на мапу, не дочекавшись)
 function prSendNote(t) {
   PR.sendNote = t;
-  const b = document.getElementById('pr-send');
-  if (b) b.textContent = t;
+  for (const id of ['pr-send', 'pr-sendnote']) { const e = document.getElementById(id); if (e) e.textContent = t; }
 }
 // Відео до щойно надісланого звернення; не вийшло й після повторів — крок «Надіслати відео ще раз»
 async function prSendVideo(id, token, blob) {
@@ -1167,7 +1306,9 @@ async function prSendVideo(id, token, blob) {
     PR.draft = prBlankDraft();
     PR.vfail = { id, token, blob, err: prErrText(e) };
     PR.sending = false; PR.sendNote = '';
-    if (PR.view === 'form') prRenderPage(); else showToast(`Звернення №${id} надіслано, а відео — ні: ${prErrText(e)}`, 'error');
+    if (PR.view === 'form') { prRenderPage(); return false; }
+    showToast(`Звернення №${id} надіслано, а відео — ні: ${prErrText(e)}`, 'error');
+    if (PR.view === 'place') prGoMap(); else prRenderAll(); // «Надіслати відео ще раз» — і на мапі
     return false;
   }
 }
@@ -1219,24 +1360,17 @@ function prAddVideo(file) {
   prDropVideo();
   const v = { state: 'work', pct: 0, poster: '', seconds: 0, cut: false, blob: null, err: '', conv: null };
   PR.draft.video = v;
-  prRenderVideo();
+  prRenderPage();
   v.done = prVideoMake(file, v).then(() => { v.state = 'ready'; }, (e) => {
     v.state = 'error'; v.err = e && e.prv ? e.message : PR_VERR.fail;
     if (!(e && e.prv) && PR.draft.video === v) console.warn('video:', e); // прибрали посеред стискання — то не збій
-  }).then(() => { v.conv = null; if (PR.draft.video === v) prRenderVideo(); });
+  }).then(() => { v.conv = null; if (PR.draft.video === v) prRenderPage(); });
 }
 // Прибрали відео (чи обрали інше) — стискання зупиняємо
 function prDropVideo() {
   const v = PR.draft.video;
   PR.draft.video = null;
   if (v && v.conv) v.conv.cancel().catch(() => {});
-}
-// Перемальовуємо лише картку відео: опис, який людина саме пише, не чіпаємо
-function prRenderVideo() {
-  const box = document.getElementById('pr-vbox');
-  if (box) box.innerHTML = prVideoHtml();
-  const page = document.getElementById('pr-page');
-  if (page) page.dataset.v = '';
 }
 function prVideoPct(v) {
   if (PR.draft.video !== v) return;
@@ -1269,7 +1403,7 @@ async function prVideoMake(file, v) {
     // Кадр-обкладинка — одразу, поки відео стискається
     v.poster = await prVideoPoster(MB, track, w, h, t0).catch(() => prPosterViaVideo(file, w, h)).catch(() => '');
     if (PR.draft.video !== v) return;
-    prRenderVideo();
+    prRenderPage();
     const encode = await MB.canEncodeVideo('avc', { width: w, height: h, bitrate: PR_VIDEO_BITRATE }).catch(() => false);
     let fps = 0;
     try { fps = (await track.computePacketStats(60)).averagePacketRate || 0; } catch (e) {}
@@ -1348,27 +1482,31 @@ function prAfterLogin() {
   const a = PR.after; PR.after = null;
   prLoadMine(true);
   if (!a || !cabUser) return;
-  if (prNeedsVerify()) { showToast('Підтвердьте e-mail: лист — у вашій пошті, далі «Я підтвердив» у «Моєму кабінеті»', 'info'); return; }
+  if (prNeedsVerify()) { showToast(PR_VERIFY, 'info'); return; }
   if (a.kind === 'new' && PR.view !== 'place' && PR.view !== 'form') prGo('place');
   else if (a.kind === 'support') prSupport(a.id);
   else if (a.kind === 'form') showToast('Ви увійшли — тепер натисніть «Надіслати на перевірку»', 'success');
 }
 
 function prStartNew() {
-  cabWhenKnown(async () => {
-    // Чи можна без входу, сервер каже разом із мапою — якщо вона ще вантажиться, чекаємо
-    if (!cabUser && PR.loading) {
-      await PR.loading;
-      const root = document.documentElement;
-      if (!root.classList.contains('pr-open') || root.classList.contains('cabinet-open')) return; // поки чекали, розділ закрили
-    }
-    if (!cabUser && !PR.noLogin) { prLoginFirst({ kind: 'new' }); return; }
-    if (prNeedsVerify() && !PR.noLogin) { showToast('Підтвердьте e-mail: лист — у вашій пошті, далі «Я підтвердив» у «Моєму кабінеті»', 'info'); return; }
-    if (PR.view === 'place' || PR.view === 'form') return;
-    PR.done = 0;
-    PR.vfail = null; // нове звернення — відео до попереднього вже не надсилаємо
-    prGo('place');
-  });
+  if (PR.starting) return; // уже натиснули й чекаємо
+  PR.starting = true;
+  const slow = setTimeout(() => showToast('Завантаження…', 'info'), 900); // зв'язок повільний — видно, що кнопка спрацювала
+  const done = () => { PR.starting = false; clearTimeout(slow); };
+  cabWhenKnown(() => { prStart().then(done, done); });
+}
+async function prStart() {
+  // Чи можна без входу, сервер каже разом із мапою — якщо вона ще вантажиться, трохи чекаємо (не сказав — просимо увійти)
+  if (!cabUser && PR.loading) await Promise.race([PR.loading, new Promise(r => setTimeout(r, 1500))]);
+  const root = document.documentElement;
+  if (!root.classList.contains('pr-open') || root.classList.contains('cabinet-open')) return; // поки чекали, розділ закрили
+  if (!cabUser && !PR.noLogin) { prLoginFirst({ kind: 'new' }); return; }
+  if (prBlocked() || prBusy()) return;
+  if (prNeedsVerify() && !PR.noLogin) { showToast(PR_VERIFY, 'info'); return; }
+  if (PR.view === 'place' || PR.view === 'form') return;
+  PR.done = 0;
+  PR.vfail = null; // нове звернення — відео до попереднього вже не надсилаємо
+  prGo('place');
 }
 
 async function prLoad(force) {
@@ -1400,7 +1538,7 @@ async function prLoadMine(force) {
   if (PR.mineState === 'loading' || (!force && PR.mine && Date.now() - PR.mineAt < 60000)) return;
   PR.mineState = 'loading';
   try {
-    const j = await prPost('/mine', { idToken: await u.getIdToken() });
+    const j = await prPostAs(u, '/mine', {});
     if (cabUser !== u) return;
     PR.mine = Array.isArray(j.items) ? j.items : []; PR.supported = new Set(j.supported || []);
     PR.mineUid = u.uid; PR.mineAt = Date.now(); PR.mineState = 'ready';
@@ -1415,7 +1553,7 @@ async function prLoadMine(force) {
 // Сервер сам скаже, чий голос записав (acc), і зіллє голос телефону з голосом акаунта, щойно людина ввійде.
 async function prSupport(id) {
   id = Number(id);
-  const p = (PR.items || []).find(x => x.id === id);
+  const p = prFind(id); // і з «Моїх»: щойно опубліковане могло ще не дійти до загального списку
   if (!p || PR._supBusy) return;
   const acc = !!cabUser && !prNeedsVerify(), dev = prDevSup();
   if (acc && PR.mineUid !== cabUser.uid) { PR.supported = new Set(); PR.mineUid = cabUser.uid; PR.mine = null; }
@@ -1513,22 +1651,25 @@ function prAction(act, b, ev) {
     if (vid) { try { vid.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); const pl = vid.play(); if (pl && pl.catch) pl.catch(() => {}); } catch (e) {} }
     return;
   }
-  if (act === 'afteradd') { if (!(PR.afterPick && PR.afterPick.sending)) { const f = document.getElementById('pr-afile'); if (f) f.click(); } return; }
-  if (act === 'afterrm') { const k = PR.afterPick; if (k && !k.sending) { k.photos.splice(Number(b.dataset.i) || 0, 1); prRenderSheet(); } return; }
-  if (act === 'aftercancel') { if (PR.afterPick && !PR.afterPick.sending) { PR.afterPick = null; prRenderSheet(); } return; }
+  if (act === 'afteradd') { if (!(PR.afterPick && (PR.afterPick.sending || PR.afterPick.busy))) { const f = document.getElementById('pr-afile'); if (f) f.click(); } return; }
+  if (act === 'afterrm') { const k = PR.afterPick; if (k && !k.sending && !k.busy) { k.photos.splice(Number(b.dataset.i) || 0, 1); prRenderSheet(); } return; }
+  if (act === 'aftercancel') { if (PR.afterPick && !PR.afterPick.sending && !PR.afterPick.busy) { PR.afterPick = null; prRenderSheet(); } return; }
   if (act === 'aftersend') { prAfterSend(); return; }
   if (act === 'locate') { prLocate(b); return; }
   if (act === 'next') {
     const d = PR.draft;
     if (!prInBounds(d.lat, d.lng)) { showToast('Мітка поза Вільногірськом — пересуньте мапу до місця проблеми', 'error'); return; }
     const lm = document.getElementById('pr-landmark'); if (lm) d.landmark = lm.value.slice(0, PR_LANDMARK_MAX);
+    prDraftSave();
     prGo('form');
     return;
   }
+  if (PR.sending && (act === 'addphoto' || act === 'rmphoto' || act === 'addvideo' || act === 'pickcat')) return; // уже надсилається — таким, як було
   if (act === 'addphoto') { const f = document.getElementById('pr-file'); if (f) f.click(); return; }
-  if (act === 'rmphoto') { PR.draft.photos.splice(Number(b.dataset.i) || 0, 1); prRenderPage(); return; }
+  if (act === 'rmphoto') { PR.draft.photos.splice(Number(b.dataset.i) || 0, 1); prDraftSave(true); prRenderPage(); return; }
   if (act === 'addvideo') { const f = document.getElementById('pr-vfile'); if (f) f.click(); return; }
-  if (act === 'rmvideo') { if (!PR.sending) { prDropVideo(); prRenderVideo(); } return; }
+  if (act === 'rmvideo') { if (!PR.sending) { prDropVideo(); prRenderPage(); } return; }
+  if (act === 'vform') { if (PR.vfail && PR.view !== 'form') prGo('form'); return; } // «Надіслати відео ще раз» — з мапи
   if (act === 'vretry') {
     const f = PR.vfail;
     if (!f || PR.sending) return;
@@ -1537,7 +1678,7 @@ function prAction(act, b, ev) {
     return;
   }
   if (act === 'vskip') { if (!PR.sending) prSendDone(); return; }
-  if (act === 'pickcat') { PR.draft.cat = b.dataset.v; prRenderPage(); return; }
+  if (act === 'pickcat') { PR.draft.cat = b.dataset.v; prDraftSave(); prRenderPage(); return; }
   if (act === 'send') { prSend(); return; }
 }
 

@@ -1,6 +1,10 @@
 /* «Проблеми міста» (08.12.2026, поки бета: ?tiles=1) — мапа звернень мешканців, картка, нове звернення в 2 кроки,
    «Мої звернення». Розмітку малює js/problems.js у #pr-root; розділ відкривається плиткою як інші (openTileSection). */
 
+/* Скидання кнопок для старих телефонів (iOS до 14, Android до 2021 року): «:where» нижче вони не знають, і кнопки були б
+   системними — темне по темному. Тут, угорі файла: усі класи далі сильніші */
+[data-pr]{-webkit-appearance:none;appearance:none;font:inherit;color:inherit;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
 /* Плитка на головній і «Мої звернення» в кабінеті — лише в беті */
 html:not(.beta-mode) .beta-only{display:none!important}
 
@@ -20,7 +24,7 @@ html:not(.beta-mode) .beta-only{display:none!important}
 /* Розділ — на весь екран під панеллю «Назад»: мапа без відступів шторки */
 html.tiles-mode.pr-open .main-list-widget.open{padding:0;overflow:hidden}
 html.pr-open #problems-tab.active{height:100%;animation:none}
-.pr{position:relative;height:100%;min-height:420px;overflow:hidden;color:#fff;font-size:14px;line-height:1.4;
+.pr{position:relative;height:100%;overflow:hidden;color:#fff;font-size:14px;line-height:1.4;
   background:linear-gradient(170deg,#1e3c72 0%,#2a5298 45%,#0d5f9e 100%)}
 html:not(.tiles-mode) .pr{height:75vh;border-radius:18px}
 .pr svg{display:block;flex:0 0 auto}
@@ -40,9 +44,9 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
 @media (max-width:374px){ .sb-pr-btn svg{display:none} }
 
 /* Мапа */
-.pr-mapwrap{position:absolute;inset:0}
+.pr-mapwrap{position:absolute;top:0;right:0;bottom:0;left:0}
 .pr:not([data-view="map"]):not([data-view="place"]) .pr-mapwrap{display:none}
-.pr-map{position:absolute;inset:0;z-index:0;background:#e8e4dc}
+.pr-map{position:absolute;top:0;right:0;bottom:0;left:0;z-index:0;background:#e8e4dc}
 .pr-map .leaflet-container,.pr-map.leaflet-container{font-family:inherit;background:#e8e4dc}
 .pr-map .leaflet-control-attribution{font-size:9.5px}
 .pr-map .leaflet-top{top:calc(var(--pr-top-h,44px) + 8px)}
@@ -54,14 +58,14 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
 .pr[data-view="place"] .pr-map .leaflet-control-attribution{float:left;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .pr[data-view="place"] .pr-map.pr-attr-open .leaflet-control-attribution{white-space:normal}
 /* Об'ємна мапа (MapLibre, з 13.12.2026): кнопки — під верхніми, підпис і «i» — над нижньою панеллю (як у пласкої) */
-.pr-map.maplibregl-map{position:absolute;inset:0;font-family:inherit} /* у maplibre-gl.css — position:relative, мапа зникала б */
+.pr-map.maplibregl-map{position:absolute;top:0;right:0;bottom:0;left:0;font-family:inherit} /* у maplibre-gl.css — position:relative, мапа зникала б */
 .pr-map .maplibregl-ctrl-top-right{top:calc(var(--pr-top-h,44px) + 2px)}
 .pr-map .maplibregl-ctrl-bottom-right,.pr-map .maplibregl-ctrl-bottom-left{bottom:var(--pr-bot-h,0px)}
 .pr-map .maplibregl-ctrl-attrib{font-size:9.5px}
 .pr-map.pr-flat .maplibregl-ctrl-compass,.pr-map.pr-flat .pr-nav-c{display:none} /* рівна мапа — компас не потрібен */
 .maplibregl-marker.pr-pin-ic{width:36px;height:46px;cursor:pointer}
 .maplibregl-marker.pr-pin-ic:hover,.maplibregl-marker.pr-pin-ic:focus-visible{z-index:5!important}
-.pr-map-err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#1e3c72;font-weight:700}
+.pr-map-err{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#1e3c72;font-weight:700}
 
 /* Мітки */
 .pr-pin-ic{background:none;border:0}
@@ -70,10 +74,11 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
   box-shadow:-2px 3px 8px rgba(0,0,0,.38);display:grid;place-items:center;box-sizing:border-box}
 .pr-pinb svg{transform:rotate(45deg);color:#fff}
 .pr-pinb.dark svg{color:#3a2a00}
-.pr-pin.done .pr-pinb{background:color-mix(in srgb,var(--c) 38%,#8a94a3)}
+/* color-mix — лише в @supports (низ файла): старіші iPhone (до iOS 16.2) і Chrome його не знають, і фон зникав би зовсім */
+.pr-pin.done .pr-pinb{background:#8a94a3}
 .pr-pok{position:absolute;right:-4px;top:-4px;width:18px;height:18px;border-radius:50%;background:#16a34a;border:2px solid #fff;display:grid;place-items:center;color:#fff;box-sizing:border-box}
 .pr-pin.big{transform:scale(1.35);transform-origin:18px 42px}
-.pr-ring{position:absolute;left:4px;top:36px;width:28px;height:12px;border-radius:50%;border:3px solid var(--c);background:color-mix(in srgb,var(--c) 30%,transparent);box-sizing:border-box}
+.pr-ring{position:absolute;left:4px;top:36px;width:28px;height:12px;border-radius:50%;border:3px solid var(--c);box-sizing:border-box}
 
 /* Фільтри вгорі мапи */
 .pr-top{position:absolute;z-index:1000;top:10px;left:0;right:0;pointer-events:none}
@@ -105,7 +110,7 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
 .pr:not([data-view="place"]) .pr-pick,.pr:not([data-view="place"]) .pr-pick-dot{display:none}
 /* «Моє місце» — справа над панеллю місця, як на макеті */
 .pr-locate{position:absolute;right:12px;bottom:calc(100% + 12px);display:flex;align-items:center;gap:8px;height:42px;padding:0 15px;border-radius:21px;border:0;background:#fff;color:#0b1d3a!important;
-  font-size:14px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+  font-size:14px;font-weight:800;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.3)}
 .pr-locate[disabled]{opacity:.6}
 
 /* Низ мапи: легенда, кнопка, панель місця */
@@ -115,6 +120,9 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
 .pr-bot-in{max-width:760px;margin:0 auto}
 .pr-legend{display:flex;gap:6px;margin:0 -16px 12px;padding:0 16px;overflow-x:auto;scrollbar-width:none}
 .pr-legend::-webkit-scrollbar{display:none}
+/* Комп'ютер: гортати рядок мишкою незручно (останній вид був обрізаний) — усі види на виду */
+@media (min-width:800px){ .pr-legend{flex-wrap:wrap;justify-content:center;overflow:visible;margin:0 0 12px;padding:0} }
+@media (min-width:920px){ .pr-legend{margin:0 -70px 12px} }
 .pr-lg{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;height:30px;padding:0 11px;border-radius:15px;background:rgba(10,24,56,.8);border:1px solid rgba(255,255,255,.14);font-size:12px;font-weight:800}
 .pr-lg i{width:10px;height:10px;border-radius:50%;background:var(--c);display:block}
 .pr-lg.off{opacity:.45;text-decoration:line-through}
@@ -133,6 +141,8 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
 .pr-float.ok svg{color:#00ff9c}
 .pr-float>span{flex:1;min-width:0}
 .pr-float .pr-link{white-space:nowrap}
+/* Найвужчі телефони: посилання — під текстом, інакше напис у стовпчик на шість рядків */
+@media (max-width:360px){ .pr-float{flex-wrap:wrap} .pr-float>span{flex-basis:calc(100% - 34px)} .pr-float svg~.pr-link{margin-left:30px} }
 .pr-place{position:relative;border-radius:20px 20px 0 0;margin:0 -16px calc(-14px - env(safe-area-inset-bottom,0px));padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));
   background:#123067;border-top:1px solid rgba(255,255,255,.16);box-shadow:0 -10px 26px rgba(0,0,0,.3)}
 .pr-bot.place{padding-top:0;background:none}
@@ -153,7 +163,7 @@ html.tiles-mode.section-open.pr-open:not(.cabinet-open) .sb-pr{display:flex}
 .pr-place .pr-input{margin-bottom:12px}
 
 /* Сторінки: список, форма, «Мої звернення» */
-.pr-page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column}
+.pr-page{position:absolute;top:0;right:0;bottom:0;left:0;scroll-padding:12px 0 112px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column}
 .pr-page-in{flex:1 0 auto;width:100%;box-sizing:border-box;max-width:760px;margin:0 auto;padding:12px 14px 14px;display:flex;flex-direction:column;gap:14px}
 .pr-page-in.nodock{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
 /* Кнопка внизу «липка»: стоїть унизу екрана, поки гортають, і не їде разом зі сторінкою — absolute у прокрутці
@@ -183,7 +193,7 @@ button.pr-vadd{display:flex;align-items:center;justify-content:center;gap:8px;wi
 .pr-vcard.bad{border-color:rgba(255,128,128,.65)}
 .pr-vth{position:relative;display:block;width:84px;height:63px;border-radius:10px;overflow:hidden;background:rgba(0,0,0,.35)}
 .pr-vth img{width:100%;height:100%;object-fit:cover;display:block}
-.pr-vth i,.pr-item .th i{position:absolute;inset:0;display:grid;place-items:center;color:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.75))}
+.pr-vth i,.pr-item .th i{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;color:#fff;filter:drop-shadow(0 1px 3px rgba(0,0,0,.75))}
 .pr-vtx{display:flex;flex-direction:column;gap:5px;min-width:0}
 .pr-vtx b{font-size:14px;font-weight:900}
 .pr-vline{font-size:12.5px;font-weight:700;line-height:1.35;color:rgba(255,255,255,.75)}
@@ -200,7 +210,7 @@ button.pr-vadd{display:flex;align-items:center;justify-content:center;gap:8px;wi
 .pr-cat{min-height:62px;border-radius:14px;background:rgba(6,14,36,.5);border:1px solid rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
   font-size:11.5px;font-weight:800;padding:6px 2px;line-height:1.15;text-align:center}
 .pr-cat svg{color:var(--c)}
-.pr-cat.on{background:color-mix(in srgb,var(--c) 24%,rgba(6,14,36,.5));border:2px solid var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 45%,transparent)}
+.pr-cat.on{border:2px solid var(--c)}
 @media (max-width:360px){ .pr-cat{font-size:10.5px} }
 /* Зовсім вузький Android (320, 288 — великий масштаб екрана): у 4 колонки «Майданчики» не влазили — по 3 */
 @media (max-width:350px){ .pr-cats{grid-template-columns:repeat(3,1fr)} .pr-cat{font-size:11px} }
@@ -211,7 +221,7 @@ button.pr-vadd{display:flex;align-items:center;justify-content:center;gap:8px;wi
 /* Значки */
 .pr-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pr-pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:12px;font-size:12px;font-weight:900;white-space:nowrap;color:var(--pc);
-  background:color-mix(in srgb,var(--pc) 15%,transparent);border:1px solid color-mix(in srgb,var(--pc) 48%,transparent);box-sizing:border-box}
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3);box-sizing:border-box}
 .pr-cchip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px 0 7px;border-radius:12px;font-size:12px;font-weight:900;color:#061631;background:var(--c);white-space:nowrap}
 
 /* Картка звернення */
@@ -232,7 +242,7 @@ button.pr-vadd{display:flex;align-items:center;justify-content:center;gap:8px;wi
 .pr-thumb{position:relative;flex:0 0 auto;width:88px;height:88px;padding:0;border:0;border-radius:14px;overflow:hidden;background:#0b1730;color:#fff;
   display:grid;place-items:center;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
 .pr-thumb.v{cursor:pointer}
-.pr-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pr-thumb img{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;display:block}
 .pr-thumb .pl{position:relative;width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.7);box-shadow:0 0 0 2px rgba(255,255,255,.9);display:grid;place-items:center}
 .pr-thumb .pl svg{margin-left:3px;fill:#fff}
 .pr-thumb .n{position:absolute;right:5px;bottom:5px;display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:9px;
@@ -249,7 +259,7 @@ button.pr-vadd{display:flex;align-items:center;justify-content:center;gap:8px;wi
   display:grid;place-items:center;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
 .pr-ba.big .pr-ba-t{height:auto;aspect-ratio:4/5;max-height:min(44vh,380px)}
 .pr-ba-t[disabled]{cursor:default}
-.pr-ba-t img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pr-ba-t img{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;display:block}
 .pr-ba-t .lab{position:absolute;left:7px;bottom:7px;padding:3px 10px;border-radius:10px;background:rgba(0,0,0,.66);font-size:12px;font-weight:900;line-height:1.35}
 .pr-ba-t.a .lab{background:#00d98a;color:#062a1c}
 .pr-ba-t .n{position:absolute;right:6px;top:6px;display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:9px;
@@ -327,3 +337,40 @@ button.pr-vadd{display:flex;align-items:center;justify-content:center;gap:8px;wi
 .pr-login{display:flex;flex-direction:column;gap:12px;text-align:center;padding:18px 14px}
 .pr-login b{font-size:18px;font-weight:900}
 .pr-login p{margin:0;color:rgba(255,255,255,.82);font-size:14px;line-height:1.45}
+
+/* Відтінки від кольору виду чи статусу — де браузер їх уміє (iOS 16.2+, Chrome 111+) */
+@supports (background:color-mix(in srgb,red,blue)){
+  .pr-pin.done .pr-pinb{background:color-mix(in srgb,var(--c) 38%,#8a94a3)}
+  .pr-ring{background:color-mix(in srgb,var(--c) 30%,transparent)}
+  .pr-cat.on{background:color-mix(in srgb,var(--c) 24%,rgba(6,14,36,.5));box-shadow:0 0 14px color-mix(in srgb,var(--c) 45%,transparent)}
+  .pr-pill{background:color-mix(in srgb,var(--pc) 15%,transparent);border-color:color-mix(in srgb,var(--pc) 48%,transparent)}
+}
+
+/* Невисокі телефони (iPhone SE, старі Android з панелями браузера): панель місця нижча — не закриває вістря жовтої мітки */
+@media (max-height:600px){
+  #pr-place-info .pr-flabel{display:none}
+  .pr-place{padding-top:12px}
+  .pr-place-sub{margin-bottom:8px}
+  .pr-place .pr-input{margin-bottom:10px}
+  .pr-place .pr-cta{height:50px}
+}
+@media (max-height:540px){ .pr-place-sub:not(.bad){display:none} .pr-place-addr{margin-bottom:9px} }
+
+/* Телефон набок (низький екран): головна кнопка — на виду, крок «Де проблема?» — панель ліворуч, мітка й мапа праворуч.
+   Досі розділ був щонайменше 420px, і кнопки «Повідомити», «Далі», «Надіслати» ховались за нижнім краєм */
+@media (max-height:480px) and (min-width:560px){
+  .pr-bot{padding:22px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+  .pr-tap{display:none}
+  .pr-legend{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;margin-bottom:8px}
+  .pr-cta{height:46px}
+  .pr-sheet.peek{max-height:66%}
+  .pr-slots{grid-template-columns:repeat(3,150px)}
+  .pr-dock{padding-top:10px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  .pr-under{margin-top:4px}
+  .pr-hint{margin-left:calc(50% + 34px);padding:8px 14px}
+  .pr-bot.place{top:0;right:auto;width:calc(50% - 40px);padding:0 0 0 env(safe-area-inset-left,0px)}
+  .pr-bot.place .pr-bot-in,.pr-bot.place .pr-place{height:100%;margin:0;box-sizing:border-box}
+  .pr-bot.place .pr-place{border-radius:0 20px 20px 0}
+  .pr-bot.place .pr-locate{left:calc(100% + 12px);right:auto;bottom:14px}
+  .pr[data-view="place"] .pr-map .maplibregl-ctrl-bottom-left,.pr[data-view="place"] .pr-map .leaflet-bottom.leaflet-right{left:auto;right:0;bottom:0}
+}
