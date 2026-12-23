@@ -54,6 +54,11 @@ let phonebookRawData = [];
 let isPageVisible = true;
 
 // === РОЗДІЛИ НА ТЕХНІЧНОМУ ОБСЛУГОВУВАННІ ===
+// Бета-версія (?tiles=1): розділи неоном — шаблони в js/rozdily.js, вигляд у css/rozdily.css. NX — чи бета зараз;
+// nxI — емодзі для звичайної версії, тонкий світний значок — для бети
+const NX = typeof nxOn === 'function' && nxOn();
+const nxI = (emoji, icon) => (NX ? ogIcon(icon) : emoji);
+
 // Тимчасово вимкнені розділи: замість змісту — картка «🛠 Технічне обслуговування», на плитці — значок 🛠.
 // Такий розділ і не вантажиться (карта — без Leaflet, довідник — без запиту на сервер).
 // Щоб повернути розділ, приберіть його рядок звідси (і оновіть версію app.js в index.html).
@@ -72,7 +77,7 @@ function maintCardHtml(tabId) {
     ? '<div class="maint-sos">Екстрені служби працюють як завжди:<div class="maint-sos-list">'
       + MAINT_SOS.map(([n, t]) => `<a href="tel:${n}"><b>${n}</b> ${t}</a>`).join('') + '</div></div>'
     : '';
-  return '<div class="maint-card" role="status"><div class="maint-ico" aria-hidden="true">🛠</div>'
+  return '<div class="maint-card" role="status"><div class="maint-ico" aria-hidden="true">' + nxI('🛠', 'wrench') + '</div>'
     + '<div class="maint-title">Технічне обслуговування</div>'
     + `<div class="maint-text">${escapeHTML(MAINTENANCE_TABS[tabId])} Незабаром повернемося!</div>${sos}</div>`;
 }
@@ -327,7 +332,7 @@ function fallbackCopyText(text, successCb) {
 function copyToClipboardBtn(text, btn) {
     const showSuccess = () => {
         const originalHtml = btn.innerHTML;
-        btn.innerHTML = '<span style="color:#00ff9c">✔️ Скопійовано</span>';
+        btn.innerHTML = NX ? ogIcon('check') + 'Скопійовано' : '<span style="color:#00ff9c">✔️ Скопійовано</span>';
         setTimeout(() => { btn.innerHTML = originalHtml; }, 2000);
     };
     if (navigator.clipboard && window.isSecureContext) {
@@ -374,10 +379,10 @@ function showSectionFailure(containerId, loaderName, key) {
   const el = document.getElementById(containerId);
   if (!el) return;
   el.innerHTML = '<div class="sec-fail">'
-    + '<div class="sec-fail-ico">📡</div>'
+    + '<div class="sec-fail-ico">' + nxI('📡', 'signal') + '</div>'
     + '<div class="sec-fail-title">Не вдалося завантажити розділ</div>'
     + '<div class="sec-fail-sub">Схоже, зник інтернет або сервіс не відповідає.</div>'
-    + '<button type="button" class="sec-fail-btn" onclick="retrySection(\'' + loaderName + '\', \'' + key + '\')">🔄 Спробувати ще раз</button>'
+    + '<button type="button" class="sec-fail-btn" onclick="retrySection(\'' + loaderName + '\', \'' + key + '\')">' + nxI('🔄', 'refresh') + ' Спробувати ще раз</button>'
     + '</div>';
 }
 
@@ -593,6 +598,7 @@ function renderGallery(photos) {
     const container = document.getElementById('gallery-list-content'); if (!container) return;
     if (!photos || photos.length === 0) { container.innerHTML = '<div class="empty-msg">Фотографій поки немає</div>'; return; }
     currentVilnohirskPhotos = photos; 
+    if (NX) { container.innerHTML = nxGalleryHtml(photos); return; }
     let html = '<div style="text-align: center; margin-bottom: 12px; font-size: 11px; color: rgba(255,255,255,0.7); font-weight: 600;">Маєте круті фото нашого міста? Надсилайте: <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener" style="color: var(--time-green); text-decoration: none; font-weight: 800;">@vilnohirsk</a></div><div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; padding: 5px;">';
     photos.forEach((item, i) => {
         const url = typeof item === 'string' ? item : item.url; const author = typeof item === 'object' && item.author ? item.author : '';
@@ -1097,8 +1103,9 @@ function renderSecTabs(tabId) {
     const src = tileSourceTab(p[0]), ico = src && src.querySelector('svg.tt-ico');
     const badge = src && src.querySelector(':scope > [class$="-live-badge"]');
     const nLabel = (badge && badge.title) || String(n);
-    return `<button type="button" class="sec-tab${on ? ' on' : ''}" role="tab" aria-selected="${on}" style="--c:${p[3]};--rgb:${secTabRgb(p[3])}" onclick="secTabGo('${key}','${p[0]}',event)">`
-      + `<span class="sec-tab-ico">${ico ? ico.outerHTML : ''}${n > 0 ? `<span class="sec-tab-n" role="img" aria-label="${escapeHTML(nLabel)}">${n}</span>` : ''}</span>`
+    const rgb = NX ? NX_RGB[p[0]] : secTabRgb(p[3]);
+    return `<button type="button" class="sec-tab${on ? ' on' : ''}" role="tab" aria-selected="${on}" style="--c:${NX ? `rgb(${rgb})` : p[3]};--rgb:${rgb}" onclick="secTabGo('${key}','${p[0]}',event)">`
+      + `<span class="sec-tab-ico">${NX ? ogIcon(NX_ICO[p[0]]) : ico ? ico.outerHTML : ''}${n > 0 ? `<span class="sec-tab-n" role="img" aria-label="${escapeHTML(nLabel)}">${n}</span>` : ''}</span>`
       + `<span class="sec-tab-l">${escapeHTML(p[2])}</span></button>`;
   }).join('');
   root.classList.add('sec-tabs-on');
@@ -1121,6 +1128,7 @@ function openTileSection(tabId, group, ev) {
   if (!tab.classList.contains('active')) switchAppTab(tabId, tab, group);
   const title = document.getElementById('section-bar-title');
   if (title) title.textContent = tileTitleFor(tabId);
+  if (NX) nxFrame(tabId);
   renderSecTabs(tabId);
   const root = document.documentElement;
   if (!root.classList.contains('section-open')) {
@@ -1154,6 +1162,7 @@ window.addEventListener('popstate', (e) => {
   if (root.classList.contains('cabinet-open') && st.tileSection && st.tileSection !== 'cabinet') {
     root.classList.remove('cabinet-open'); cabAfter = '';
     const t = document.getElementById('section-bar-title'); if (t) t.textContent = tileTitleFor(st.tileSection); // кабінет ставив свій заголовок
+    if (NX) nxFrame(st.tileSection);
     return;
   }
   if (root.classList.contains('cabinet-open') && st.tileSection === 'cabinet') { cabShowView(st.sub || 'home', true); return; }
@@ -1572,7 +1581,7 @@ function renderCabinet() {
   const home = document.getElementById('cab-home'), sub = document.getElementById('cab-sub'), title = document.getElementById('section-bar-title');
   home.hidden = cabView !== 'home'; sub.hidden = cabView === 'home';
   // Кабінет перемальовується й закритим (довантажились «Мої оголошення») — тоді вгорі заголовок відкритого розділу, його не чіпаємо
-  if (title && document.documentElement.classList.contains('cabinet-open')) title.textContent = CAB_VIEW_TITLES[cabView] || 'Мій кабінет';
+  if (title && document.documentElement.classList.contains('cabinet-open')) { title.textContent = CAB_VIEW_TITLES[cabView] || 'Мій кабінет'; if (NX) nxFrame('cab-' + cabView); }
   // Інший підекран — починаємо з чистого (кожен малює свій вміст)
   if (sub.dataset.view !== cabView) { sub.dataset.view = cabView; sub.dataset.v = ''; sub.innerHTML = ''; }
   if (CAB_MINE_VIEWS.includes(cabView)) cabRenderMine(sub);
@@ -1625,7 +1634,7 @@ function cabSupHtml() {
       <button type="button" class="cab-google" data-act="google">${CAB_G_LOGO}<span>Увійти через Google</span></button>
       <button type="button" class="cab-btn cab-btn-ghost cab-wide" data-act="sup-signin">Інші способи входу</button></div>`;
   const s = cabSup;
-  const top = '<button type="button" class="cab-btn cab-wide sup-new" data-act="sup-new">✍️ Нове звернення</button>';
+  const top = '<button type="button" class="cab-btn cab-wide sup-new" data-act="sup-new">' + nxI('✍️', 'chat') + ' Нове звернення</button>';
   if (!s.items.length) {
     if (s.state === 'error') return top + `<div class="cab-card cab-center"><b>Не вдалося завантажити</b><p>Перевірте з'єднання з інтернетом і спробуйте ще раз.</p><button type="button" class="cab-btn" data-act="sup-reload">Спробувати ще раз</button></div>`;
     if (s.state !== 'ready') return top + '<div class="cab-card cab-center"><p>Завантаження…</p></div>';
@@ -1637,7 +1646,7 @@ function cabSupThreadHtml(it) {
   const n = Number(it.n) || 0, msgs = Array.isArray(it.msgs) ? it.msgs : [];
   const fresh = msgs.some(m => m.fresh), answered = msgs.some(m => !m.me);
   const st = fresh ? ['new', 'Нова відповідь'] : answered ? ['ok', 'Є відповідь'] : it.mode === 'telegram' ? ['', 'Відповімо в Telegram'] : it.mode === 'none' ? ['', 'Без відповіді'] : ['wait', 'Очікує відповіді'];
-  const bubble = (m) => `<div class="sup-msg ${m.me ? 'sup-me' : 'sup-them'}${m.fresh ? ' sup-fresh' : ''}">${m.me ? '' : `<span class="sup-who">Техпідтримка${m.fresh ? ' · нове' : ''}</span>`}<p>${escapeHTML(m.text || '')}</p>${Number(m.photos) > 0 ? `<span class="sup-att">📎 ${Number(m.photos)} фото</span>` : ''}<time>${cabSupTime(m.when)}</time></div>`;
+  const bubble = (m) => `<div class="sup-msg ${m.me ? 'sup-me' : 'sup-them'}${m.fresh ? ' sup-fresh' : ''}">${m.me ? '' : `<span class="sup-who">Техпідтримка${m.fresh ? ' · нове' : ''}</span>`}<p>${escapeHTML(m.text || '')}</p>${Number(m.photos) > 0 ? `<span class="sup-att">${nxI('📎', 'photo')} ${Number(m.photos)} фото</span>` : ''}<time>${cabSupTime(m.when)}</time></div>`;
   return `<article class="cab-card sup-th${fresh ? ' sup-th-new' : ''}" data-n="${n}">
       <header class="sup-th-head"><b>№${n}</b><span class="sup-th-topic">${escapeHTML(it.topic || '')}</span><span class="sup-st${st[0] ? ' sup-st-' + st[0] : ''}">${st[1]}</span></header>
       ${bubble({ me: true, text: it.text, when: it.when, photos: it.photos })}${msgs.map(bubble).join('')}
@@ -2064,10 +2073,10 @@ function renderCabPush() {
   let note = '';
   if (ios) note = `<div class="cab-note"><b>На iPhone — з головного екрана</b><span>Через обмеження Apple сповіщення на iPhone працюють, лише коли сайт додано на головний екран і відкрито з іконки.</span><div class="cab-row"><button type="button" class="cab-btn cab-btn-sm" data-act="push-ios">Як додати на головний екран</button></div></div>`;
   else if (!isPushSupported()) note = `<div class="cab-note"><b>Цей браузер не підтримує сповіщення</b><span>Відкрийте сайт у Chrome на Android або встановіть його як застосунок.</span></div>`;
-  else if (perm === 'denied') note = `<div class="cab-note"><b>Сповіщення заборонено для сайту</b><span>Дозвольте їх у налаштуваннях браузера: значок 🔒 біля адреси → «Сповіщення» → «Дозволити». Потім поверніться сюди.</span></div>`;
+  else if (perm === 'denied') note = `<div class="cab-note"><b>Сповіщення заборонено для сайту</b><span>Дозвольте їх у налаштуваннях браузера: значок ${nxI('🔒', 'lock')} біля адреси → «Сповіщення» → «Дозволити». Потім поверніться сюди.</span></div>`;
   const groups = {};
   PUSH_CATEGORIES.forEach(c => { (groups[c.group] = groups[c.group] || []).push(c); });
-  const grid = Object.keys(groups).map(g => `<div class="cab-pgroup"><div class="cab-pgroup-head">${escapeHTML(g)}</div><div class="cab-pgrid">${groups[g].map(c => `<label class="cab-ptile" title="${escapeHTML(c.desc)}"><input type="checkbox" data-cat="${escapeHTML(c.id)}"${cabPushDraft.includes(c.id) ? ' checked' : ''}><span class="cab-ptile-ico" aria-hidden="true">${c.icon}</span><span class="cab-ptile-name">${escapeHTML(c.name)}</span><span class="cab-ptile-check" aria-hidden="true">✓</span></label>`).join('')}</div></div>`).join('');
+  const grid = Object.keys(groups).map(g => `<div class="cab-pgroup"><div class="cab-pgroup-head">${escapeHTML(g)}</div><div class="cab-pgrid">${groups[g].map(c => `<label class="cab-ptile" title="${escapeHTML(c.desc)}"><input type="checkbox" data-cat="${escapeHTML(c.id)}"${cabPushDraft.includes(c.id) ? ' checked' : ''}><span class="cab-ptile-ico" aria-hidden="true">${NX && NX_PUSH[c.id] ? ogIcon(NX_PUSH[c.id]) : c.icon}</span><span class="cab-ptile-name">${escapeHTML(c.name)}</span><span class="cab-ptile-check" aria-hidden="true">✓</span></label>`).join('')}</div></div>`).join('');
   const canOn = isPushSupported() && perm !== 'denied';
   let bar = '';
   if (!sub) bar = ios ? `<button type="button" class="cab-submit" data-act="push-ios">Увімкнути сповіщення</button>`
@@ -2082,8 +2091,8 @@ function renderCabPush() {
     const my = currentSvitloData ? svitloMyQueue(currentSvitloData) : null, id = getSvitloChoice();
     const q = my ? my.queue : id ? id.split('|').pop() : '';
     queue = q
-      ? `<div class="cab-pqueue"><span>💡 Про світло — лише для <b>черги ${escapeHTML(q)}</b></span><button type="button" class="cab-link" data-act="push-queue">Змінити</button></div>`
-      : `<div class="cab-note cab-pqueue-note"><b>💡 Оберіть свою чергу світла</b><span>Тоді сповіщення про графік приходитимуть лише про вашу чергу, а не про всі одразу.</span><div class="cab-row"><button type="button" class="cab-btn cab-btn-sm" data-act="push-queue">Обрати чергу</button></div></div>`;
+      ? `<div class="cab-pqueue"><span>${nxI('💡', 'bulb')} Про світло — лише для <b>черги ${escapeHTML(q)}</b></span><button type="button" class="cab-link" data-act="push-queue">Змінити</button></div>`
+      : `<div class="cab-note cab-pqueue-note"><b>${nxI('💡', 'bulb')} Оберіть свою чергу світла</b><span>Тоді сповіщення про графік приходитимуть лише про вашу чергу, а не про всі одразу.</span><div class="cab-row"><button type="button" class="cab-btn cab-btn-sm" data-act="push-queue">Обрати чергу</button></div></div>`;
   }
   const html = `
     <div class="cab-pstatus"><span class="cab-pstat cab-pstat-${stat[0]}">${stat[1]}</span><span class="cab-pcount">Обрано ${k} з ${PUSH_CATEGORIES.length}</span></div>
@@ -2124,11 +2133,11 @@ async function cabPushAction(act, btn) {
 // з кабінету, скрипт записує в окрему приватну таблицю (Cabinet.gs) — звідти й список нижче.
 const BLABLA_API = 'https://vilnohirsk-blablacar-api-production-67d3.up.railway.app';
 const CAB_AD_KINDS = {
-  flea:   { name: 'Барахолка',   ico: '🛍️', btn: 'Барахолка',   form: ['custom-flea-form', 'flea-modal'],     cache: 'flea_csv',   reload: () => loadFleaMarketData() },
-  estate: { name: 'Нерухомість', ico: '🏠', btn: 'Нерухомість', form: ['custom-estate-form', 'estate-modal'], cache: 'estate_csv', reload: () => loadEstateData() },
-  lost:   { name: 'Знахідки',    ico: '🔍', btn: 'Знахідки',    form: ['custom-lost-form', 'lost-modal'],     cache: 'lost_csv',   reload: () => loadLostFoundData() },
-  job:    { name: 'Вакансії',    ico: '💼', btn: 'Вакансія',    form: ['custom-job-form', 'job-modal'],       cache: 'jobs_csv',   reload: () => loadJobsData() },
-  promo:  { name: 'Акції',       ico: '🔥', btn: '',            form: null,                                   cache: 'promos_api', reload: () => loadPromosData() }
+  flea:   { name: 'Барахолка',   ico: '🛍️', i: 'box', btn: 'Барахолка',   form: ['custom-flea-form', 'flea-modal'],     cache: 'flea_csv',   reload: () => loadFleaMarketData() },
+  estate: { name: 'Нерухомість', ico: '🏠', i: 'home', btn: 'Нерухомість', form: ['custom-estate-form', 'estate-modal'], cache: 'estate_csv', reload: () => loadEstateData() },
+  lost:   { name: 'Знахідки',    ico: '🔍', i: 'search', btn: 'Знахідки',    form: ['custom-lost-form', 'lost-modal'],     cache: 'lost_csv',   reload: () => loadLostFoundData() },
+  job:    { name: 'Вакансії',    ico: '💼', i: 'firm', btn: 'Вакансія',    form: ['custom-job-form', 'job-modal'],       cache: 'jobs_csv',   reload: () => loadJobsData() },
+  promo:  { name: 'Акції',       ico: '🔥', i: 'tag', btn: '',            form: null,                                   cache: 'promos_api', reload: () => loadPromosData() }
 };
 // Як показати статус оголошення з таблиці: [клас, напис, пояснення]
 const CAB_AD_ST = {
@@ -2224,7 +2233,7 @@ function cabAdsTileText() {
 function cabAdsHtml() { return (cabBanned ? CAB_BANNED_NOTE : '') + cabRidesCardHtml() + cabSheetAdsCardHtml(); }
 
 function cabRidesCardHtml() {
-  const newBtns = `<div class="cab-row cab-ads-new"><button type="button" class="cab-btn" data-act="ride-new-driver">🚗 Я водій — запропоную</button><button type="button" class="cab-btn" data-act="ride-new-passenger">🧍 Я пасажир — шукаю</button></div>`;
+  const newBtns = `<div class="cab-row cab-ads-new"><button type="button" class="cab-btn" data-act="ride-new-driver">${nxI('🚗', 'car')} Я водій — запропоную</button><button type="button" class="cab-btn" data-act="ride-new-passenger">${nxI('🧍', 'user')} Я пасажир — шукаю</button></div>`;
   let list;
   if (cabAds.state === 'loading' || cabAds.state === 'idle') list = `<p class="cab-empty">Завантаження…</p>`;
   else if (cabAds.state === 'noserver') list = `<p class="cab-empty">Сервер попуток ще не оновлено. Щойно його оновлять, тут з'являться поїздки, які ви подасте з кабінету.</p>`;
@@ -2237,16 +2246,16 @@ function cabRidesCardHtml() {
       ? `<div class="cab-confirm"><b>Видалити поїздку?</b><span>Її більше не буде видно в «Попутниках».</span><div class="cab-row"><button type="button" class="cab-btn cab-btn-sm cab-btn-danger" data-act="ride-del-yes" data-id="${escapeHTML(id)}">Так, видалити</button><button type="button" class="cab-btn cab-btn-sm cab-btn-ghost" data-act="ride-del-no">Скасувати</button></div></div>`
       : `<div class="cab-ad-actions"><button type="button" class="cab-btn cab-btn-sm cab-btn-ghost" data-act="ride-del" data-id="${escapeHTML(id)}">Видалити</button></div>`;
     return `<div class="cab-ad${active ? '' : ' cab-ad-past'}">
-      <div class="cab-ad-top"><span class="cab-ad-kind">${drv ? '🚗 Пропозиція водія' : '🧍 Запит пасажира'}</span><span class="cab-ad-st ${active ? 'cab-ad-st-on' : 'cab-ad-st-off'}">${active ? 'Опубліковано' : 'Минула'}</span></div>
+      <div class="cab-ad-top"><span class="cab-ad-kind">${drv ? nxI('🚗', 'car') + ' Пропозиція водія' : nxI('🧍', 'user') + ' Запит пасажира'}</span><span class="cab-ad-st ${active ? 'cab-ad-st-on' : 'cab-ad-st-off'}">${active ? 'Опубліковано' : 'Минула'}</span></div>
       <b class="cab-ad-title">${escapeHTML(String(x.from || ''))} → ${escapeHTML(String(x.to || ''))}</b>
       <span class="cab-ad-meta">${meta}</span>
-      ${x.comment ? `<span class="cab-ad-note">💬 ${escapeHTML(String(x.comment))}</span>` : ''}
+      ${x.comment ? `<span class="cab-ad-note">${nxI('💬', 'chat')} ${escapeHTML(String(x.comment))}</span>` : ''}
       ${act}
     </div>`;
   }).join('');
   return `
     <div class="cab-card cab-ads">
-      <div class="cab-card-head">🚗 Попутники</div>
+      <div class="cab-card-head">${nxI('🚗', 'car')} Попутники</div>
       ${list}
       ${cabBanned ? '' : newBtns}
     </div>`;
@@ -2261,10 +2270,10 @@ function cabSheetAdsCardHtml() {
   else if (!cabAds.ads.length) list = `<p class="cab-empty">Поки немає жодного. Подайте оголошення кнопкою нижче — тут буде видно, чи пройшло воно модерацію. Оголошення, подані без входу в кабінет, сюди не потрапляють.</p>`;
   else list = cabAds.ads.map(cabSheetAdHtml).join('');
   const btns = Object.keys(CAB_AD_KINDS).filter(k => CAB_AD_KINDS[k].form)
-    .map(k => `<button type="button" class="cab-btn" data-act="ad-new" data-kind="${k}">${CAB_AD_KINDS[k].ico} ${CAB_AD_KINDS[k].btn}</button>`).join('');
+    .map(k => `<button type="button" class="cab-btn" data-act="ad-new" data-kind="${k}">${nxI(CAB_AD_KINDS[k].ico, CAB_AD_KINDS[k].i)} ${CAB_AD_KINDS[k].btn}</button>`).join('');
   return `
     <div class="cab-card cab-ads">
-      <div class="cab-card-head">📦 Оголошення</div>
+      <div class="cab-card-head">${nxI('📦', 'box')} Оголошення</div>
       ${list}
       ${cabBanned ? '' : `<span class="cab-ads-new-l">Подати нове:</span>
       <div class="cab-row cab-ads-new cab-ads-new4">${btns}</div>`}
@@ -2276,10 +2285,10 @@ function cabAdPrice(a) {
   return (a.kind === 'flea' || a.kind === 'job') && /^\d[\d\s.,]*$/.test(p) ? p + ' грн' : p;
 }
 function cabSheetAdHtml(a) {
-  const k = CAB_AD_KINDS[a.kind] || { name: 'Оголошення', ico: '📦' };
+  const k = CAB_AD_KINDS[a.kind] || { name: 'Оголошення', ico: '📦', i: 'box' };
   const st = CAB_AD_ST[a.state] || CAB_AD_ST.other;
   const id = String(a.id || ''), removed = a.state === 'removed';
-  const kind = a.kind === 'lost' && a.sub ? (a.sub === 'Втрачено' ? '❗ Втрачено' : '🔍 Знайдено') : `${k.ico} ${k.name}`;
+  const kind = a.kind === 'lost' && a.sub ? (a.sub === 'Втрачено' ? nxI('❗', 'alert') + ' Втрачено' : nxI('🔍', 'search') + ' Знайдено') : `${nxI(k.ico, k.i)} ${k.name}`;
   const pill = st[1] || String(a.statusText || '').slice(0, 24) || 'Невідомо';
   const d = a.date ? new Date(a.date) : null;
   const when = d && !isNaN(d) ? 'Подано ' + d.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Kyiv' }) : '';
@@ -2338,7 +2347,7 @@ async function cabAdsAction(act, btn) {
 // (до 15.12.2026 це була «Статистика» тут, у кабінеті адміністратора).
 let cabBanned = false;
 const CAB_DAY = 864e5;
-const CAB_BANNED_NOTE = '<div class="cab-confirm cab-banned"><b>🚫 Акаунт заблоковано</b><span>Адміністратор заблокував цей акаунт: подавати з нього оголошення й поїздки не можна. Якщо це помилка — напишіть нам у Telegram <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a>.</span></div>';
+const CAB_BANNED_NOTE = '<div class="cab-confirm cab-banned"><b>' + nxI('🚫', 'alert') + ' Акаунт заблоковано</b><span>Адміністратор заблокував цей акаунт: подавати з нього оголошення й поїздки не можна. Якщо це помилка — напишіть нам у Telegram <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a>.</span></div>';
 
 function cabHelloState() { try { return JSON.parse(localStorage.getItem('cab_hello') || '{}') || {}; } catch (e) { return {}; } }
 function cabSaveBanned() {
@@ -3481,8 +3490,8 @@ function renderDelaysBanner() {
       if (dataChanged('render_delays', uzWait ? 'wait:' + waitTxt : 'ok')) {
         host.className = 'trains-status-ok' + (uzWait ? ' wait' : '');
         host.innerHTML = uzWait
-          ? `<span class="ok-ico">🔄</span><span class="ok-txt"><span class="ok-title">Перевіряємо затримки електричок…</span><span class="ok-sub">${escapeHTML(waitTxt)}</span></span>`
-          : `<span class="ok-ico">🚆</span><span class="ok-txt"><span class="ok-title">Усі електрички — за розкладом</span><span class="ok-sub">Затримок зараз немає, гарної дороги!</span></span>`;
+          ? `<span class="ok-ico">${nxI('🔄', 'refresh')}</span><span class="ok-txt"><span class="ok-title">Перевіряємо затримки електричок…</span><span class="ok-sub">${escapeHTML(waitTxt)}</span></span>`
+          : `<span class="ok-ico">${nxI('🚆', 'train')}</span><span class="ok-txt"><span class="ok-title">Усі електрички — за розкладом</span><span class="ok-sub">Затримок зараз немає, гарної дороги!</span></span>`;
       }
       host.style.display = 'flex'; // .trains-status-ok — flex; block тут ламав вирівнювання іконки
       return;
@@ -3497,7 +3506,7 @@ function renderDelaysBanner() {
     const cards = delays.map((d, i) => d.train ? uzcTrainHtml(d, i, subHm) : uzcPlainHtml(d, stampOf(d))).join('');
     host.innerHTML = `<div class="uzc-head"><span class="uzc-title"><span class="delay-live-dot"></span>Затримки електричок</span><span class="uzc-cnt">${delays.length}</span></div>` +
       `<div class="uzc-sub">Дніпро — Кам'янське — Вільногірськ — П'ятихатки</div>` +
-      (uzWait ? `<div class="uzc-note">⚠️ ${escapeHTML(waitTxt)} — затримки з її сайту покажемо, щойно надійдуть</div>` : '') +
+      (uzWait ? `<div class="uzc-note">${nxI('⚠️', 'alert')} ${escapeHTML(waitTxt)} — затримки з її сайту покажемо, щойно надійдуть</div>` : '') +
       cards + (foot ? `<div class="uzc-foot">${escapeHTML(foot)}</div>` : '');
     host.style.display = 'block';
   } catch (e) { logSectionError('затримки електричок', e); invalidateRender('render_delays'); hide(); }
@@ -3559,7 +3568,7 @@ function uzcTrainHtml(d, i, upd) {
   const at = n > 1 ? Math.max(0, Math.min(100, (hi < 0 ? 0 : (hi + 0.5) / (n - 1)) * 100)).toFixed(1) : 0;
   const track = n > 1 ? `<div class="uzc-track" aria-hidden="true"><div class="uzc-fill" style="width:${at}%"></div><span class="uzc-dot s"></span>` +
     (vi >= 0 ? `<span class="uzc-dot v" style="left:${(vi / (n - 1) * 100).toFixed(1)}%"></span>` : '') +
-    `<span class="uzc-dot e"></span><span class="uzc-train" style="left:${at}%">🚆</span></div>` : '';
+    `<span class="uzc-dot e"></span><span class="uzc-train" style="left:${at}%">${nxI('🚆', 'train')}</span></div>` : '';
   const tile = (lbl, x, hl) => `<div class="uzc-tile${hl ? ' hl' : ''}"><div class="l">${lbl}</div><div class="t">${ltdTimeHtml(x.sched, x.fc)}</div></div>`;
   const rel = t.reliability && !/висок/i.test(t.reliability) ? `Прогноз: ${escapeHTML(String(t.reliability).toLowerCase())} надійність` : '';
   const why = [t.reason ? escapeHTML(t.reason) : '', rel].filter(Boolean).join(' · ');
@@ -3569,9 +3578,9 @@ function uzcTrainHtml(d, i, upd) {
       `<span class="uzc-delay"><b>${ltdHmm(parseDelayMinutes(d))}</b><span>затримка</span></span></div>` +
     `<div class="uzc-ends"><span>${escapeHTML(ltdShort(t.from))}<small>звідки</small></span><span>${escapeHTML(to)}<small>${toTm}</small></span></div>` +
     track + (pos ? `<div class="uzc-pos">${pos}</div>` : '') +
-    `<div class="uzc-tiles">${tile('🚉 Вільногірськ', t.vil || {}, true)}${tile('🏁 ' + escapeHTML(to), { fc: t.fc, sched: t.sched }, false)}</div>` +
+    `<div class="uzc-tiles">${tile(nxI('🚉', 'pin') + ' Вільногірськ', t.vil || {}, true)}${tile(nxI('🏁', 'flag') + ' ' + escapeHTML(to), { fc: t.fc, sched: t.sched }, false)}</div>` +
     uzcLogHtml(t, parseDelayMinutes(d), upd) +
-    (why ? `<div class="uzc-why">ⓘ ${why}</div>` : '') +
+    (why ? `<div class="uzc-why">${nxI('ⓘ', 'info')} ${why}</div>` : '') +
     (n ? `<button type="button" class="ltd-stops-btn uzc-btn" aria-expanded="${open}" aria-controls="${id}" data-ltd-key="${escapeHTML(key)}">` +
       `<span class="ltk-closed">Розклад по зупинках · ${n}</span><span class="ltk-opened">Сховати зупинки</span><span class="ltd-caret" aria-hidden="true">⌄</span></button>` +
       `<div class="uzs-list uzc-stops" id="${id}"${open ? '' : ' hidden'}>${ltdStopsHtml(stops, 'електричка тут')}</div>` : '') +
@@ -3592,9 +3601,9 @@ function uzcPlainHtml(d, at) {
     (ends.length === 2 ? `<div class="uzc-ends"><span>${escapeHTML(ends[0])}<small>звідки</small></span><span>${escapeHTML(ends[1])}<small>куди</small></span></div>`
       : route ? `<div class="uzc-route">${escapeHTML(route)}</div>` : '') +
     `<div class="uzc-pos">${st ? `Прямує зі ст. <b>${escapeHTML(st)}</b>` : 'Прямує з <b>початкової станції</b>'}</div>` +
-    (fc ? `<div class="uzc-tiles one"><div class="uzc-tile hl"><div class="l">🚉 Вільногірськ · прогноз прибуття</div><div class="t"><b>${escapeHTML(fc)}</b></div></div></div>` : '') +
-    (note ? `<div class="uzc-why">ⓘ ${escapeHTML(note)}</div>` : '') +
-    (at ? `<div class="uzc-stamp">🕐 оновлено ${escapeHTML(at)}</div>` : '') +
+    (fc ? `<div class="uzc-tiles one"><div class="uzc-tile hl"><div class="l">${nxI('🚉', 'pin')} Вільногірськ · прогноз прибуття</div><div class="t"><b>${escapeHTML(fc)}</b></div></div></div>` : '') +
+    (note ? `<div class="uzc-why">${nxI('ⓘ', 'info')} ${escapeHTML(note)}</div>` : '') +
+    (at ? `<div class="uzc-stamp">${nxI('🕐', 'time')} оновлено ${escapeHTML(at)}</div>` : '') +
   `</div>`;
 }
 
@@ -3636,6 +3645,7 @@ function updateDateTime(){
 }
 
 function buildCarouselHtml(items, typeColor, typeId, isEvent = false) {
+  if (NX) return isEvent ? nxEventsHtml(items || []) : nxFeedHtml(items || []);
   if (!items || items.length === 0) { if (isEvent) return `<div class="alert-empty" style="margin-bottom:15px;">Афіш поки немає</div>`; return `<div class="alert-empty">Актуальних повідомлень немає</div>`; }
   const slidesHtml = items.map((item, index) => {
     if(!item) return '';
@@ -3838,8 +3848,8 @@ function renderPhonebook(categories, searchQuery = '') {
   const big = (v) => `<b class="pb-stats-num">${v}</b>`;
   const plain = query === '' && phonebookFilter === 'all';
   const statsHtml = plain
-    ? `<div class="pb-stats"><span class="pb-stats-main"><span class="pb-stats-ico" aria-hidden="true">\u{1F4C7}</span>${big(allPhones)} ${pluralUk(allPhones, 'номер', 'номери', 'номерів')}</span><span class="pb-stats-sub">${allItems} ${pluralUk(allItems, 'запис', 'записи', 'записів')}</span><span class="pb-stats-sub">${allCats} ${pluralUk(allCats, 'категорія', 'категорії', 'категорій')}</span></div>`
-    : `<div class="pb-stats"><span class="pb-stats-main"><span class="pb-stats-ico" aria-hidden="true">\u{1F50D}</span>Знайдено ${big(foundItems)} ${pluralUk(foundItems, 'запис', 'записи', 'записів')}</span><span class="pb-stats-sub">${foundPhones} ${pluralUk(foundPhones, 'номер', 'номери', 'номерів')}</span></div>`;
+    ? `<div class="pb-stats"><span class="pb-stats-main"><span class="pb-stats-ico" aria-hidden="true">${nxI('\u{1F4C7}', 'phone')}</span>${big(allPhones)} ${pluralUk(allPhones, 'номер', 'номери', 'номерів')}</span><span class="pb-stats-sub">${allItems} ${pluralUk(allItems, 'запис', 'записи', 'записів')}</span><span class="pb-stats-sub">${allCats} ${pluralUk(allCats, 'категорія', 'категорії', 'категорій')}</span></div>`
+    : `<div class="pb-stats"><span class="pb-stats-main"><span class="pb-stats-ico" aria-hidden="true">${nxI('\u{1F50D}', 'search')}</span>Знайдено ${big(foundItems)} ${pluralUk(foundItems, 'запис', 'записи', 'записів')}</span><span class="pb-stats-sub">${foundPhones} ${pluralUk(foundPhones, 'номер', 'номери', 'номерів')}</span></div>`;
 
   // Фільтр за станом показуємо, лише коли база взагалі несе позначки: на старій
   // відповіді апі (без verified) розділ має лишитись точно таким, як був.
@@ -3953,7 +3963,7 @@ function renderGarbage(query) {
   if (searching) {
     html += found
       ? `<div class="sm-found">Знайдено ${found} ${pluralUk(found, 'зупинку', 'зупинки', 'зупинок')}${loose ? ' <span>(точного номера нема — показуємо схожі)</span>' : ''}</div>`
-      : `<div class="empty-msg" style="font-size: 13px; line-height: 1.5;">Такої адреси в графіку поки нема \u{1F614}<br><span style="font-size: 11px; opacity: 0.7;">Спробуйте лише назву вулиці. Графік ще доповнюється — якщо вашого будинку нема, напишіть нам.</span></div>`;
+      : `<div class="empty-msg" style="font-size: 13px; line-height: 1.5;">Такої адреси в графіку поки нема${NX ? '' : ' \u{1F614}'}<br><span style="font-size: 11px; opacity: 0.7;">Спробуйте лише назву вулиці. Графік ще доповнюється — якщо вашого будинку нема, напишіть нам.</span></div>`;
   }
 
   groups.forEach(({ route, stops }) => {
@@ -4097,7 +4107,7 @@ async function loadShopsData() {
 
 function renderPromosList(items) {
   const cont = document.getElementById('promos-list-content');
-  if (!items || !items.length) { cont.innerHTML = '<div class="empty-msg">Активних пропозицій немає</div>'; return; }
+  if (!items || !items.length) { cont.innerHTML = NX ? nxEmpty('tag', 'Активних пропозицій немає') : '<div class="empty-msg">Активних пропозицій немає</div>'; return; }
   if (shopsNew()) { cont.innerHTML = `<div class="og-g og-gf">${items.map((item, i) => ogPromoCard(item, 'promo-detail-' + i)).join('')}</div>`; return; }
   let html = '<div class="shops-tile-grid">';
   items.forEach((item, i) => {
@@ -4176,7 +4186,7 @@ async function loadPromosData() {
 
 function renderEstateList(items, hasMore = false) {
   const cont = document.getElementById('estate-list-content');
-  if (!items || !items.length) { cont.innerHTML = '<div class="empty-msg">Оголошень у цій категорії немає</div>'; return; }
+  if (!items || !items.length) { cont.innerHTML = NX ? nxEmpty('home', 'Оголошень у цій категорії немає') : '<div class="empty-msg">Оголошень у цій категорії немає</div>'; return; }
   const sortedItems = [...items.filter(item => item.isVip).reverse(), ...items.filter(item => !item.isVip)];
   let html = `<div class="og-g og-gf">${sortedItems.map((item, n) => ogEstateCard(item, 'estate-detail-' + n)).join('')}</div>`; // js/ogoloshennya.js
   if (hasMore) { html += `<button class="load-more-btn" onclick="estateRenderLimit+=20; const tagE=document.querySelector('#estate-categories .flea-category-tag.active'); filterEstate(tagE?tagE.innerText:'Всі',tagE);">Показати ще ▾</button>`; }
@@ -4243,9 +4253,9 @@ function renderFleaMarketList(items, hasMore = false) {
   // Исправлена опечатка "gross" → "які" и оформление правил барахолки
   const rulesHtml = `<div style="margin-bottom: 12px; background: linear-gradient(145deg, rgba(255, 77, 77, 0.05), rgba(0,0,0,0.2)); border: 1px solid rgba(255, 77, 77, 0.3); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.2);"><div onclick="const content = this.nextElementSibling; const icon = this.querySelector('.rules-icon'); if(content.style.maxHeight === '0px' || !content.style.maxHeight){ content.style.maxHeight = '400px'; content.style.padding = '0 15px 15px 15px'; icon.style.transform = 'rotate(180deg)'; } else { content.style.maxHeight = '0px'; content.style.padding = '0 15px 0 15px'; icon.style.transform = 'rotate(0deg)'; }" style="padding: 12px 15px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 12px; color: #ff6b6b;"><span style="display: flex; align-items: center; gap: 8px;"><span style="font-size: 16px;">⚠️</span> Що заборонено публікувати?</span><span class="rules-icon" style="font-size: 14px; transition: transform 0.3s;">▼</span></div><div style="max-height: 0px; padding: 0 15px; overflow: hidden; transition: all 0.3s ease; font-size: 11px; color: rgba(255,255,255,0.85); line-height: 1.5;"><div style="border-top: 1px dashed rgba(255, 77, 77, 0.3); padding-top: 10px;"><ul style="margin: 5px 0 10px 0; padding-left: 20px;"><li>Будь-які <b>товари військового призначення</b> (військова форма, амуніція, бронежилети, зброя, тепловізори тощо).</li><li><b>Алкогольні напої</b> та <b>тютюнові вироби</b> (включаючи електронні сигарети, вейпи, рідини).</li><li>Продаж <b>живих тварин</b>.</li><li>Товари, продаж яких порушує <b>законодавство України</b> (ліки, наркотичні речовини, піротехніка, крадені речі, підроблені документи, спецзасоби).</li></ul><div style="color: #ff4d4d; font-weight: 800; text-align: center; margin-bottom: 5px; text-transform: uppercase;">❌ Такі оголошення будуть видалені!</div></div></div></div>`;
   
-  if (!items || !items.length) { cont.innerHTML = rulesHtml + '<div class="empty-msg">Оголошень у цій категорії немає</div>'; return; }
+  if (!items || !items.length) { cont.innerHTML = NX ? nxRules(rulesHtml) + nxEmpty('box', 'Оголошень у цій категорії немає') : rulesHtml + '<div class="empty-msg">Оголошень у цій категорії немає</div>'; return; }
   const sortedItems = [...items.filter(item => isVipFlag(item.vip)).reverse(), ...items.filter(item => !isVipFlag(item.vip))];
-  let html = rulesHtml + `<div class="og-g og-gf">${sortedItems.map((item, n) => ogFleaCard(item, 'flea-detail-' + n)).join('')}</div>`;
+  let html = (NX ? nxRules(rulesHtml) : rulesHtml) + `<div class="og-g og-gf">${sortedItems.map((item, n) => ogFleaCard(item, 'flea-detail-' + n)).join('')}</div>`;
   if (hasMore) { html += `<button class="load-more-btn" onclick="fleaRenderLimit+=20; const tagF=document.querySelector('#flea-categories .flea-category-tag.active'); filterFleaMarket(tagF?tagF.innerText:'Всі',tagF);">Показати ще ▾</button>`; }
   cont.innerHTML = html;
 }
@@ -4336,7 +4346,8 @@ async function loadLostFoundData() {
         updateLostTabBadge(foundCount, lostCount);
         if (!dataChanged('render_lost', localItems)) return; // без змін — не закриваємо відкриті картки
         const cont = document.getElementById('lost-found-list-content');
-        if (!localItems.length) { cont.innerHTML = '<div class="empty-msg">Оголошень немає</div>'; return; }
+        if (!localItems.length) { cont.innerHTML = NX ? nxEmpty('search', 'Оголошень немає') : '<div class="empty-msg">Оголошень немає</div>'; return; }
+        if (NX) { cont.innerHTML = `<div class="og-g og-gf">${localItems.map((item, i) => nxLostCard(item, 'lost-detail-' + i)).join('')}</div>`; return; }
         let html = '<div class="shops-tile-grid">';
         localItems.forEach((item, i) => {
           const id = 'lost-detail-' + i; 
@@ -4460,19 +4471,20 @@ async function loadTrainsData(){
         if (win.fromText || (badgeText && !win.untilText)) {
           // Зелена плашка: текст із badge (без нього — «НОВИЙ»), а до дати from — ще й «з …»
           const since = win.fromText ? ` <span class="train-new-date">з ${escapeHTML(win.fromText)}</span>` : '';
-          badgeHtml = `<div class="train-new-tag">🆕 ${escapeHTML(badgeText || 'НОВИЙ')}${since}</div>`;
+          badgeHtml = `<div class="train-new-tag">${nxI('🆕', 'spark')} ${escapeHTML(badgeText || 'НОВИЙ')}${since}</div>`;
           rowClass = ' train-new'; numClass = '';
         } else if (win.untilText) {
-          badgeHtml = `<div class="train-end-tag">⛔ КУРСУЄ <span class="train-end-date">до ${escapeHTML(win.untilText)}</span></div>`;
+          badgeHtml = `<div class="train-end-tag">${nxI('⛔', 'time')} КУРСУЄ <span class="train-end-date">до ${escapeHTML(win.untilText)}</span></div>`;
           rowClass = ' train-ending'; numClass = ' has-changes';
         }
 
         const st = statusFor(x.time);
         // Поки новий розклад не діє, час зупинок і відправлення не підсвічуємо — все нейтральним
         const timeSc = win.pending ? '' : st.sc;
-        const routeCell = `<div class="route-cell"><div class="route-text">${escapeHTML(x.route)}</div>${badgeHtml}</div>`;
+        const routeCell = `<div class="route-cell"><div class="route-text">${NX ? nxRouteHtml(escapeHTML(x.route)) : escapeHTML(x.route)}</div>${badgeHtml}</div>`;
         const details = `${x.fullSchedule ? renderGrid(x.fullSchedule, false, win.pending) : "Немає даних"}${hc ? `<div class="details-divider"></div><div class="details-note">${noteLinesHtml(x.note)}</div>` : ''}${x.altSchedule ? renderGrid(x.altSchedule, true) : ""}`;
 
+        if (NX) rowClass += timeSc ? ' nx-' + timeSc : ' nx-wait'; // минулі рейси — тихіші, найближчі — яскравіші
         h += `<div class="train${rowClass}" onclick="toggleTransportDetails('${id}', this)"><div class="train-num-box${numClass}">${escapeHTML(number)}</div>${routeCell}<div class="time-val ${timeSc}">${escapeHTML(win.pending ? (x.time || '—') : st.dt)}</div></div><div class="details" id="${id}">${details}</div>`;
       });
       // Список перемальовується щоразу (час і статуси мають оновлюватись),
@@ -4597,13 +4609,13 @@ function longTrainPlate(x, today) {
   const dmy = (p) => p.iso.split('-').reverse().join('.');
   const until = parseScheduleDate(x.until), from = parseScheduleDate(x.from), badgeUntil = parseScheduleDate(x.badgeUntil);
   if (until && today > until.iso) return { gone: true };
-  if (until) return { cls: ' train-ending', html: `<div class="train-end-tag">⛔ КУРСУЄ <span class="train-end-date">до ${dmy(until)} включно</span></div>` };
+  if (until) return { cls: ' train-ending', html: `<div class="train-end-tag">${nxI('⛔', 'time')} КУРСУЄ <span class="train-end-date">до ${dmy(until)} включно</span></div>` };
   const badge = x.badge == null ? '' : String(x.badge).trim();
   const pending = !!from && today < from.iso;
   const badgeOn = !!badge && !(badgeUntil && today > badgeUntil.iso);
   if (!pending && !badgeOn) return null;
   const since = from ? ` <span class="train-new-date">з ${dmy(from)}</span>` : '';
-  return { cls: ' train-new', html: `<div class="train-new-tag">🆕 ${escapeHTML(badge || 'НОВИЙ')}${since}</div>` };
+  return { cls: ' train-new', html: `<div class="train-new-tag">${nxI('🆕', 'spark')} ${escapeHTML(badge || 'НОВИЙ')}${since}</div>` };
 }
 
 async function loadLongTrainsData() {
@@ -4636,8 +4648,8 @@ async function loadLongTrainsData() {
         const rowClass = plate ? plate.cls : isHighlightActive ? ' train-new' : '';
         // Після дати until підсвітка та плашка автоматично зникають
         const untilTxt = isHighlightActive ? String(highlight.label || '').trim() : '';
-        const untilTag = plate ? plate.html : untilTxt ? `<div class="train-new-tag">🚆 КУРСУЄ <span class="train-new-date">${escapeHTML(untilTxt)}</span></div>` : '';
-        const routeCell = `<div class="route-cell"><div class="route-text${isMulti ? ' multi' : ''}">${routeText}</div>${untilTag}</div>`;
+        const untilTag = plate ? plate.html : untilTxt ? `<div class="train-new-tag">${nxI('🚆', 'train')} КУРСУЄ <span class="train-new-date">${escapeHTML(untilTxt)}</span></div>` : '';
+        const routeCell = `<div class="route-cell"><div class="route-text${isMulti ? ' multi' : ''}">${NX ? nxRouteHtml(routeText) : routeText}</div>${untilTag}</div>`;
         const numHtml = String(x.number || '').split('/').map(escapeHTML).join('/<wbr>');
         const detailsHtml = isMulti ? renderTrainVariants(x.variants) : `${sm.length ? renderGrid(sm, false, true) : "Немає даних"}${longTrainInfoHtml(x)}`;
         h += `<div class="train${rowClass}" onclick="toggleTransportDetails('${id}', this)"><div class="train-num-box${isMulti ? ' multi' : ''}">${numHtml}</div>${routeCell}<div class="time-val">${escapeHTML(x.time)}</div></div><div class="details" id="${id}">${detailsHtml}</div>`;
@@ -4784,7 +4796,7 @@ function ltdStopsHtml(stops, here = 'поїзд тут', days) {
     const row = `<div class="uzs${x.passed ? ' p' : ''}${vil ? ' vil' : ''}${j === 0 ? ' f' : ''}${j === n - 1 ? ' l' : ''}">` +
       `<span class="o" aria-hidden="true"></span><span class="n">${escapeHTML(x.name || '')}</span>` +
       `<span class="t">${ltdTimeHtml(x.sched, x.fc, x.est)}</span>${ltdDevHtml(x.dev)}</div>`;
-    return sep + (x.here && j < n - 1 ? row + `<div class="uzs-now"><span aria-hidden="true">🚆</span>${here}</div>` : row);
+    return sep + (x.here && j < n - 1 ? row + `<div class="uzs-now"><span aria-hidden="true">${nxI('🚆', 'train')}</span>${here}</div>` : row);
   }).join('');
 }
 
@@ -5031,7 +5043,7 @@ function renderLtDelays() {
       : down ? 'Укрзалізниця не відповідає — спробуємо ще' : 'оновлюємо дані Укрзалізниці…';
     if (!dataChanged('render_ltdelays', { wait: txt })) return;
     host.className = 'lt-delays';
-    host.innerHTML = `<div class="ltd-wait">🎫 <span>Затримки поїздів: ${txt}</span></div>`;
+    host.innerHTML = `<div class="ltd-wait">${nxI('🎫', 'time')} <span>Затримки поїздів: ${txt}</span></div>`;
     host.hidden = false;
     return;
   }
@@ -5052,9 +5064,9 @@ function renderLtDelays() {
   const part = okKind.regional ? '' : 'Регіональні';
   const foot = `Дані Укрзалізниці${uzHm ? ` · оновлено о ${uzHm}` : ''}${checkedAt ? ` · перевірено о ${alarmKyiv(checkedAt).hms}` : ''}`;
   if (!dataChanged('render_ltdelays', { trains, ours: ours.length, foot, part })) return;
-  const head = `<div class="ltk-head"><span class="ltk-title">🎫 Затримки поїздів</span>${trains.length ? `<span class="ltk-cnt">${trains.length}</span>` : ''}</div>` +
+  const head = `<div class="ltk-head"><span class="ltk-title">${nxI('🎫', 'time')} Затримки поїздів</span>${trains.length ? `<span class="ltk-cnt">${trains.length}</span>` : ''}</div>` +
     `<div class="ltk-sub">До Дніпра — до прибуття, з Дніпра — до П'ятихаток</div>`;
-  const staleNote = part ? `<div class="ltk-note">⚠️ ${part} поїзди: оновлюємо дані Укрзалізниці — покажемо, щойно надійдуть</div>` : '';
+  const staleNote = part ? `<div class="ltk-note">${nxI('⚠️', 'alert')} ${part} поїзди: оновлюємо дані Укрзалізниці — покажемо, щойно надійдуть</div>` : '';
   // Підпис групи: назва, тонка лінія, кількість. Немає затримок у поїздів, що зупиняються в нас, — так і пишемо
   const grp = (cls, label, n) => `<div class="ltk-grp${cls}" role="heading" aria-level="3"><span>${label}</span><span class="ltk-grp-n">${n}</span></div>`;
   const body = !trains.length
@@ -5106,14 +5118,14 @@ async function loadBusesData(){
             }
             const stopsId = `bus-stops-${i}-${dIdx}-${rIdx}`;
             const stopsHtml = row.stops.map(s => `<div class="bus-stop-row"><span class="bus-stop-name">${escapeHTML(s[0])}</span><span class="bus-stop-time">${escapeHTML(s[1])}</span></div>`).join('');
-            return `<div class="schedule-row bus-row-clickable" onclick="event.stopPropagation(); document.getElementById('${stopsId}').classList.toggle('open'); this.classList.toggle('expanded');"><div class="schedule-left"><span class="station-name-text">${escapeHTML(label)} <span class="bus-stops-chevron">▾</span></span></div><div class="time-normal">${escapeHTML(time)}</div></div><div class="bus-stops-list" id="${stopsId}">${stopsHtml}</div>`;
+            return `<div class="schedule-row bus-row-clickable" onclick="event.stopPropagation(); document.getElementById('${stopsId}').classList.toggle('open'); this.classList.toggle('expanded');"><div class="schedule-left"><span class="station-name-text">${escapeHTML(label)} <span class="bus-stops-chevron">${nxI('▾', 'down')}</span></span></div><div class="time-normal">${escapeHTML(time)}</div></div><div class="bus-stops-list" id="${stopsId}">${stopsHtml}</div>`;
           }).join('');
           ch += `<div class="schedule-column"><div style="text-align:center; color:var(--highlight-color); font-size:11px; margin-bottom:10px; font-weight:800; text-transform:uppercase;">${escapeHTML(dir.title)}</div>${rh}</div>`;
         });
         let extraInfo = '';
         if (b.note) extraInfo += `<div class="details-divider"></div><div class="details-note">${noteLinesHtml(b.note)}</div>`;
         if (b.info) extraInfo += `<div class="details-divider"></div><div class="details-note" style="color: #74b9ff; background: rgba(116, 185, 255, 0.1); border-color: rgba(116, 185, 255, 0.15);">${noteLinesHtml(b.info)}</div>`;
-        h += `<div class="train" onclick="toggleTransportDetails('${id}', this)"><div class="train-num-box" style="background:transparent; font-size:20px;">🚌</div><div class="route-text">${escapeHTML(b.route)}</div><div class="time-val future" style="font-size:11px;">Розклад ▾</div></div><div class="details" id="${id}"><div class="bus-grid">${ch}</div>${extraInfo}</div>`;
+        h += `<div class="train" onclick="toggleTransportDetails('${id}', this)"><div class="train-num-box" style="background:transparent; font-size:20px;">${nxI('🚌', 'bus')}</div><div class="route-text">${NX ? nxRouteHtml(escapeHTML(b.route)) : escapeHTML(b.route)}</div><div class="time-val future" style="font-size:11px;">Розклад ${nxI('▾', 'down')}</div></div><div class="details" id="${id}"><div class="bus-grid">${ch}</div>${extraInfo}</div>`;
       });
       // Перемальовуємо лише коли розклад справді змінився, інакше автооновлення
       // щоразу згортало б відкриті деталі маршруту
@@ -5275,8 +5287,8 @@ function updateBlaBlaToggleCounts(driversCount, passengersCount) {
   const btnP = document.getElementById('btn-show-passengers');
   const dCls = driversCount === 0 ? 'blabla-count zero' : 'blabla-count';
   const pCls = passengersCount === 0 ? 'blabla-count zero' : 'blabla-count';
-  if (btnD) btnD.innerHTML = `🚘 Пропозиції водіїв <span class="${dCls}">${driversCount}</span>`;
-  if (btnP) btnP.innerHTML = `🙋‍♂️ Запити пасажирів <span class="${pCls}">${passengersCount}</span>`;
+  if (btnD) btnD.innerHTML = `${nxI('🚘', 'car')} Пропозиції водіїв <span class="${dCls}">${driversCount}</span>`;
+  if (btnP) btnP.innerHTML = `${nxI('🙋‍♂️', 'user')} Запити пасажирів <span class="${pCls}">${passengersCount}</span>`;
 }
 
 async function loadBlaBlaCarData() {
@@ -5296,6 +5308,11 @@ async function loadBlaBlaCarData() {
     updateBlaBlaToggleCounts(dr.length, ps.length);
 
     if (!dataChanged('render_blabla', d)) return; // дані ті самі — списки не чіпаємо
+    if (NX) {
+      document.getElementById('blabla-drivers-list').innerHTML = nxRidesHtml(dr, true);
+      document.getElementById('blabla-passengers-list').innerHTML = nxRidesHtml(ps, false);
+      return;
+    }
     let htmlD = dr.length ? dr.map(x => `<div class="blabla-card"><div class="blabla-route">📍 ${escapeHTML(x.from)} - ${escapeHTML(x.to)}</div><div class="blabla-date">🗓 ${escapeHTML(rideDateText(x.date))} | 🕒 ${escapeHTML(x.time)}</div><div style="font-size:12px; margin-bottom:5px;">👤 <b>${escapeHTML(x.name)}</b>${x.isNewItem ? NEW_BADGE_HTML : ''}</div><div class="blabla-info-row"><span>💺 Місць: <b>${escapeHTML(x.seats)}</b></span><span>💵 <b>${x.price > 0 ? escapeHTML(x.price) + ' грн' : 'Договірна'}</b></span></div>${x.comment ? `<div class="card-desc">💬 ${escapeHTML(x.comment)}</div>` : ''}<div style="text-align:right; margin-top:5px;">${phoneLinkHtml(x.phone, 'blabla-phone', '📞 ')}</div></div>`).join('') : '<div class="empty-msg">Пропозицій немає</div>';
     let htmlP = ps.length ? ps.map(x => `<div class="blabla-card"><div class="blabla-route">📍 ${escapeHTML(x.from)} - ${escapeHTML(x.to)}</div><div class="blabla-date">🗓 ${escapeHTML(rideDateText(x.date))} | 🕒 ${escapeHTML(x.time)}</div><div style="font-size:12px; margin-bottom:5px;">👤 <b>${escapeHTML(x.name)}</b>${x.isNewItem ? NEW_BADGE_HTML : ''}</div><div class="blabla-info-row"><span>🧍 Потрібно місць: <b>${escapeHTML(x.seats)}</b></span></div>${x.comment ? `<div class="card-desc">💬 ${escapeHTML(x.comment)}</div>` : ''}<div style="text-align:right; margin-top:5px;">${phoneLinkHtml(x.phone, 'blabla-phone', '📞 ')}</div></div>`).join('') : '<div class="empty-msg">Запитів немає</div>';
     
@@ -5432,7 +5449,7 @@ function renderPhoenixList(items) {
   const box = document.getElementById('phoenix-search-box');
   // Поле пошуку показуємо лише коли є що шукати
   if (box) box.style.display = (items && items.length) ? 'flex' : 'none';
-  if (!items || !items.length) { cont.innerHTML = '<div class="empty-msg">Актуальної інформації немає</div>'; return; }
+  if (!items || !items.length) { cont.innerHTML = NX ? nxEmpty('search', 'Актуальної інформації немає') : '<div class="empty-msg">Актуальної інформації немає</div>'; return; }
 
   const folded = foldForSearch(phoenixQuery);
   let found = items, wide = false;
@@ -5442,7 +5459,7 @@ function renderPhoenixList(items) {
   }
   if (!found.length) {
     cont.innerHTML = `<div class="phoenix-nores">`
-      + `<div class="phoenix-nores-ico">🔎</div>`
+      + `<div class="phoenix-nores-ico">${nxI('🔎', 'search')}</div>`
       + `<div class="phoenix-nores-title">Нікого не знайдено</div>`
       + `<div class="phoenix-nores-sub">За запитом «${escapeHTML(String(phoenixQuery).trim())}» збігів немає. Спробуйте ввести лише початок прізвища.</div>`
       + `<button type="button" class="phoenix-nores-btn" onclick="clearPhoenixSearch()">Показати всіх</button>`
@@ -5464,6 +5481,7 @@ function renderPhoenixList(items) {
 
 function phoenixGroupHtml(items, view, withHead) {
   if (!items || !items.length) return '';
+  if (NX) return nxPhoenixGroup(items, view, withHead);
   let html = '';
   if (withHead) {
     const sub = view.groupSub
@@ -5659,6 +5677,7 @@ function updateZsuTabIndicator(activeItems) {
 
 // Збірка карток зборів (використовується і для живих даних, і для збережених локально)
 function buildZsuCardsHtml(items) {
+    if (NX) return nxZsuHtml(items);
     const useGrid = items.length >= 2;
     let html = useGrid ? '<div class="zsu-grid">' : '';
     items.forEach((item, i) => {
@@ -5707,9 +5726,10 @@ async function loadVolunteersData(opts) {
     // Без змін — не перезбираємо відкриту секцію
     if (!dataChanged('render_zsu', activeItems) && !forceRefresh) return;
 
-    container.innerHTML = activeItems.length ? buildZsuCardsHtml(activeItems) : emptyZsuHtml;
+    container.innerHTML = activeItems.length ? buildZsuCardsHtml(activeItems) : NX ? nxZsuEmpty() : emptyZsuHtml;
   } catch (e) {
     logSectionError('збори ЗСУ', e); invalidateRender('render_zsu');
+    if (NX) { container.innerHTML = nxZsuFail(); return; }
     container.innerHTML = `<div style="padding: 24px 18px; text-align: center; background: linear-gradient(145deg, rgba(255, 77, 77, 0.12), rgba(255, 204, 0, 0.08)); border: 1px solid rgba(255, 77, 77, 0.35); border-radius: 18px;"><div style="font-size: 44px; margin-bottom: 8px;">⚠️</div><div style="font-size: 15px; font-weight: 800; color: #fff; margin-bottom: 10px;">Не вдалося завантажити збори</div><div style="font-size: 12px; color: rgba(255,255,255,0.8); line-height: 1.5; margin-bottom: 14px;">Перевірте інтернет і спробуйте ще раз:</div><button onclick="loadVolunteersData({forceRefresh:true})" style="width:100%; padding: 12px; margin-bottom: 14px; background: linear-gradient(135deg, #38bdf8, #2a5298); color: #fff; border: none; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 4px 12px rgba(56,189,248,0.3);">🔄 Спробувати ще раз</button><div style="padding: 12px; background: rgba(0,0,0,0.25); border: 1px dashed rgba(255,255,255,0.12); border-radius: 12px; font-size: 11px; color: rgba(255,255,255,0.75); line-height: 1.5;">🤝 Маєте офіційний збір? Напишіть: <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener" style="color: var(--time-green); text-decoration: none; font-weight: 800;">@vilnohirsk</a></div><div style="margin-top: 14px; font-size: 13px; font-weight: 800; color: #ffcc00;">Слава Україні! 🇺🇦</div></div>`;
   }
 }
@@ -5762,10 +5782,10 @@ function renderDczListContent() {
   const subtitle = '<div class="og-note">Офіційні вакансії з державного центру зайнятості Вільногірська</div>';
 
   const sortBar = `<div class="flea-categories-wrapper og-sort">
-    <div class="flea-category-tag${dczSortMode === 'date' ? ' active' : ''}" onclick="setDczSort('date', event)">📅 Спочатку нові</div>
-    <div class="flea-category-tag${dczSortMode === 'date_asc' ? ' active' : ''}" onclick="setDczSort('date_asc', event)">📅 Спочатку старі</div>
-    <div class="flea-category-tag${dczSortMode === 'salary_asc' ? ' active' : ''}" onclick="setDczSort('salary_asc', event)">💵 Зарплата ↑</div>
-    <div class="flea-category-tag${dczSortMode === 'salary_desc' ? ' active' : ''}" onclick="setDczSort('salary_desc', event)">💵 Зарплата ↓</div>
+    <div class="flea-category-tag${dczSortMode === 'date' ? ' active' : ''}" onclick="setDczSort('date', event)">${nxI('📅', 'week')} Спочатку нові</div>
+    <div class="flea-category-tag${dczSortMode === 'date_asc' ? ' active' : ''}" onclick="setDczSort('date_asc', event)">${nxI('📅', 'week')} Спочатку старі</div>
+    <div class="flea-category-tag${dczSortMode === 'salary_asc' ? ' active' : ''}" onclick="setDczSort('salary_asc', event)">${nxI('💵', 'card')} Зарплата ↑</div>
+    <div class="flea-category-tag${dczSortMode === 'salary_desc' ? ' active' : ''}" onclick="setDczSort('salary_desc', event)">${nxI('💵', 'card')} Зарплата ↓</div>
   </div>`;
 
   const grid = filtered.length > 0
@@ -5802,7 +5822,7 @@ function jobSourceKey(job) {
 function jobsGroupHeadHtml(key, count) {
   const src = JOB_SOURCES[key];
   return `<div class="jobs-head jobs-head-${key}"><span class="jobs-head-name">`
-       + `<span aria-hidden="true">${src.icon}</span>${escapeHTML(src.head)}</span>`
+       + `<span aria-hidden="true">${NX ? ogIcon(key) : src.icon}</span>${escapeHTML(src.head)}</span>`
        + `<span class="jobs-head-count">${count}</span></div>`;
 }
 
@@ -5836,7 +5856,7 @@ function renderJobs(jobs) {
   let html = '';
   container.classList.remove('empty-msg'); // відступи й центрування «Завантаження…» карткам зайві
   if (vipJobs.length > 0) {
-      html += '<div style="font-size:11px; color:var(--highlight-color); text-transform:uppercase; font-weight:800; margin-bottom:10px; text-align:left; padding-left:5px; letter-spacing: 0.5px;">🌟 VIP Вакансії</div>';
+      html += NX ? `<div class="jobs-head nx-vip"><span class="jobs-head-name"><span aria-hidden="true">${ogIcon('star')}</span>VIP Вакансії</span></div>` : '<div style="font-size:11px; color:var(--highlight-color); text-transform:uppercase; font-weight:800; margin-bottom:10px; text-align:left; padding-left:5px; letter-spacing: 0.5px;">🌟 VIP Вакансії</div>';
       html += `<div class="jobs-group">${ogJobsHtml(vipJobs, 'v')}</div>`;
   }
 
@@ -6957,7 +6977,7 @@ function renderAlarmBar(v) {
   const bar = document.getElementById('alarm-bar');
   if (!bar) return;
   if (!on) { bar.innerHTML = ''; return; }
-  const html = `<span>🔴 ${escapeHTML(alarmTitle(v.types))}${v.since ? ` · ${alarmLive(v.since, 'dur')}` : ''} · пройдіть в укриття</span><span class="al-go">›</span>`;
+  const html = `<span>${NX ? '<i class="nb-live"></i>' : '🔴'} ${escapeHTML(alarmTitle(v.types))}${v.since ? ` · ${alarmLive(v.since, 'dur')}` : ''} · пройдіть в укриття</span><span class="al-go">›</span>`;
   if (bar.dataset.v !== html) { bar.dataset.v = html; bar.innerHTML = html; }
 }
 
@@ -7140,7 +7160,7 @@ function renderAlarmSection(v) {
     topHtml = `<div class="empty-msg">${msg}</div>`;
   } else {
     const parts = [];
-    if (v.stale) parts.push(`<div class="al-warn">⚠️ Немає свіжих даних про тривогу${v.d.updatedAt ? ` — останнє оновлення о ${alarmKyiv(Date.parse(v.d.updatedAt)).hm}` : ''}. Орієнтуйтеся на сирену й офіційні застосунки.</div>`);
+    if (v.stale) parts.push(`<div class="al-warn">${nxI('⚠️', 'alert')} Немає свіжих даних про тривогу${v.d.updatedAt ? ` — останнє оновлення о ${alarmKyiv(Date.parse(v.d.updatedAt)).hm}` : ''}. Орієнтуйтеся на сирену й офіційні застосунки.</div>`);
     if (active) {
       const others = v.types.filter(t => t !== (v.types.includes('AIR') ? 'AIR' : v.types[0])).map(t => `<span>також: ${escapeHTML((ALARM_TYPES[t] || 'тривога').toLowerCase())}</span>`).join('');
       parts.push(`<div class="al-hero al-alarm"><div class="al-hero-ico">${ALARM_SIREN}</div><div class="al-hero-t">${escapeHTML(alarmTitle(v.types))}</div><div class="al-hero-s">Вільногірська громада</div>`
