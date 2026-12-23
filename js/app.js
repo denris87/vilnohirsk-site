@@ -60,7 +60,7 @@ let isPageVisible = true;
 const NX = typeof nxOn === 'function' && nxOn();
 if (!NX) document.documentElement.classList.remove('neon');
 const nxI = (emoji, icon) => (NX ? ogIcon(icon) : emoji);
-// Новий «Мій кабінет» — «Мій дім» (поки лише в бета-версії): js/kabinet.js і css/kabinet.css з класом html.kab.
+// Новий «Мій кабінет» — «Мій дім» (з 23.12.2026 — для всіх): js/kabinet.js і css/kabinet.css з класом html.kab.
 // Файл не завантажився — KB хибне, і працює старий кабінет, що нижче
 const KB = typeof kbOn === 'function' && kbOn();
 if (KB) document.documentElement.classList.add('kab');
@@ -1086,8 +1086,8 @@ function tileMergeParts(key) {
   return m ? m.parts.filter(p => !INACTIVE_TILES.includes(p[0]) && tileSourceTab(p[0])) : [];
 }
 // Розділ щоразу відкривається з початку: перша частина, а всередині неї — перший вибір («Всі», «Пропозиції водіїв»),
-// а не те, на чому людина зупинилась минулого разу. Поки людина в розділі, її вибір лишається. Поки лише в бета-версії
-const SEC_FIRST = document.documentElement.classList.contains('beta-mode');
+// а не те, на чому людина зупинилась минулого разу (23.12.2026: «чтобы… всегда показывала первую ветку раздела»).
+// Поки людина в розділі, її вибір лишається
 const SEC_RESET = {
   'blablacar': () => { if (!document.getElementById('btn-show-drivers').classList.contains('active')) switchBlaBlaList('drivers'); },
   'estate-tab': () => secFirstTag('estate-categories', filterEstate),
@@ -1099,21 +1099,16 @@ function secFirstTag(boxId, filter) {
   if (t && !t.classList.contains('active')) filter(t.innerText.trim(), t);
 }
 function secFresh(tabId) {
-  if (!SEC_FIRST) return;
   const key = tileMergeOf(tabId);
   (key ? tileMergeParts(key).map(p => p[0]) : [tabId]).forEach(id => {
     if (SEC_RESET[id]) { try { SEC_RESET[id](); } catch (e) { logSectionError('розділ з початку', e); } }
   });
 }
-// Плитка відкриває першу частину (для всіх поки — ту, яку на цьому пристрої дивились останньою)
+// Плитка відкриває першу частину
 function openMergedTile(key, ev) {
   if (ev) ev.stopPropagation();
-  const parts = tileMergeParts(key);
-  if (!parts.length) return;
-  let last = null;
-  if (!SEC_FIRST) { try { last = localStorage.getItem('tile_part_' + key); } catch (e) {} }
-  const p = parts.find(x => x[0] === last) || parts[0];
-  openTileSection(p[0], p[1]);
+  const p = tileMergeParts(key)[0];
+  if (p) openTileSection(p[0], p[1]);
 }
 function secTabGo(key, tabId, ev) {
   // Перемикач перемальовується під час кліку, і натиснута кнопка зникає зі сторінки — загальний обробник кліків
@@ -1136,7 +1131,6 @@ function renderSecTabs(tabId) {
     if (bar && bar.innerHTML) bar.innerHTML = '';
     return;
   }
-  if (!SEC_FIRST) { try { localStorage.setItem('tile_part_' + key, tabId); } catch (e) {} }
   bar.innerHTML = parts.map(p => {
     const on = p[0] === tabId, n = on ? 0 : tileNewTotal(p[0]);
     const src = tileSourceTab(p[0]), ico = src && src.querySelector('svg.tt-ico');

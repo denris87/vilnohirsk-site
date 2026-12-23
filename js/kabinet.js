@@ -1,12 +1,12 @@
 // Новий «Мій кабінет» — «Мій дім» (23.12.2026: «переделай полностью личный кабинет… главное чтобы приятно было пользоваться»;
-// з п'яти варіантів вибрано четвертий). Поки що лише в бета-версії (?tiles=1).
+// з п'яти варіантів вибрано четвертий). Того ж дня — для всіх.
 // Угорі — вечірній будинок: вікна світяться, коли у вашій черзі є світло, і гаснуть, коли його немає; під ним — найближча
 // електричка й смуга доби. Далі — плитки по дві в ряд і «Подати оголошення». Працює й без входу: замість «Профілю» — «Увійти».
 // Файл стоїть перед app.js: той бачить (KB), що новий кабінет на місці, і малює його замість старого. Вхід, оголошення,
 // техпідтримка й сповіщення — ті самі функції app.js, тут лише вигляд. Не завантажився файл — лишається старий кабінет.
-// Вигляд — css/kabinet.css. Показати всім: прибрати «beta-mode» з kbOn(). Повернути старий: kbOn() → false.
+// Вигляд — css/kabinet.css. Повернути старий: kbOn() → false.
 
-function kbOn() { const c = document.documentElement.classList; return typeof nxOn === 'function' && nxOn() && c.contains('beta-mode'); }
+function kbOn() { return typeof nxOn === 'function' && nxOn(); }
 
 if (typeof OG_ICONS !== 'undefined') Object.assign(OG_ICONS, {
   bell: 'M12 3.6A5.4 5.4 0 0 0 6.6 9c0 4.7-2.1 6.3-2.1 6.300h15S17.400 13.700 17.400 9A5.400 5.400 0 0 0 12 3.600zM10.200 18.700a2 2 0 0 0 3.600 0',
@@ -217,7 +217,7 @@ const kbWait = () => '<div class="kb-card kb-mid"><p>Завантаження…
 function kbLoginHtml(title, text) {
   if (cabState === 'error') return '<div class="kb-card kb-mid"><b>Не вдалося завантажити вхід</b><p>Перевірте інтернет і спробуйте ще раз.</p><button type="button" class="cab-btn" data-act="retry">Спробувати ще раз</button></div>';
   if (cabState !== 'ready' || !cabKnown) return kbWait();
-  const up = cabMode === 'up', k = CAB_AD_KINDS[cabAfter], app = kbInApp();
+  const up = cabMode === 'up', k = CAB_AD_KINDS[cabAfter], app = cabInApp();
   const why = cabAfter === 'problems' && typeof prLoginNoteHtml === 'function' ? prLoginNoteHtml().replace('📍', ogIcon('pin'))
     : k ? `<div class="cab-note cab-after"><b>${ogIcon(k.i)} ${k.name}</b><span>Подати оголошення можна лише з входом. Увійдіть — і форма відкриється сама.</span></div>` : '';
   return `<div class="kb-card kb-login"><h2>${title}</h2>${why || `<p>${text}</p>`}
@@ -234,11 +234,6 @@ function kbLoginHtml(title, text) {
     </form>`}
     <div class="cab-msg" id="cab-msg" role="status" aria-live="polite"></div>
     <p class="cab-fine">Входячи, ви погоджуєтеся з <a href="/privacy.html" target="_blank" rel="noopener">політикою конфіденційності</a>.</p></div>`;
-}
-// Сайт відкрили всередині Facebook чи Instagram: там Google не дозволяє входити — кажемо про це одразу й даємо вхід через e-mail
-function kbInApp() {
-  const ua = navigator.userAgent || '';
-  return /Instagram/.test(ua) ? 'Instagram' : /FBAN|FBAV|FB_IAB/.test(ua) ? 'Facebook' : /musical_ly|BytedanceWebview|TikTok/i.test(ua) ? 'TikTok' : /; wv\)/.test(ua) || (/iP(hone|ad|od)/.test(ua) && !/Safari\//.test(ua) && !navigator.standalone) ? 'іншого застосунку' : '';
 }
 // Щойно ввійшли чи вийшли (викликає app.js). first — браузер лише згадав людину, сама вона нічого не натискала
 function kbAuthDone(u, first) {
@@ -281,7 +276,7 @@ function kbDrawMe(at) {
       : `<button type="button" class="cab-btn cab-btn-ghost cab-wide" data-act="signout">${ogIcon('exit')}Вийти</button><button type="button" class="cab-link cab-link-danger" data-act="delete">Видалити акаунт</button>`);
   }
   const f = at('form');
-  f.hidden = !u && (!!cabAfter || !!supportDraft || cabEmailOpen || cabMode === 'up' || (cabState === 'ready' && !!kbInApp())); // людина саме входить — нічого зайвого
+  f.hidden = !u && (!!cabAfter || !!supportDraft || cabEmailOpen || cabMode === 'up' || (cabState === 'ready' && !!cabInApp())); // людина саме входить — нічого зайвого
   f.parentNode.classList.toggle('kb-one', f.hidden);
   if (f.firstChild) return; // форму малюємо один раз: інакше стиралося б і набране, і «Збережено»
   const p = myProfile();

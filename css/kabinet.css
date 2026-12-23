@@ -1,5 +1,5 @@
 /* Новий «Мій кабінет» — «Мій дім» (js/kabinet.js). Усі правила — лише з класом html.kab, який ставить app.js:
-   поки кабінет новий тільки в бета-версії, старого вони не зачіпають.
+   не завантажився kabinet.js — працює старий кабінет, і його вони не зачіпають.
    Без :is(), inset і gap у flex, а clamp() — лише після звичайного значення: старі айфони їх не знають. */
 html.kab.tiles-mode.cabinet-open .cabinet{padding:0}
 html.kab .cabinet-body{display:block;font-size:15px;line-height:1.35}
