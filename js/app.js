@@ -4042,8 +4042,15 @@ function toggleShop(detailsId, tileElement) {
   if (!isOpen) { dropdown.classList.add('open'); tileElement.classList.add('tile-active'); const grid = tileElement.closest('.shops-tile-grid'); if (grid) { setTimeout(() => { grid.style.paddingBottom = (dropdown.scrollHeight + 15) + 'px'; }, 50); } }
 }
 
+// «Магазини» й «Акції»: неонові картки й вікно для читання замість шторки (js/ogoloshennya.js). Поки бета
+function shopsNew() { return typeof ogShopCard === 'function' && document.documentElement.classList.contains('beta-mode'); }
+
 function renderShops(shopsData) {
   const container = document.getElementById('shopping-list-content');
+  if (shopsNew()) {
+    container.innerHTML = `<div class="og-note og-mid">Якщо бажаєте додати свій магазин, пишіть у Telegram <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a></div><div class="og-g og-gf">${shopsData.map((shop, i) => ogShopCard(shop, 'shop-detail-' + i)).join('')}</div>`;
+    return;
+  }
   let html = '<div style="text-align: center; margin-bottom: 12px; font-size: 11px; color:rgba(255,255,255,0.7); font-weight: 600;">Якщо бажаєте додати свій магазин, пишіть у Telegram <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener" style="color: var(--time-green); text-decoration: none; font-weight: 800;">@vilnohirsk</a></div><div class="shops-tile-grid">';
   if (!shopsData || !Array.isArray(shopsData) || shopsData.length === 0) { container.innerHTML = html + '<div class="empty-msg">Оголошень поки немає</div>'; return; }
   shopsData.forEach((shop, index) => {
@@ -4091,6 +4098,7 @@ async function loadShopsData() {
 function renderPromosList(items) {
   const cont = document.getElementById('promos-list-content');
   if (!items || !items.length) { cont.innerHTML = '<div class="empty-msg">Активних пропозицій немає</div>'; return; }
+  if (shopsNew()) { cont.innerHTML = `<div class="og-g og-gf">${items.map((item, i) => ogPromoCard(item, 'promo-detail-' + i)).join('')}</div>`; return; }
   let html = '<div class="shops-tile-grid">';
   items.forEach((item, i) => {
     const id = 'promo-detail-' + i; 

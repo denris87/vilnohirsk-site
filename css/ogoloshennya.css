@@ -1,4 +1,4 @@
-/* «Вакансії», «Барахолка» й «Нерухомість» (js/ogoloshennya.js): неонові картки й вікно для читання замість шторки */
+/* «Вакансії», «Барахолка», «Нерухомість», «Магазини» й «Акції» (js/ogoloshennya.js): неонові картки й вікно для читання замість шторки */
 .og-i{flex:0 0 auto;width:1.25em;height:1.25em;vertical-align:-0.25em}
 .og-c,.og-w{--c:rgb(var(--rgb))}
 
@@ -49,6 +49,17 @@
 .og-cf .og-go{margin-top:auto;padding:0 6px 0 10px}
 .og-gf .og-vip{grid-column:1/-1}
 .og-gf .og-vip .og-pic{aspect-ratio:16/10}
+/* Магазини й акції */
+.og-pic img+.og-mark{display:flex} /* без фото там великий малюнок */
+.og-mark{position:absolute;left:8px;bottom:8px;display:none;padding:6px;border:1px solid rgba(var(--rgb),0.7);border-radius:11px;background:rgba(5,10,22,0.8);box-shadow:0 0 12px rgba(var(--rgb),0.6)}
+.og-mark .og-i{width:20px;height:20px;filter:drop-shadow(0 0 4px rgba(var(--rgb),0.9))}
+.og-cs .og-name{margin-top:6px;font-size:16px}
+.og-cp .og-pic img{object-fit:contain}
+.og-cp .og-pic .og-bg{object-fit:cover;transform:scale(1.15);filter:blur(16px) brightness(0.5)}
+/* На широкому екрані VIP — на дві колонки з трьох: на всю ширину він займав би весь екран */
+@media (min-width:600px){.og-gf .og-cs.og-vip,.og-gf .og-cp.og-vip{grid-column:span 2}#shopping-list-content .og-gf,#promos-list-content .og-gf{grid-auto-flow:dense}}
+.og-mid{padding-top:2px;font-size:13px;text-align:center}
+.og-mid a{font-weight:800;color:#3dff9a;text-decoration:none;white-space:nowrap;text-shadow:0 0 12px rgba(0,255,128,0.5)}
 @supports not (aspect-ratio:1){.og-pic::before{content:'';padding-top:100%}.og-gf .og-vip .og-pic::before{padding-top:62.5%}}
 .og-note{padding:11px 2px 9px;font-size:12.5px;font-weight:500;line-height:1.4;color:rgba(255,255,255,0.72)}
 
@@ -104,10 +115,17 @@
 .og-fact dt{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;line-height:1.3;color:var(--c)}
 .og-fact dt .og-i{filter:drop-shadow(0 0 5px rgba(var(--rgb),0.85))}
 .og-fact dd{margin:5px 0 0;font-size:clamp(13.5px,4vw,15px);font-weight:600;line-height:1.42;white-space:pre-line;overflow-wrap:break-word;-webkit-user-select:text;user-select:text}
+.og-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px}
+.og-line dd{margin:0;font-size:16px}
+.og-hours{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;padding-top:3px;font-size:16px;line-height:1.35}
+.og-hours span{color:rgba(255,255,255,0.72)}
+.og-hours b{font-weight:700;font-variant-numeric:tabular-nums}
+.og-all{grid-column:1/-1}
 .og-foot{margin:14px 0 0;font-size:13px;color:rgba(255,255,255,0.6);-webkit-user-select:text;user-select:text}
 .og-f{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:9px;padding:12px 14px 14px;border-top:1px solid rgba(var(--rgb),0.35);background:#0a1425}
 .og-f p{flex:1 0 100%;margin:0;font-size:14px;font-weight:600;text-align:center;color:rgba(255,255,255,0.8);overflow-wrap:anywhere}
 .og-call{flex:1 1 236px;display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;box-sizing:border-box;padding:8px 14px;border-radius:17px;background:linear-gradient(135deg,#3dff9a,#12d18a);box-shadow:0 0 18px rgba(46,229,157,0.6),0 0 42px rgba(46,229,157,0.25);font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:#06241a;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.og-call small{display:block;font-size:13px;font-weight:700;line-height:1.2;opacity:0.8}
 .og-call:active{transform:scale(0.98)}
 .og-link{background:linear-gradient(135deg,#6fd6ff,#2aa5f5);box-shadow:0 0 18px rgba(56,189,248,0.6),0 0 42px rgba(56,189,248,0.25);font-size:18px;color:#04202f}
 
@@ -120,6 +138,8 @@
 .og-tr{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .og-tr::-webkit-scrollbar{display:none}
 .og-sl{-webkit-appearance:none;appearance:none;position:relative;flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;height:min(76vw,42vh,400px);margin:0;padding:0;border:0;overflow:hidden;background:none;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+.og-ws .og-h .og-src{white-space:normal}
+.og-ws .og-sl{height:min(60vw,42vh,400px)} /* магазини сфотографовано впоперек */
 .og-sl>.og-i{width:46px;height:46px;stroke-width:1.5;color:var(--c);opacity:0.6}
 .og-sl img{position:absolute;top:0;left:0;width:100%;height:100%}
 .og-sl .og-bg{object-fit:cover;transform:scale(1.15);filter:blur(22px) brightness(0.5)}
@@ -149,5 +169,6 @@
   .og-has .og-ph{position:sticky;top:0;padding:10px 0 20px 18px}
   .og-has .og-sl{height:min(58vh,480px)}
   .og-has .og-h{padding-left:18px}
+  .og-ws .og-sl{height:min(46vh,330px)}
 }
 @media (prefers-reduced-motion:reduce){.og-p,.og-vip,.og-vb{animation:none}.og-c,.og-c:active,.og-x:active,.og-call:active{transition:none;transform:none}}
