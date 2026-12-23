@@ -109,22 +109,25 @@ function kuBring(box, block, smooth) {
 function kuSum(rows) {
   return rows.reduce((n, r) => n + Number(r.price.replace(',', '.')), 0).toFixed(Math.max(...rows.map(r => (r.price.split(',')[1] || '').length))).replace('.', ',');
 }
-function kuRow(name, price, unit, cls = '') { return `<div class="ku-r${cls}"><span>${escapeHTML(name)}</span><b>${escapeHTML(price)}</b><small>${escapeHTML(unit)}</small></div>`; }
+function kuRow(name, price, unit, cls = '') { return `<div class="ku-r${cls}"><span>${escapeHTML(name)}</span><b>${escapeHTML(price)}</b>${unit ? `<small>${escapeHTML(unit)}</small>` : ''}</div>`; }
 // Нові ціни з певного дня: до кінця того місяця видно обидві — у січні ще платять за грудень, за старими, — далі самі нові
 function kuBoth(t, day) { const p = kuParts(t.newFrom); return t.newFrom > 0 && day < kuNo(p.y, p.m + 1, 1); }
 function kuTable(t) {
-  const line = (name, was, now, cls = '') => `<tr${cls}><th scope="row">${escapeHTML(name)}</th><td>${escapeHTML(was)}</td><td>${escapeHTML(now)}</td></tr>`;
+  const line = (name, was, now, cls = '') => `<tr${cls}><th scope="row">${escapeHTML(name)}</th><td>${escapeHTML(was)}</td><td>${escapeHTML(now)}</td></tr>`, lines = (list) => list.map(r => line(r.name, r.price, r.next)).join('');
   return `<div class="ku-tb"><table><thead><tr><td>${escapeHTML(t.rows[0].unit)}</td><th scope="col">до\u00a0${kuDate(t.newFrom - 1).replace('\u00a0', '<br>')}</th><th scope="col">з\u00a0${kuDate(t.newFrom)}<br>${kuParts(t.newFrom).y}</th></tr></thead><tbody>`
-    + t.rows.map(r => line(r.name, r.price, r.next)).join('') + (t.total ? line(t.total, kuSum(t.rows), kuSum(t.rows.map(r => ({ price: r.next }))), ' class="ku-tt"') : '') + '</tbody></table></div>';
+    + lines(t.rows) + (t.total ? line(t.total, kuSum(t.rows), kuSum(t.rows.map(r => ({ price: r.next }))), ' class="ku-tt"') : '') + '</tbody>'
+    + (t.extraNew ? `<tbody class="ku-te"><tr><th scope="rowgroup" colspan="2">${kuExtraName(t)}</th><td></td></tr>${lines(t.extra)}</tbody>` : '') + '</table></div>';
 }
+// «Абонплата окремо, грн на місяць»: одиниця одна на всі рядки, тож стоїть у підписі
+function kuExtraName(t) { return escapeHTML(t.extraName) + (t.extraUnit ? `, <small>${escapeHTML(t.extraUnit)}</small>` : ''); }
 // Картка тарифу: одна ціна — пів ширини, день/ніч чи кілька рядків — на всю
 function kuTariff(t, i, day) {
-  const now = t.newFrom ? t.rows.map(r => ({ ...r, price: r.next })) : t.rows;
+  const both = kuBoth(t, day), fresh = (list) => t.newFrom && !both ? list.map(r => ({ ...r, price: r.next })) : list, now = fresh(t.rows);
   const rows = (list) => list.map(r => kuRow(r.name, r.price, r.unit)).join('');
   const zones = t.zones.map(z => `<div style="--rgb:${KU_ICONS[z.icon][0]}" class="ku-z ku-${z.icon}">${kuNeon(z.icon)}<p><b>${escapeHTML(z.name)}</b><small>${escapeHTML(z.hours)}</small></p><strong>${escapeHTML(z.price)}</strong></div>`).join('');
   return `<div class="ku-p${zones || t.rows.length ? ' ku-wide' : ''}" style="--rgb:${KU_ICONS[t.icon][0]};--i:${i}"><div class="ku-ph">${kuNeon(t.icon)}<b>${escapeHTML(t.name)}</b></div>`
-    + (zones ? `<div class="ku-zs">${zones}</div>` : kuBoth(t, day) ? kuTable(t) : t.rows.length ? rows(now) + (t.total ? kuRow(t.total, kuSum(now), 'грн', ' ku-sum') : '') : `<strong>${escapeHTML(t.price)}</strong>`)
-    + (t.extra.length ? `<div class="ku-ex"><p>${escapeHTML(t.extraName)}</p>${rows(t.extra)}</div>` : '')
+    + (zones ? `<div class="ku-zs">${zones}</div>` : both ? kuTable(t) : t.rows.length ? rows(now) + (t.total ? kuRow(t.total, kuSum(now), 'грн', ' ku-sum') : '') : `<strong>${escapeHTML(t.price)}</strong>`)
+    + (t.extra.length && !(both && t.extraNew) ? `<div class="ku-ex"><p>${kuExtraName(t)}</p>${rows(fresh(t.extra))}</div>` : '')
     + (t.unit ? `<div class="ku-u">${escapeHTML(t.unit)}</div>` : '') + (t.note ? `<small class="ku-pn">${escapeHTML(t.note)}</small>` : '') + '</div>';
 }
 // «Скільки коштує»: згорнуто — помітна картка, де по черзі спалахують послуги (kuStep у komunalni.css); натиснули — усі тарифи
@@ -176,11 +179,15 @@ function kuParse(raw) {
   const services = list(raw && raw.services).map(s => ({
     name: str(s.name), icon: icon(s.icon), company: str(s.company), site: url(s.site), meter: meter(s.meter)
   })).filter(s => s.name && (s.site || s.meter));
-  const newFrom = (t) => { const d = parseScheduleDate(t.new_from); return d && list(t.rows).some(r => price(r.new)) ? Date.parse(d.iso) / 864e5 : 0; };
-  const tariffs = list(raw && raw.tariffs).map(t => ({
-    name: str(t.name), icon: icon(t.icon), price: price(t.price), unit: str(t.unit), note: str(t.note), zones: rows(t.zones), rows: rows(t.rows), total: str(t.total), newFrom: newFrom(t), newName: str(t.new_name),
-    extraName: str(t.extra && t.extra.name), extra: rows(t.extra && t.extra.rows)
-  })).filter(t => t.name && (t.price || t.zones.length || t.rows.length));
+  const changes = (v) => v.some(r => r.next !== r.price);
+  const tariffs = list(raw && raw.tariffs).map(t => {
+    const own = rows(t.rows), more = t.extra || {}, extraUnit = str(more.unit), extra = rows(more.rows).map(r => extraUnit ? { ...r, unit: '' } : r), from = parseScheduleDate(t.new_from);
+    return {
+      name: str(t.name), icon: icon(t.icon), price: price(t.price), unit: str(t.unit), note: str(t.note), zones: rows(t.zones), rows: own, total: str(t.total),
+      newFrom: from && own.length && changes([...own, ...extra]) ? Date.parse(from.iso) / 864e5 : 0, newName: str(t.new_name),
+      extraName: str(more.name), extraUnit, extra, extraNew: changes(extra)
+    };
+  }).filter(t => t.name && (t.price || t.zones.length || t.rows.length));
   return { services, tariffs, note: str(raw && raw.note) };
 }
 async function loadUtilitiesData() {
