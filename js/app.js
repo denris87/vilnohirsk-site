@@ -1074,13 +1074,33 @@ function tileMergeParts(key) {
   const m = TILE_MERGES[key];
   return m ? m.parts.filter(p => !INACTIVE_TILES.includes(p[0]) && tileSourceTab(p[0])) : [];
 }
-// Плитка відкриває частину, яку на цьому пристрої дивились останньою, інакше — першу
+// Розділ щоразу відкривається з початку: перша частина, а всередині неї — перший вибір («Всі», «Пропозиції водіїв»),
+// а не те, на чому людина зупинилась минулого разу. Поки людина в розділі, її вибір лишається. Поки лише в бета-версії
+const SEC_FIRST = document.documentElement.classList.contains('beta-mode');
+const SEC_RESET = {
+  'blablacar': () => { if (!document.getElementById('btn-show-drivers').classList.contains('active')) switchBlaBlaList('drivers'); },
+  'estate-tab': () => secFirstTag('estate-categories', filterEstate),
+  'flea-market-tab': () => secFirstTag('flea-categories', filterFleaMarket),
+  'city-guide-tab': () => { if (phonebookFilter !== 'all') pbSetFilter('all'); }
+};
+function secFirstTag(boxId, filter) {
+  const t = document.querySelector('#' + boxId + ' .flea-category-tag');
+  if (t && !t.classList.contains('active')) filter(t.innerText.trim(), t);
+}
+function secFresh(tabId) {
+  if (!SEC_FIRST) return;
+  const key = tileMergeOf(tabId);
+  (key ? tileMergeParts(key).map(p => p[0]) : [tabId]).forEach(id => {
+    if (SEC_RESET[id]) { try { SEC_RESET[id](); } catch (e) { logSectionError('розділ з початку', e); } }
+  });
+}
+// Плитка відкриває першу частину (для всіх поки — ту, яку на цьому пристрої дивились останньою)
 function openMergedTile(key, ev) {
   if (ev) ev.stopPropagation();
   const parts = tileMergeParts(key);
   if (!parts.length) return;
   let last = null;
-  try { last = localStorage.getItem('tile_part_' + key); } catch (e) {}
+  if (!SEC_FIRST) { try { last = localStorage.getItem('tile_part_' + key); } catch (e) {} }
   const p = parts.find(x => x[0] === last) || parts[0];
   openTileSection(p[0], p[1]);
 }
@@ -1105,7 +1125,7 @@ function renderSecTabs(tabId) {
     if (bar && bar.innerHTML) bar.innerHTML = '';
     return;
   }
-  try { localStorage.setItem('tile_part_' + key, tabId); } catch (e) {}
+  if (!SEC_FIRST) { try { localStorage.setItem('tile_part_' + key, tabId); } catch (e) {} }
   bar.innerHTML = parts.map(p => {
     const on = p[0] === tabId, n = on ? 0 : tileNewTotal(p[0]);
     const src = tileSourceTab(p[0]), ico = src && src.querySelector('svg.tt-ico');
@@ -1134,6 +1154,7 @@ function openTileSection(tabId, group, ev) {
   if (INACTIVE_TILES.includes(tabId)) return; // плитка тимчасово неактивна
   const tab = tileSourceTab(tabId);
   if (!tab) return;
+  if (!document.documentElement.classList.contains('section-open')) secFresh(tabId);
   if (!tab.classList.contains('active')) switchAppTab(tabId, tab, group);
   const title = document.getElementById('section-bar-title');
   if (title) title.textContent = tileTitleFor(tabId);
@@ -2065,6 +2086,7 @@ function cabMineAction(act, btn) {
 function cabGoSection(tabId, group) {
   const root = document.documentElement;
   root.classList.remove('cabinet-open');
+  secFresh(tabId);
   openTileSection(tabId, group);
   try { history.pushState({ tileSection: tabId, fromCabinet: cabView }, ''); } catch (e) {}
 }
@@ -7318,6 +7340,7 @@ function pushGo(topic, fresh) {
   closeSvitloModal(); closeFuelModal();
   ['daily-zsu-modal', 'donate-modal'].forEach(id => closeModalForm(null, id));
   if (root.classList.contains('cabinet-open')) closeTileSection(true);
+  secFresh(go[0]); // рубрика, обрана раніше, сховала б нове оголошення
   openTileSection(go[0], go[1]);
   if (fresh && topic !== 'air-alarm') return;
   Object.keys(memoryDataCache).forEach(k => { memoryDataCache[k].time = 0; }); // наступні запити — свіжі, а старе лишається про запас
