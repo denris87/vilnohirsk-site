@@ -7341,7 +7341,9 @@ function initPushGo() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
     const d = (e && e.data) || {};
     if (!d.isFirebaseMessaging || d.messageType !== 'notification-clicked') return;
-    const link = String((d.fcmOptions && d.fcmOptions.link) || ''), was = echo;
+    // Адреса буває у fcmOptions.link, а буває лише в notification.click_action — Firebase і сам дивиться обидва поля
+    const beta = document.documentElement.classList.contains('beta-mode'); // друге поле — поки бета
+    const link = String((d.fcmOptions && d.fcmOptions.link) || (beta && d.notification && d.notification.click_action) || ''), was = echo;
     echo = 0;
     // Нову вкладку Firebase відкриває за посиланням сам, а за 3 с надсилає його ще й сюди — розділ уже відкрито
     if (link === PAGE_LINK && Date.now() - was < 15000) return;
