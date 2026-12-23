@@ -5963,7 +5963,7 @@ async function showDailyVolunteerAlert() {
             const n = activeItems.length;
             const headerWord = n === 1 ? 'АКТИВНИЙ ЗБІР' : (n >= 2 && n <= 4 ? `АКТИВНІ ЗБОРИ · ${n}` : `АКТИВНИХ ЗБОРІВ · ${n}`);
             const modalContent = document.getElementById('daily-zsu-content');
-            modalContent.innerHTML = `<div style="text-align: center; font-size: 38px; margin-bottom: 4px;">🇺🇦</div><div style="text-align:center; font-size: 13px; font-weight: 900; letter-spacing: 0.5px; color: #ffcc00; text-transform: uppercase; margin-bottom: 14px;">${headerWord}</div><div style="max-height: 60vh; overflow-y: auto; padding-right: 2px;">${cardsHtml}</div><button onclick="closeModalForm(null, 'daily-zsu-modal')" style="width: 100%; background: transparent; border: 1px solid rgba(255,255,255,0.2); color: rgba(255,255,255,0.8); padding: 12px; border-radius: 14px; font-weight: 700; margin-top: 6px; font-size: 14px; cursor: pointer; transition: 0.2s;">Повернутися до сайту</button>`;
+            modalContent.innerHTML = NX ? nxZsuDaily(headerWord, activeItems) : `<div style="text-align: center; font-size: 38px; margin-bottom: 4px;">🇺🇦</div><div style="text-align:center; font-size: 13px; font-weight: 900; letter-spacing: 0.5px; color: #ffcc00; text-transform: uppercase; margin-bottom: 14px;">${headerWord}</div><div style="max-height: 60vh; overflow-y: auto; padding-right: 2px;">${cardsHtml}</div><button onclick="closeModalForm(null, 'daily-zsu-modal')" style="width: 100%; background: transparent; border: 1px solid rgba(255,255,255,0.2); color: rgba(255,255,255,0.8); padding: 12px; border-radius: 14px; font-weight: 700; margin-top: 6px; font-size: 14px; cursor: pointer; transition: 0.2s;">Повернутися до сайту</button>`;
             document.getElementById('daily-zsu-modal').classList.add('active'); document.body.style.overflow = 'hidden'; localStorage.setItem('last_zsu_alert_date', today);
         }
     } catch (e) { console.error("Failed to load daily ZSU alert", e); }
@@ -6791,6 +6791,7 @@ function showUnsubscribeConfirm() {
     </div>
   `;
   
+  if (NX) nxWin(modal, '255,107,107', 'belloff');
   document.body.appendChild(modal);
   document.body.style.overflow = 'hidden';
 }
@@ -6859,6 +6860,7 @@ function showIOSInstructions() {
     </div>
   `;
   
+  if (NX) nxWin(modal, '56,189,248', 'mobile');
   document.body.appendChild(modal);
   document.body.style.overflow = 'hidden';
 }

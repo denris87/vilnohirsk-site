@@ -27,6 +27,14 @@ if (typeof OG_ICONS !== 'undefined') Object.assign(OG_ICONS, {
   info: 'M12 3.400a8.600 8.600 0 1 0 0 17.200 8.600 8.600 0 0 0 0-17.200zM12 11v5.200M12 7.700v.01',
   check: 'm4.800 12.600 4.700 4.700L19.200 7.200',
   bulb: 'M9.200 17.400h5.600M10 20.600h4M8.900 14.600a6 6 0 1 1 6.200 0c-.5.400-.7 1-.7 1.600v1.200H9.600v-1.200c0-.6-.2-1.200-.7-1.600z',
+  help: 'M12 3.4a8.6 8.6 0 1 0 0 17.2 8.6 8.6 0 0 0 0-17.2zM9.5 9.7a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2.9-1.2 1.8M12 16.6v.01',
+  store: 'M4.6 11v9h14.8v-9M3.4 8.6 5.2 4h13.6l1.8 4.6a2.9 2.9 0 0 1-5.7.3 2.9 2.9 0 0 1-5.8 0 2.9 2.9 0 0 1-5.7-.3zM10 20v-5h4v5',
+  horn: 'M4 10v4h3.4l8.6 4.4V5.600L7.400 10zM8 14.200l1.400 5.200h2.400l-1.300-4M18.800 9.400a3.600 3.600 0 0 1 0 5.200',
+  send: 'M20.4 4 3.600 10.600l5.600 2.300zM20.400 4 17 19.200l-7.800-6.300v5.600l2.900-3.300',
+  mute: 'M4 5h16v11h-8.4L7.4 19.800V16H4zM8.400 7.900l7.200 5.200',
+  belloff: 'M4.600 4.600l14.800 14.800M9.300 5.300A5.400 5.400 0 0 1 17.400 10c0 2 .3 3.400.8 4.500M6.900 8.200A5.400 5.400 0 0 0 6.600 10c0 4.600-2 6-2 6h11M10.200 19.200a2 2 0 0 0 3.600 0',
+  mobile: 'M7.600 3.400h8.800A1.600 1.600 0 0 1 18 5v14a1.600 1.600 0 0 1-1.600 1.600H7.600A1.600 1.600 0 0 1 6 19V5a1.600 1.600 0 0 1 1.600-1.600zM10.600 17.600h2.800',
+  share: 'M12 3.600v10.800M8.400 7 12 3.400 15.600 7M8 10.400H5.600v10h12.800v-10H16',
   siren: 'M7 17.400v-5a5 5 0 0 1 10 0v5M4.800 20.400h14.400v-3H4.800zM12 3.200v1.600M4.900 6l1.200 1.200M19.100 6l-1.200 1.200M2.800 11.600h1.600M19.600 11.600h1.600',
   fuel: 'M5 20.400V5.600a1.800 1.800 0 0 1 1.800-1.800h5.400A1.800 1.800 0 0 1 14 5.600v14.800M3.600 20.400h11.800M7.400 7.200h4.200v3.600H7.400zM14 11.600h1.800a1.800 1.800 0 0 1 1.800 1.800v3a1.500 1.500 0 0 0 3 0V9.200l-3-3',
   bin: 'M4.600 6.800h14.800M9.400 6.800V4.400h5.200v2.400M6.600 6.800l.9 13.200h9l.9-13.200M10.200 10.600v5.600M13.800 10.600v5.600'
@@ -158,6 +166,31 @@ function nxPhoenixGroup(items, view, withHead) {
 }
 
 // ---- Незмінні частини розділів: кнопки «Додати…», пояснення, пошук. У бета-версії — ті самі слова без емодзі ----
+// Вікна поверх сторінки (техпідтримка, банка, інструкція для iPhone, відписка): ті самі слова, рамка й сяйво
+// кольору плитки; емодзі на початку чи в кінці рядка — геть, великий смайлик зверху — у значок біля заголовка
+const nxWords = t => String(t).replace(/^[^\p{L}]+/u, '');
+function nxWin(el, rgb, icon) {
+  const box = el && el.querySelector('.custom-modal-box'), h = box && box.querySelector('.form-title');
+  if (!box) return;
+  el.classList.add('nb-form', 'nb-win'); el.style.setProperty('--rgb', rgb); box.removeAttribute('style');
+  Array.from(box.children).forEach(c => { if (/^\p{Extended_Pictographic}\uFE0F?$/u.test(c.textContent.trim())) c.remove(); });
+  if (h && icon) { const name = nxWords(h.textContent); h.removeAttribute('style'); h.innerHTML = ogIcon(icon) + '<span></span>'; h.lastChild.textContent = name; }
+  const texts = [], w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) texts.push(w.currentNode);
+  texts.forEach(t => {
+    if (t.data.trim() === '⬆') { const i = document.createElement('i'); i.innerHTML = ogIcon('share'); t.replaceWith(i.firstChild); return; }
+    t.data = t.data.replace(/^(\s*)\p{Extended_Pictographic}\uFE0F?\s*/u, '$1').replace(/\s*\p{Extended_Pictographic}\uFE0F?(\s*)$/u, '$1');
+  });
+}
+// Щоденне вікно «Активний збір»: коротко — назва, скільки зібрано, банка
+function nxZsuDaily(word, items) {
+  const num = v => parseInt(String(v == null ? '' : v).replace(/\D/g, ''), 10) || 0, sum = v => v.toLocaleString('uk-UA') + ' ₴';
+  return `<h3 class="form-title">${ogIcon('heart')}<span>${escapeHTML(word.charAt(0) + word.slice(1).toLowerCase())}</span></h3><div class="nb-scroll">${items.map(x => {
+    const jar = /^https?:\/\//i.test(ogClean(x.jar_url)) ? ogClean(x.jar_url) : '', got = num(x.collected), goal = num(x.goal), pct = goal > 0 ? Math.min(Math.round(got / goal * 100), 100) : 0;
+    return `<article class="nb"><h3>${escapeHTML(x.title || 'ЗБІР НА ЗСУ')}</h3>${x.description ? `<div class="og-text">${nl2br(ogClean(x.description))}</div>` : ''}${goal > 0 ? `<div class="nb-bar" role="img" aria-label="Зібрано ${pct}%"><i style="width:${pct}%"></i></div><div class="nb-sum"><span>Зібрано: <b>${sum(got)}</b></span><span>Ціль: ${sum(goal)}</span></div>` : ''}${jar ? `<a class="nb-pay" href="${escapeHTML(jar)}" target="_blank" rel="noopener">${ogIcon('gift')}Підтримати банку</a>` : ''}</article>`;
+  }).join('')}</div><button type="button" class="nb-btn" onclick="closeModalForm(null, 'daily-zsu-modal')">Повернутися до сайту</button>`;
+}
+
 function nxStatic() {
   const $ = s => document.querySelector(s);
   const put = (s, html) => { const el = $(s); if (el) { el.removeAttribute('style'); el.innerHTML = html; } return el; };
@@ -189,7 +222,7 @@ function nxStatic() {
   // Форми подачі: колір свого розділу, ті самі слова без емодзі
   const forms = { 'blabla-modal': ['blablacar', 'car'], 'flea-modal': ['flea-market-tab', 'box'], 'lost-modal': ['lost-found-tab', 'search'], 'job-modal': ['jobs-tab', 'firm'], 'estate-modal': ['estate-tab', 'home'], 'promo-modal': ['alert-promos', 'tag'] };
   Object.keys(forms).forEach(id => {
-    const el = document.getElementById(id), h = el && el.querySelector('.form-title'), words = t => t.replace(/^[^\p{L}]+/u, '');
+    const el = document.getElementById(id), h = el && el.querySelector('.form-title'), words = nxWords;
     if (!h) return;
     el.classList.add('nb-form'); el.style.setProperty('--rgb', NX_RGB[forms[id][0]]);
     const name = words(h.textContent); // escapeHTML ще немає: app.js завантажується наступним
@@ -201,6 +234,14 @@ function nxStatic() {
       if (t && t.nodeType === 3) { t.textContent = words(t.textContent); box.insertAdjacentHTML('afterbegin', ogIcon(x[1])); }
     });
   });
+  nxWin($('#feedback-modal'), '46,229,157'); nxWin($('#donate-modal'), '255,77,121'); nxWin($('#daily-zsu-modal'), '56,189,248');
+  const chips = { bug: 'alert', question: 'help', idea: 'bulb', place: 'store', ads: 'horn', cabinet: 'user', telegram: 'send', none: 'mute' };
+  document.querySelectorAll('#feedback-modal .sup-chip').forEach(c => {
+    const i = c.querySelector('input'), t = c.querySelector('span');
+    if (i && t && chips[i.value]) t.insertAdjacentHTML('afterbegin', ogIcon(chips[i.value]));
+  });
+  const cap = $('#feedback-modal .captcha-label');
+  if (cap) cap.insertAdjacentHTML('afterbegin', ogIcon('shield'));
   ['pb-search', 'sm-search'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
