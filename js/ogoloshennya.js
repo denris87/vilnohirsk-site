@@ -167,7 +167,7 @@ function ogSalary(job) { const s = ogClean(job.salary); return !s || s === '-' ?
 function ogJobCard(job, id) {
   ogItems.set(id, { kind: 'job', item: job });
   const src = jobSourceKey(job), vip = job.isVip || job.vip, date = ogDate(job.date), firm = ogFirm(job);
-  const nx = typeof nxOn === 'function' && nxOn(), title = escapeHTML(ogCap(job.title) || 'Без назви'); // nx — бета: js/rozdily.js
+  const nx = typeof nxOn === 'function' && nxOn(), title = escapeHTML(ogCap(job.title) || 'Без назви'); // nx — розділи неоном: js/rozdily.js
   return `<button type="button" class="og-c og-cj${vip ? ' og-vip' : ''}" style="--rgb:${OG_COLORS[ogJobColor(job)]}" data-og="${escapeHTML(id)}" aria-haspopup="dialog">
     <span class="og-top"><span class="og-src">${ogIcon(src)}${escapeHTML(JOB_SOURCES[src].badge)}</span>${date ? `<span class="og-date">${escapeHTML(date)}</span>` : ''}</span>
     <span class="og-name">${nx ? nxSoft(title) : title}${job.isNewItem ? NEW_BADGE_HTML : ''}</span>

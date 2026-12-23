@@ -54,9 +54,11 @@ let phonebookRawData = [];
 let isPageVisible = true;
 
 // === РОЗДІЛИ НА ТЕХНІЧНОМУ ОБСЛУГОВУВАННІ ===
-// Бета-версія (?tiles=1): розділи неоном — шаблони в js/rozdily.js, вигляд у css/rozdily.css. NX — чи бета зараз;
-// nxI — емодзі для звичайної версії, тонкий світний значок — для бети
+// Розділи неоном (для всіх з 23.12.2026): шаблони — js/rozdily.js, вигляд — css/neon.css і css/rozdily.css з класом
+// html.neon. NX — чи шаблони на місці: файл не завантажився або старий браузер його не зрозумів — клас знімаємо,
+// і весь сайт показує себе по-старому. nxI — тонкий світний значок, а без неону — емодзі
 const NX = typeof nxOn === 'function' && nxOn();
+if (!NX) document.documentElement.classList.remove('neon');
 const nxI = (emoji, icon) => (NX ? ogIcon(icon) : emoji);
 
 // Тимчасово вимкнені розділи: замість змісту — картка «🛠 Технічне обслуговування», на плитці — значок 🛠.
@@ -4052,12 +4054,10 @@ function toggleShop(detailsId, tileElement) {
   if (!isOpen) { dropdown.classList.add('open'); tileElement.classList.add('tile-active'); const grid = tileElement.closest('.shops-tile-grid'); if (grid) { setTimeout(() => { grid.style.paddingBottom = (dropdown.scrollHeight + 15) + 'px'; }, 50); } }
 }
 
-// «Магазини» й «Акції»: неонові картки й вікно для читання замість шторки (js/ogoloshennya.js). Поки бета
-function shopsNew() { return typeof ogShopCard === 'function' && document.documentElement.classList.contains('beta-mode'); }
-
+// «Магазини» й «Акції»: неонові картки й вікно для читання замість шторки (js/ogoloshennya.js)
 function renderShops(shopsData) {
   const container = document.getElementById('shopping-list-content');
-  if (shopsNew()) {
+  if (NX) {
     container.innerHTML = `<div class="og-note og-mid">Якщо бажаєте додати свій магазин, пишіть у Telegram <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a></div><div class="og-g og-gf">${shopsData.map((shop, i) => ogShopCard(shop, 'shop-detail-' + i)).join('')}</div>`;
     return;
   }
@@ -4108,7 +4108,7 @@ async function loadShopsData() {
 function renderPromosList(items) {
   const cont = document.getElementById('promos-list-content');
   if (!items || !items.length) { cont.innerHTML = NX ? nxEmpty('tag', 'Активних пропозицій немає') : '<div class="empty-msg">Активних пропозицій немає</div>'; return; }
-  if (shopsNew()) { cont.innerHTML = `<div class="og-g og-gf">${items.map((item, i) => ogPromoCard(item, 'promo-detail-' + i)).join('')}</div>`; return; }
+  if (NX) { cont.innerHTML = `<div class="og-g og-gf">${items.map((item, i) => ogPromoCard(item, 'promo-detail-' + i)).join('')}</div>`; return; }
   let html = '<div class="shops-tile-grid">';
   items.forEach((item, i) => {
     const id = 'promo-detail-' + i; 
@@ -4441,7 +4441,7 @@ async function loadTrainsData(){
       let changedTrains = [];
       const changed = [];
       const soonFrom = [], soonUntil = []; // новий розклад, що ще не діє (from), і до якого дня курсують нинішні рейси (until)
-      const rows = []; // бета: рейси парами (nxPairs)
+      const rows = []; // рейси парами (nxPairs)
 
       // Двійник з новим розкладом записаний у файлі з «new» у номері («6018 new») — на сайті номер без нього
       const cleanNum = (num) => String(num || '').replace(/new/ig, '').replace(/[\s\-_]+$/,'').trim();
@@ -4611,7 +4611,7 @@ const LONG_TRAINS_PINNED = ['38', '42', '41', '37'];
 function longTrainPlate(x, today) {
   const dmy = (p) => {
     const s = p.iso.split('-').reverse().join('.'), year = '.' + today.slice(0, 4);
-    return NX && s.endsWith(year) ? `${s.slice(0, -5)}<span class="nx-full">${year}</span>` : s; // бета: на телефоні — без поточного року
+    return NX && s.endsWith(year) ? `${s.slice(0, -5)}<span class="nx-full">${year}</span>` : s; // на телефоні — без поточного року
   };
   const until = parseScheduleDate(x.until), from = parseScheduleDate(x.from), badgeUntil = parseScheduleDate(x.badgeUntil);
   if (until && today > until.iso) return { gone: true };
@@ -4638,7 +4638,7 @@ async function loadLongTrainsData() {
       // Дата теж у підписі: опівночі плашки змінюються, навіть якщо дані з кешу ті самі
       const today = getKyivDateISO();
       if (!dataChanged('render_longtrains', { today, trains: sortedTrains })) return; // без змін — не закриваємо відкриті деталі
-      const rows = []; // бета: рейси парами (nxPairs)
+      const rows = []; // рейси парами (nxPairs)
       sortedTrains.forEach((x,i) => {
         if(!x) return; const id = "lt-" + i; const sm = x.stops ? x.stops.map(s => [s.station, s.time]) : [];
         // Плашка зміни розкладу з сервера: «КУРСУЄ до …» (старий) або «НОВИЙ з …» (новий)
@@ -5112,7 +5112,7 @@ async function loadBusesData(){
     const d = await fetchCachedJson("https://vilnohirskbuses-production.up.railway.app/api/buses", 'buses_api', 30);
     if(d&&d.buses) {
       let h = `<div class="table-head"><div>Тип</div><div>Маршрут</div><div>Статус</div></div>`;
-      const rows = []; // бета: маршрути парами (nxPairs)
+      const rows = []; // маршрути парами (nxPairs)
       d.buses.forEach((b,i) => {
         if(!b) return; const id = "bus-" + i; let ch = '';
         if(b.directions) b.directions.forEach((dir, dIdx) => {
