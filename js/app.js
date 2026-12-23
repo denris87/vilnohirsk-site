@@ -7317,6 +7317,10 @@ async function pushSvitlo(fresh) {
   if (!fresh) await loadSvitloData();
   await pushReady(() => currentSvitloData);
   tileAction('svitlo');
+  // Сповіщення — про найсвіжіший графік: якщо він на завтра, одразу «Завтра», навіть коли людина його вже бачила.
+  // Її черги в ньому ще немає — лишається «Сьогодні», як і в самому вікні
+  const next = svitloNextData();
+  if (next && document.getElementById('sv-body') && (svitloMyQueue(next) || !svitloMyQueue(svitloTodayData()))) { svitloModalDay = 'next'; renderSvitloModal(); }
 }
 // Ціни на пальне: на новій головній їх немає, лише в цьому вікні
 async function pushFuel() {
