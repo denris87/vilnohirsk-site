@@ -1,0 +1,122 @@
+/* Неонова головна (23.12.2026, поки бета: ?tiles=1 — «неоновые плитки всех разделов… чтобы было все чисто с неонами»).
+   Усі плитки однакові: темно-синє скло, як у картках «Вакансій», рамка й сяйво кольору розділу (--c, --rgb), тонкий
+   світний значок, число нового — завжди у верхньому правому куті. Діє лише з класом html.beta-mode; у звичайних
+   відвідувачів — старі плитки й старі значки (.ox), а нові (.nx) сховані просто в розмітці.
+   Без :is() — старі айфони його не знають і викинули б ціле правило. */
+
+/* Тло — той самий синій, що й на екранах розділів і в рядку стану телефона: на яскравому зелено-блакитному сяйва не видно */
+html.beta-mode{--nt:#0f1c33}
+html.beta-mode body{background:linear-gradient(170deg,#1e3c72 0%,#2a5298 45%,#0d5f9e 100%) fixed;animation:none}
+
+/* Значки: старі ховаємо, нові світяться, як трубки */
+html.beta-mode .tile-home .ox{display:none}
+html.beta-mode .tile-home .nx{display:block!important}
+html.beta-mode .tile-home .th-ico3.nx{display:inline-flex!important;gap:4px}
+html.beta-mode .tile-home .th-ico4.nx{display:grid!important;grid-template-columns:repeat(2,18px);gap:3px;margin:0 -4.5px}
+html.beta-mode .th-ico3.nx svg{width:24px;height:24px}
+html.beta-mode .th-ico4.nx svg{width:18px;height:18px}
+html.beta-mode .th-tile svg,html.beta-mode .th-mini-b svg,html.beta-mode .cab-tiles .th-tile::before{filter:drop-shadow(0 0 3px rgba(var(--rgb),0.8)) drop-shadow(0 0 9px rgba(var(--rgb),0.55))}
+html.beta-mode .th-tile .th-pill svg{filter:none}
+
+/* Плитка (на головній і в кабінеті) */
+html.beta-mode .th-grid{gap:11px;grid-auto-rows:85px}
+html.beta-mode .tile-home .th-grid{padding-top:9px}
+html.beta-mode .th-tile,html.beta-mode .th-alarm{--nl:rgba(var(--rgb),0.23),rgba(var(--rgb),0.15) 26%,rgba(var(--rgb),0.07) 52%,rgba(var(--rgb),0.02) 76%,transparent}
+html.beta-mode .th-tile{background:radial-gradient(170px 130px at 30px 50%,var(--nl)),var(--nt);border:1.5px solid rgba(var(--rgb),0.95);
+  box-shadow:0 0 0 2px rgba(var(--rgb),0.15),0 0 18px rgba(var(--rgb),0.45),inset 0 0 16px rgba(var(--rgb),0.1);color:#fff;transition:transform 0.12s ease,box-shadow 0.18s ease}
+@media (hover:hover){html.beta-mode .th-tile:hover{box-shadow:0 0 0 3px rgba(var(--rgb),0.26),0 0 28px rgba(var(--rgb),0.7),inset 0 0 18px rgba(var(--rgb),0.14)}}
+html.beta-mode .th-tile.th-on{box-shadow:0 0 0 2px rgba(var(--rgb),0.45),0 0 28px rgba(var(--rgb),0.8),inset 0 0 18px rgba(var(--rgb),0.16)}
+html.beta-mode .th-tile:active{box-shadow:0 0 0 3px rgba(var(--rgb),0.34),0 0 32px rgba(var(--rgb),0.85),inset 0 0 22px rgba(var(--rgb),0.2)}
+html.beta-mode .th-d{color:rgba(255,255,255,0.76)}
+/* Приглушений бузковий поруч із чистими кольорами здавався сірим */
+html.beta-mode .tile-home [data-merge="transport"],html.beta-mode .cab-tiles [data-act="view-me"]{--c:#B48CFF!important;--rgb:180,140,255!important}
+@media (prefers-reduced-motion:reduce){html.beta-mode .th-tile{transition:none}}
+
+/* Число нового — у верхньому правому куті кожної плитки: назва з ним не переноситься на другий рядок */
+html.beta-mode .tile-home .th-l>.th-badges{position:absolute;top:6px;right:6px;margin:0}
+html.beta-mode .th-tile .th-pill{background:var(--c);color:#061631;box-shadow:0 0 10px rgba(var(--rgb),0.6)}
+html.beta-mode [data-merge="news"] .th-pill-seg,html.beta-mode [data-merge="news"] .th-pill-div{display:none}
+html.beta-mode [data-merge="news"] .th-pill-sum{display:inline}
+
+/* Табло «Графік світла» й «Електрички» */
+html.beta-mode .th-bd-tag{box-shadow:0 0 12px rgba(var(--rgb),0.65)}
+html.beta-mode .th-bd-num{text-shadow:0 0 5px rgba(var(--rgb),0.5),0 0 18px rgba(var(--rgb),0.75)}
+/* Графік оновили, а людина ще не дивилась: світиться сильніше за інші */
+html.beta-mode .th-tile.th-svitlo-new{border-color:#ffcc00;box-shadow:0 0 0 2px rgba(255,204,0,0.45),0 0 28px rgba(255,204,0,0.8),inset 0 0 18px rgba(255,204,0,0.16)}
+
+/* «Проблеми міста» й «ФЕНІКС» — такі самі, лише своїм кольором */
+html.beta-mode .th-tile.th-pr{--c:#FF8A3D!important;--rgb:255,138,61!important;gap:11px;padding:10px 14px}
+html.beta-mode .th-tile.th-pr>svg{width:34px;height:34px;margin:0 -2px;padding:0;border-radius:0;background:none;box-shadow:none;color:var(--c)}
+html.beta-mode .th-pr .th-txt{position:static} /* щоб число стало в куті плитки, а не напису */
+html.beta-mode .th-pr .th-l{color:#fff}
+html.beta-mode .th-pr .th-d{color:rgba(255,255,255,0.78)}
+/* Праворуч — шлях до мітки на мапі, тим самим неоном; де поруч із текстом тісно, його немає */
+html.beta-mode .th-pr::after{right:16px;width:66px;height:48px;opacity:0.85;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 74 54' fill='none' stroke='%23FF8A3D' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 49C13 35 23 53 34 43S50 37 58 34' stroke-width='2.4' stroke-dasharray='.1 6.6'/%3E%3Cpath d='M60 3c-6 0-10.500 4.500-10.500 10.200C49.500 20.500 60 30 60 30s10.500-9.500 10.500-16.800C70.500 7.500 66 3 60 3z' stroke-width='2'/%3E%3Ccircle cx='60' cy='13.400' r='3.500' stroke-width='2'/%3E%3C/svg%3E");filter:drop-shadow(0 0 4px rgba(255,138,61,0.85))}
+html.beta-mode .th-ph svg{color:var(--c)}
+
+/* На обслуговуванні чи поки недоступна — неон вимкнено */
+html.beta-mode .th-tile.th-maint,html.beta-mode .th-tile.th-off{opacity:1;border-color:rgba(255,255,255,0.24);background:var(--nt);box-shadow:none}
+html.beta-mode .th-tile.th-maint>svg,html.beta-mode .th-tile.th-off>svg{color:rgba(255,255,255,0.5);filter:none;opacity:1}
+html.beta-mode .th-tile.th-maint .th-l,html.beta-mode .th-tile.th-off .th-l{color:rgba(255,255,255,0.72)}
+html.beta-mode .th-tile.th-maint .th-d,html.beta-mode .th-tile.th-off .th-d{color:rgba(255,255,255,0.62)}
+html.beta-mode .th-tile .th-pill.th-pill-maint{background:#ffcc00;box-shadow:none}
+
+/* Шапка, бігучий рядок, тривога */
+html.beta-mode .th-brand b{text-shadow:0 0 9px rgba(120,190,255,0.8),0 0 28px rgba(64,150,255,0.7)}
+html.beta-mode .th-acc{background:var(--nt);color:#fff;border:1.5px solid rgba(255,255,255,0.9);box-shadow:0 0 0 2px rgba(190,220,255,0.15),0 0 18px rgba(160,205,255,0.5)}
+html.beta-mode .th-acc:focus-visible{outline-color:#fff}
+html.beta-mode .th-acc-ico{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E") no-repeat center/19px,rgba(255,255,255,0.14)}
+html.beta-mode .th-acc-ico svg{display:none}
+html.beta-mode .th-acc-s{color:rgba(255,255,255,0.76)}
+html.beta-mode .th-acc-badge{top:-8px;right:-8px}
+html.beta-mode .tile-home .ticker-wrap{position:relative;background:var(--nt);border-color:rgba(255,255,255,0.22);box-shadow:none}
+/* Рядок м'яко з'являється й зникає біля країв, а не обрізається посеред літери */
+html.beta-mode .tile-home .ticker-wrap::before,html.beta-mode .tile-home .ticker-wrap::after{content:'';position:absolute;z-index:1;top:0;bottom:0;left:0;width:26px;background:linear-gradient(90deg,var(--nt) 20%,rgba(15,28,51,0));pointer-events:none}
+html.beta-mode .tile-home .ticker-wrap::after{left:auto;right:0;transform:scaleX(-1)}
+html.beta-mode .ticker-item{text-shadow:none}
+html.beta-mode .th-alarm.al-strip{background:var(--nt);border:1.5px solid rgba(var(--rgb),0.85);box-shadow:0 0 0 2px rgba(var(--rgb),0.13),0 0 16px rgba(var(--rgb),0.38)}
+html.beta-mode .th-alarm.al-board{background:radial-gradient(240px 150px at 60px 50%,var(--nl)),var(--nt);border:1.5px solid var(--c)}
+
+/* Кнопки під плитками й соцмережі */
+html.beta-mode .th-mini{gap:11px;margin-top:13px}
+html.beta-mode .th-mini-b{background:var(--nt);border:1.5px solid rgba(var(--rgb),0.85);box-shadow:0 0 0 2px rgba(var(--rgb),0.13),0 0 16px rgba(var(--rgb),0.36)}
+html.beta-mode .connect-card{padding-top:16px;background:var(--nt);border-color:rgba(255,255,255,0.22);box-shadow:none}
+html.beta-mode .connect-divider{margin-top:0;color:rgba(255,255,255,0.72)}
+html.beta-mode .connect-card .social-link{--rgb:42,171,238;background:none;border:1.5px solid rgba(var(--rgb),0.95);color:rgb(var(--rgb));box-shadow:0 0 0 2px rgba(var(--rgb),0.15),0 0 16px rgba(var(--rgb),0.45)}
+html.beta-mode .connect-card .social-link.fb{--rgb:90,155,255}
+html.beta-mode .connect-card .social-link.ig{--rgb:255,96,158}
+html.beta-mode .connect-card .social-link svg{filter:drop-shadow(0 0 6px rgba(var(--rgb),0.6))}
+
+/* Плитки кабінету: ті самі тонкі значки (у «Моїх зверненнях» такий уже є) */
+html.beta-mode .cab-tiles [data-act="view-push"]{--ci:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFCC00' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 21a2 2 0 0 0 3.4 0'/%3E%3Cpath d='M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.4 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33'/%3E%3C/svg%3E")}
+html.beta-mode .cab-tiles [data-act="view-ads"]{--ci:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300FF9C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z'/%3E%3Cpath d='M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14'/%3E%3Cpath d='M8 6v8'/%3E%3C/svg%3E")}
+html.beta-mode .cab-tiles [data-act="view-fav"]{--ci:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFD54A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11.53 2.3a.53.53 0 0 1 .95 0l2.31 4.67a2.12 2.12 0 0 0 1.6 1.17l5.16.75a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.91l5.16-.75a2.12 2.12 0 0 0 1.6-1.17z'/%3E%3C/svg%3E")}
+html.beta-mode .cab-tiles [data-act="view-me"]{--ci:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B48CFF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 21a6 6 0 0 0-12 0'/%3E%3Ccircle cx='12' cy='11' r='4'/%3E%3Crect width='18' height='18' x='3' y='3' rx='2.5'/%3E%3C/svg%3E")}
+html.beta-mode .cab-tiles [data-act="view-support"]{--ci:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300E5FF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z'/%3E%3Cpath d='M21 16v2a4 4 0 0 1-4 4h-5'/%3E%3C/svg%3E")}
+html.beta-mode .cab-tiles [data-act="view-push"]::before,html.beta-mode .cab-tiles [data-act="view-ads"]::before,html.beta-mode .cab-tiles [data-act="view-fav"]::before,html.beta-mode .cab-tiles [data-act="view-me"]::before,html.beta-mode .cab-tiles [data-act="view-support"]::before{content:'';flex:0 0 auto;width:28px;height:28px;background:var(--ci) center/contain no-repeat}
+html.beta-mode .cab-tiles [data-act="view-push"]>svg,html.beta-mode .cab-tiles [data-act="view-ads"]>svg,html.beta-mode .cab-tiles [data-act="view-fav"]>svg,html.beta-mode .cab-tiles [data-act="view-me"]>svg,html.beta-mode .cab-tiles [data-act="view-support"]>svg{display:none}
+
+/* Вужчі телефони: рамка й проміжки з'їли б 2–3 px, і «Потяги • Автобуси» переносились би — повертаємо їх полями.
+   Значки й назви в усіх рядах — на одних лініях */
+@media (max-width:411px){html.beta-mode .tile-home .th-w2,html.beta-mode .tile-home .th-w4{padding-left:12px;padding-right:12px}}
+@media (max-width:389px){
+  html.beta-mode .th-pr::after{display:none}
+  html.beta-mode .tile-home .th-w2{padding-right:8px}
+  html.beta-mode .tile-home .th-tile>svg.nx{width:28px;height:28px}
+  html.beta-mode .tile-home .th-ico4.nx{margin:0 -5.5px}
+  html.beta-mode .tile-home .th-pr>svg{margin:0 -3px}
+}
+@media (max-width:374px){
+  html.beta-mode .th-grid,html.beta-mode .th-mini{gap:10px}
+  html.beta-mode .tile-home .th-w2,html.beta-mode .tile-home .th-w4{padding-left:10px;padding-right:7px;gap:8px}
+  html.beta-mode .th-alarm.al-strip{gap:7px;padding-left:12px;padding-right:12px}
+  html.beta-mode .tile-home .th-l>.th-badges{top:4px}
+  html.beta-mode .tile-home .th-l>.th-badges .th-pill{min-width:16px;height:16px;padding:0 5px;font-size:10px}
+}
+@media (max-width:349px){
+  html.beta-mode .tile-home [data-tab="alert-volunteers"]:has(.th-pill) .th-txt{padding-top:14px} /* назва тут у два рядки — під числом */
+  html.beta-mode .th-acc{flex-shrink:0}
+  html.beta-mode .th-mini-b{gap:5px;padding:0 6px;font-size:11.5px}
+  html.beta-mode .th-tile.th-board{padding-left:8px;padding-right:6px}
+}
+@media (min-width:480px) and (max-width:599px){html.beta-mode .tile-home [data-merge="news"] .th-l{padding-top:4px} html.beta-mode .tile-home [data-merge="news"] .th-l>.th-badges{top:3px}}
