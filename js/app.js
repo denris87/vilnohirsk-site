@@ -1297,7 +1297,7 @@ function svitloBoard(state, unseen) {
     return `<span class="th-qc"><b style="color:${svitloColor(x.p)}">${escapeHTML(String(x.q.queue))}</b>${s.kind === 'unknown' ? '<span class="th-q-na">час — у вікні</span>' : svitloMiniBar(s.merged, now)}</span>`;
   });
   const head = `<span class="th-side-h">Черги ${off === 1 ? 'на завтра' : off > 1 ? 'на ' + ddmm : 'сьогодні'}</span>`;
-  const pick = unseen ? '<b class="th-bd-upd">графік оновлено</b>' : 'оберіть свою чергу ›';
+  const pick = unseen ? '<b class="th-bd-upd">графік оновлено</b>' : typeof kbAllQ === 'function' && kbAllQ() ? 'графік усіх черг ›' : 'оберіть свою чергу ›';
   if (live.noOutages) return { cap: cap('відключень немає', 'th-bd-on'), num: ddmm || '--', foot: pick, side: head + '<span class="th-side-f">Усі черги без відключень</span>' };
   const n = queues.filter(x => x.slots.length).length;
   return { cap: cap(`відключення ${ddmm}`, 'th-bd-amb'), num: `${n} <small>${pluralUk(n, 'черга', 'черги', 'черг')}</small>`, foot: pick,
@@ -2950,9 +2950,8 @@ function svitloQueueId(p, q) { return String(p.name) + '|' + String(q.queue); }
 function getSvitloChoice() { try { return localStorage.getItem(SVITLO_QUEUE_KEY) || ''; } catch (e) { return ''; } }
 function setSvitloChoice(id) { try { if (id) localStorage.setItem(SVITLO_QUEUE_KEY, id); else localStorage.removeItem(SVITLO_QUEUE_KEY); } catch (e) {} pushQueueSync(); }
 
-// Обрана черга, якщо вона є в поточному графіку: { id, queue, slots }
-function svitloMyQueue(data) {
-  const id = getSvitloChoice();
+// Обрана черга (чи інша — за id), якщо вона є в поточному графіку: { id, queue, slots }
+function svitloMyQueue(data, id = getSvitloChoice()) {
   if (!id || !data || !Array.isArray(data.providers)) return null;
   for (const p of data.providers) {
     for (const q of (Array.isArray(p.queues) ? p.queues : [])) {

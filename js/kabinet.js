@@ -34,8 +34,20 @@ function kbPut(el, html) {
   Object.keys(keep).forEach(id => { const i = document.getElementById(id); if (i && !i.value) i.value = keep[id]; });
 }
 
+// ---- «Усі черги» (поки в беті) ----
+// Людина не прив'язана до однієї черги: сповіщення приходять про зміни в будь-якій. На сервер іде порожня черга — таким
+// Notify.gs і так надсилає про всі; тут лише запам'ятовуємо, що це свідомий вибір, а не «ще не обрано»
+const KB_ALL_KEY = 'svitlo_all';
+const kbBeta = () => document.documentElement.classList.contains('beta-mode');
+function kbAllQ() { try { return kbBeta() && !getSvitloChoice() && localStorage.getItem(KB_ALL_KEY) === '1'; } catch (e) { return false; } }
+function kbQueueSet(id) {
+  if (!id) { try { localStorage.setItem(KB_ALL_KEY, '1'); } catch (e) {} }
+  setSvitloChoice(id); renderSvitloAll();
+}
+
 // ---- Світло у вашій черзі просто зараз ----
-// st: on — є, off — немає, '' — не знаємо. big, l1, l2 — напис над будинком; bar — смуга доби; more — що далі
+// st: on — є, off — немає, '' — не знаємо. big, l1, l2 — напис над будинком; bar — смуга доби; more — що далі;
+// для «Усіх черг» замість bar — rows: смуга на кожну
 function kbLight() {
   const h = getKyivNow().getHours();
   const hello = h < 5 ? 'Доброї ночі' : h < 11 ? 'Доброго ранку' : h < 17 ? 'Доброго дня' : h < 23 ? 'Доброго вечора' : 'Доброї ночі';
@@ -43,7 +55,7 @@ function kbLight() {
   if (!svitloKnown) return say('Графік світла завантажується…');
   if (!svitloTileState) return say('Графік світла зараз не публікується');
   const id = getSvitloChoice(), q = id.split('|').pop();
-  if (!id) return say('Оберіть свою чергу світла');
+  if (!id) return kbAllQ() ? kbLightAll(say) : say('Оберіть свою чергу світла');
   const live = svitloTodayData() || svitloTileState, off = svitloDayOffset(live.updated), my = svitloMyQueue(live);
   if (off != null && off < 0) return say('Новий графік ще не вийшов', `останній — на ${svitloDdMm(live.updated)}`, { q: q });
   if (!my) return say(`Графіка черги ${q} ще немає`, '', { q: q });
@@ -53,13 +65,8 @@ function kbLight() {
     const day = off === 1 ? 'Завтра' : svitloDdMm(live.updated);
     return say(cur.merged.length ? `${day} вимкнуть о ${svitloClock(cur.first)}` : `${day} без відключень`, '', { q: q, bar: { off: cur.merged, now: null, day: day }, more: kbRest(cur.merged, `${day} без світла`) });
   }
-  // Сьогодні й завтра однією стрічкою: відключення через північ — одне
   const nd = svitloNextData(), nm = nd ? svitloMyQueue(nd) : null, nst = nm ? svitloQueueState(nm.slots, 1) : null, known = !!nst && nst.kind !== 'unknown';
-  const all = cur.merged.map(r => r.slice());
-  if (known) nst.merged.forEach(r => {
-    const last = all[all.length - 1];
-    if (r[0] === 0 && last && last[1] === 1440) last[1] += r[1]; else all.push([1440 + r[0], 1440 + r[1]]);
-  });
+  const all = kbTape(cur, nst);
   const now = svitloNowMin(), hit = all.find(r => now < r[1]), dark = !!hit && now >= hit[0];
   const at = m => (m > 1440 ? 'завтра о ' : 'о ') + svitloClock(m > 1440 ? m - 1440 : m);
   const later = all.filter(r => r[0] > now), today = later.filter(r => r[0] < 1440), tmr = later.filter(r => r[0] >= 1440), over = all.some(r => r[0] < 1440 && r[1] > 1440);
@@ -71,6 +78,39 @@ function kbLight() {
   else if (hit) { v.l1 = 'вимкнуть ' + at(hit[0]); v.l2 = 'через ' + svitloDur(hit[0] - now); }
   else v.l1 = cur.merged.length ? 'сьогодні більше не вимкнуть' : 'сьогодні без відключень';
   return v;
+}
+// Сьогодні й завтра однією стрічкою: відключення через північ — одне
+function kbTape(cur, nst) {
+  const all = cur.merged.map(r => r.slice());
+  if (nst && nst.kind !== 'unknown') nst.merged.forEach(r => {
+    const last = all[all.length - 1];
+    if (r[0] === 0 && last && last[1] === 1440) last[1] += r[1]; else all.push([1440 + r[0], 1440 + r[1]]);
+  });
+  return all;
+}
+// «Усі черги»: у скількох світло є просто зараз, а в кожній — смуга доби й до котрої так буде.
+// lit — скільки вікон у будинку світиться: чверть, половина, три чверті (1–3) чи всі, як завжди (4)
+function kbLightAll(say) {
+  const live = svitloTodayData() || svitloTileState, off = svitloDayOffset(live.updated), ahead = off > 0;
+  if (off != null && off < 0) return say('Новий графік ще не вийшов', `останній — на ${svitloDdMm(live.updated)}`, { all: true });
+  const now = ahead ? null : svitloNowMin(), nd = ahead ? null : svitloNextData();
+  const rows = kbQueues().map(x => {
+    const my = svitloMyQueue(live, x.id), cur = my && svitloQueueState(my.slots, off), nm = nd && svitloMyQueue(nd, x.id), row = { q: x.q, st: '', off: null, now: now, till: '' };
+    if (!cur || cur.kind === 'unknown') return Object.assign(row, { till: cur ? my.slots.join(', ') : 'графіка ще немає' });
+    row.off = cur.merged;
+    if (ahead) return Object.assign(row, { till: cur.merged.length ? 'з ' + svitloClock(cur.first) : 'світло є' });
+    const hit = kbTape(cur, nm && svitloQueueState(nm.slots, 1)).find(r => now < r[1]), dark = !!hit && now >= hit[0], end = hit ? hit[dark ? 1 : 0] : Infinity;
+    // Завтрашню годину пишемо, лише коли її не сплутати із сьогоднішньою
+    return Object.assign(row, { st: dark ? 'off' : 'on', till: end - now < 1440 ? 'до ' + svitloClock(end > 1440 ? end - 1440 : end) : dark ? 'весь день' : 'світло є' });
+  });
+  const x = { all: true, rows: rows, day: !ahead ? 'Сьогодні' : off === 1 ? 'Завтра' : svitloDdMm(live.updated) };
+  if (ahead) {
+    const have = rows.filter(r => r.off), n = have.filter(r => r.off.length).length;
+    return say(n ? `${x.day} відключення` : `${x.day} без відключень`, n ? (n === have.length ? 'в усіх чергах' : `в ${n} з ${have.length} черг`) : '', x);
+  }
+  const have = rows.filter(r => r.st), on = have.filter(r => r.st === 'on').length;
+  if (!have.length) return say('Сьогодні є відключення', '', x);
+  return Object.assign(say(on === have.length || !on ? 'в усіх чергах' : `в ${on} з ${have.length} черг`, '', x), { st: on ? 'on' : 'off', big: on ? 'Світло є' : 'Світла немає', lit: Math.max(1, Math.round(on / have.length * 4)) });
 }
 // «Далі без світла: 15:30–22:30, 23:00–02:00» — [напис, години]; години не розриваються між рядками
 function kbRest(list, name) {
@@ -84,9 +124,15 @@ function kbQueues() {
   })));
   return out.sort((a, b) => parseFloat(a.q) - parseFloat(b.q));
 }
-function kbQueueBtns() {
-  const id = getSvitloChoice(), qs = kbQueues();
-  return qs.length ? `<div class="kb-qs" role="group" aria-label="Ваша черга світла">${qs.map(x => `<button type="button" class="kb-qb${x.id === id ? ' on' : ''}" data-act="kb-q-set" data-id="${escapeHTML(x.id)}" aria-pressed="${x.id === id}"><b>${escapeHTML(x.q)}</b><small>${escapeHTML(String(x.p.name))}</small></button>`).join('')}</div>` : '';
+// all — чи підсвічувати «Усі»: у «Сповіщеннях» — коли черги не обрано (тоді вони й приходять про всі)
+function kbQueueBtns(all) {
+  const id = getSvitloChoice(), qs = kbQueues(), beta = kbBeta();
+  return qs.length ? `<div class="kb-qs"${beta ? ` style="--n:${Math.min(qs.length + 1, 5)}"` : ''} role="group" aria-label="Ваша черга світла">${qs.map(x => `<button type="button" class="kb-qb${x.id === id ? ' on' : ''}" data-act="kb-q-set" data-id="${escapeHTML(x.id)}" aria-pressed="${x.id === id}"><b>${escapeHTML(x.q)}</b><small>${escapeHTML(String(x.p.name))}</small></button>`).join('')}${beta ? `<button type="button" class="kb-qb${all ? ' on' : ''}" data-act="kb-q-set" data-id="" aria-pressed="${!!all}"><b>Усі</b><small>черги</small></button>` : ''}</div>` : '';
+}
+// Про яку чергу приходять сповіщення на цей пристрій — під вибором черги
+function kbPushLine() {
+  const on = cabPushSubscribed() && getCurrentCategories().includes('svitlo'), q = getSvitloChoice().split('|').pop();
+  return `<div class="kb-pn${on ? ' on' : ''}">${ogIcon(on ? 'bell' : 'belloff')}<span>Сповіщення — ${!on ? 'вимкнено' : q ? `про чергу ${escapeHTML(q)}` : 'про всі черги'}</span><button type="button" class="kb-link" data-act="view-push">${on ? 'Змінити' : 'Увімкнути'}</button></div>`;
 }
 
 // ---- Найближча електричка: своя (із зірочкою), а не позначено жодної — просто найближча ----
@@ -135,12 +181,14 @@ const KB_SHELL = `<div id="kb-home" class="kb-home"><div class="kb-house"><div c
   + '<div class="kb-side"><div id="kb-note" class="kb-part"></div><div class="kb-grid" id="kb-grid"></div><div id="kb-add" class="kb-part"></div></div></div><div id="cab-sub" class="kb-sub" hidden></div>';
 
 function kbRenderHome() {
-  const v = kbLight(), t = kbTrain(), scene = document.getElementById('kb-scene'), all = document.getElementById('kb-all'), qs = kbQueues();
-  if (!getSvitloChoice() || !qs.length) kbPick = false;
+  const v = kbLight(), t = kbTrain(), scene = document.getElementById('kb-scene'), all = document.getElementById('kb-all'), qs = kbQueues(), none = !getSvitloChoice() && !kbAllQ();
+  if (none || !qs.length) kbPick = false;
   scene.classList.toggle('kb-on', v.st === 'on'); scene.classList.toggle('kb-off', v.st === 'off');
   scene.classList.toggle('kb-hi', !v.st); // не знаємо, чи є світло, — вітаємось: напис довший, тож дрібніший
-  scene.classList.toggle('kb-low', qs.length > 0 && (kbPick || !getSvitloChoice()));
-  const chip = !v.q ? '' : qs.length ? `<button type="button" class="kb-chip" data-act="kb-q" aria-expanded="${kbPick}">черга ${escapeHTML(v.q)}${ogIcon('pen')}<span class="kb-sr"> — змінити</span></button>` : `<small>черга ${escapeHTML(v.q)}</small>`;
+  scene.classList.toggle('kb-low', qs.length > 0 && (kbPick || none || !!v.rows));
+  if (v.lit > 0 && v.lit < 4) scene.dataset.lit = v.lit; else delete scene.dataset.lit;
+  const name = v.all ? 'усі черги' : v.q ? 'черга ' + escapeHTML(v.q) : '';
+  const chip = !name ? '' : qs.length ? `<button type="button" class="kb-chip" data-act="kb-q" aria-expanded="${kbPick}">${name}${ogIcon('pen')}<span class="kb-sr"> — змінити</span></button>` : `<small>${name}</small>`;
   kbPut(document.getElementById('kb-tx'), `${chip}<b>${v.big}</b><p>${escapeHTML(v.l1)}</p>${v.l2 ? `<small>${escapeHTML(v.l2)}</small>` : ''}`);
   const label = [v.big, v.l1, v.l2].filter(Boolean).join(', ') + '. Відкрити графік';
   if (all.getAttribute('aria-label') !== label) all.setAttribute('aria-label', label);
@@ -151,17 +199,21 @@ function kbRenderHome() {
   kbPut(document.getElementById('kb-add'), cabUser && cabBanned ? '' : `<button type="button" class="kb-add" data-act="view-new">${ogIcon('plus')}Подати оголошення</button>`);
 }
 // Під будинком — смуга доби (зелене — світло є, червоне — немає, біла риска — зараз) або вибір черги
+const KB_AX = '<span class="kb-ax" aria-hidden="true"><span>0</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span>24</span></span>';
+function kbBarHtml(off, now, name) {
+  const pc = m => (m / 14.4).toFixed(2) + '%';
+  const text = off.length ? 'Без світла: ' + off.map(r => svitloClock(r[0]) + '–' + svitloClock(r[1])).join(', ') : 'Без відключень';
+  return `<span class="kb-bar" role="img" aria-label="${name}. ${text}">${off.map(r => `<i${r[1] >= 1440 ? ' class="kb-e"' : ''} style="left:${pc(r[0])};width:${pc(r[1] - r[0])}"></i>`).join('')}${now == null ? '' : `<u style="left:${pc(now)}"></u>`}</span>`;
+}
 function kbPanelHtml(v, qs) {
-  const none = !getSvitloChoice();
+  const none = !getSvitloChoice() && !kbAllQ();
   if (qs.length && (none || kbPick)) {
     const find = [...new Map(qs.map(x => [String(x.p.name), x.p])).values()].map(p => { const url = svitloDocUrl(p); return url ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener">${escapeHTML(String(p.name))}</a>` : ''; }).filter(Boolean).join(' · ');
-    return `<div class="kb-pick"><div class="kb-pick-h"><b>Ваша черга</b>${none ? '' : '<button type="button" class="kb-link" data-act="kb-q">Закрити</button>'}</div>${kbQueueBtns()}${find ? `<p>Знайти свою чергу: ${find}</p>` : ''}</div>`;
+    return `<div class="kb-pick"><div class="kb-pick-h"><b>Ваша черга</b>${none ? '' : '<button type="button" class="kb-link" data-act="kb-q">Закрити</button>'}</div>${kbQueueBtns(kbAllQ())}${kbBeta() ? kbPushLine() : ''}${find ? `<p>Знайти свою чергу: ${find}</p>` : ''}</div>`;
   }
+  if (v.rows) return `<button type="button" class="kb-day kb-rows" data-act="kb-light">${v.rows.map(r => `<span class="kb-row${r.st ? ' kb-r-' + r.st : ''}"><b>${escapeHTML(r.q)}</b>${r.off ? kbBarHtml(r.off, r.now, `Черга ${escapeHTML(r.q)}, ${v.day.toLowerCase()}`) : ''}<small>${escapeHTML(r.till)}</small></span>`).join('')}${KB_AX}</button>`;
   if (!v.bar) return '';
-  const pc = m => (m / 14.4).toFixed(2) + '%', off = v.bar.off;
-  const text = off.length ? 'Без світла: ' + off.map(r => svitloClock(r[0]) + '–' + svitloClock(r[1])).join(', ') : 'Без відключень';
-  return `<button type="button" class="kb-day" data-act="kb-light"><span class="kb-bar" role="img" aria-label="${v.bar.day}. ${text}">${off.map(r => `<i style="left:${pc(r[0])};width:${pc(r[1] - r[0])}"></i>`).join('')}${v.bar.now == null ? '' : `<u style="left:${pc(v.bar.now)}"></u>`}</span>`
-    + '<span class="kb-ax" aria-hidden="true"><span>0</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span>24</span></span>'
+  return `<button type="button" class="kb-day" data-act="kb-light">${kbBarHtml(v.bar.off, v.bar.now, v.bar.day)}${KB_AX}`
     + (v.more.length ? `<span class="kb-more"><span>${v.more.map(m => `<span>${m[0]}${m[1] ? ` <b>${m[1]}</b>` : ''}</span>`).join('')}</span>${ogIcon('next')}</span>` : '') + '</button>';
 }
 
@@ -405,7 +457,7 @@ function kbDrawPush(at) {
     : perm === 'denied' ? `<div class="cab-note"><b>Сповіщення заборонено для сайту</b><span>Дозвольте їх у налаштуваннях браузера: значок ${ogIcon('lock')} біля адреси → «Сповіщення» → «Дозволити». Потім поверніться сюди.</span></div>` : '';
   kbPut(at('top'), `<div class="kb-card kb-pstat${sub ? ' on' : ''}">${ogIcon(sub ? 'bell' : 'belloff')}<div><b>${sub ? 'Увімкнено' : perm === 'denied' ? 'Заборонено' : 'Вимкнено'}</b><span>${sub ? `${n} ${pluralUk(n, 'тема', 'теми', 'тем')} на цьому пристрої` : 'Оберіть теми й увімкніть кнопкою внизу'}</span></div></div>${note}`);
   // Про світло — лише про свою чергу: вибір тут-таки
-  kbPut(at('q'), cabPushDraft.includes('svitlo') && kbQueues().length ? `<div class="kb-card kb-pq"><b>${ogIcon('bulb')}Світло — лише про вашу чергу</b>${kbQueueBtns()}</div>` : '');
+  kbPut(at('q'), cabPushDraft.includes('svitlo') && kbQueues().length ? `<div class="kb-card kb-pq"><b>${ogIcon('bulb')}Світло — ${!kbBeta() ? 'лише про вашу чергу' : getSvitloChoice() ? `лише про чергу ${escapeHTML(getSvitloChoice().split('|').pop())}` : 'про всі черги'}</b>${kbQueueBtns(!getSvitloChoice())}</div>` : '');
   const list = at('list');
   if (!list.firstChild) {
     const g = {};
@@ -425,7 +477,7 @@ function kbDrawPush(at) {
 function kbAction(act, btn) {
   if (act === 'kb-light') { if (svitloTileState) openSvitloModal(); else showToast('Графік відключень зараз не публікується', 'info'); }
   else if (act === 'kb-q') { kbPick = !kbPick; kbRender(); }
-  else if (act === 'kb-q-set') { kbPick = false; setSvitloChoice(btn.dataset.id); renderSvitloAll(); kbRender(); }
+  else if (act === 'kb-q-set') { kbPick = false; kbQueueSet(btn.dataset.id); kbRender(); }
   else if (act === 'kb-topic') { const id = btn.dataset.cat, d = cabPushDraft || []; cabPushDraft = d.includes(id) ? d.filter(x => x !== id) : d.concat(id); cabPushConfirmOff = false; kbRender(); }
   else if (act === 'kb-num') { kbNumOpen = !kbNumOpen; kbRender(); const i = document.getElementById('kb-num-t'); if (i) i.focus(); }
   else if (act === 'kb-trains') cabGoSection('trains', 'schedule');
