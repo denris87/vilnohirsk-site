@@ -3356,12 +3356,11 @@ function svitloLampHtml(d, my, diff, dayTabs, nextD) {
     body = `${lamp}${rows.length ? `<ul class="svb-list${rows.length > 2 ? ' svb-many' : ''}">${rows.join('')}</ul>` : ''}${was}${bar}`;
   }
 
-  // Бета: «Знайти чергу за адресою» (js/cherha.js) — замість посилань на сайти постачальників
   const find = [...new Map(queues.map(q => q.p).concat(d.providers).map(p => [String(p.name), p])).values()].map(p => {
     const url = svitloDocUrl(p);
     return url ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener" style="color:${svitloColor(p)}">${escapeHTML(String(p.name))} ↗</a>` : '';
   }).join('');
-  return `<div class="svb-body">${upd}${rev}${tabs}${myNone ? '' : svitloDiffBanner(d, my, diff)}${note}${pick}${body}${typeof chBtnHtml === 'function' ? `<div class="svb-find">${chBtnHtml()}</div>` : find ? `<div class="svb-find">Знайти свою чергу${find}</div>` : ''}</div>`;
+  return `<div class="svb-body">${upd}${rev}${tabs}${myNone ? '' : svitloDiffBanner(d, my, diff)}${note}${pick}${body}${find ? `<div class="svb-find">Знайти свою чергу${find}</div>` : ''}</div>`;
 }
 
 function closeSvitloModal() {
@@ -6581,12 +6580,9 @@ async function savePushPreferences(newCategories) {
     return false;
   }
 
-  // Чергу світла щойно змінили — вона піде цим самим запитом: окремий (pushQueueSync), ще зі старими темами, міг би дійти пізніше й стерти нові
-  clearTimeout(pushQueueTimer);
-  const queue = getSvitloChoice(), saved = await updateCategoriesOnServer(token, newCategories);
+  const saved = await updateCategoriesOnServer(token, newCategories);
   if (saved) {
     localStorage.setItem('push_categories', JSON.stringify(newCategories));
-    if (queue === getSvitloChoice()) pushQueueMark();
     showToast(`✅ Збережено ${newCategories.length} категорій`, 'success');
     updatePushButtonState();
     return true;

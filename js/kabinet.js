@@ -208,7 +208,7 @@ function kbPanelHtml(v, qs) {
   const none = !getSvitloChoice() && !kbAllQ();
   if (qs.length && (none || kbPick)) {
     const find = [...new Map(qs.map(x => [String(x.p.name), x.p])).values()].map(p => { const url = svitloDocUrl(p); return url ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener">${escapeHTML(String(p.name))}</a>` : ''; }).filter(Boolean).join(' · ');
-    return `<div class="kb-pick"><div class="kb-pick-h"><b>Ваша черга</b>${none ? '' : '<button type="button" class="kb-link" data-act="kb-q">Закрити</button>'}</div>${kbQueueBtns(kbAllQ())}${kbPushLine()}${typeof chBtnHtml === 'function' ? chBtnHtml() : find ? `<p>Знайти свою чергу: ${find}</p>` : ''}</div>`;
+    return `<div class="kb-pick"><div class="kb-pick-h"><b>Ваша черга</b>${none ? '' : '<button type="button" class="kb-link" data-act="kb-q">Закрити</button>'}</div>${kbQueueBtns(kbAllQ())}${kbPushLine()}${find ? `<p>Знайти свою чергу: ${find}</p>` : ''}</div>`;
   }
   if (v.rows) return `<button type="button" class="kb-day kb-rows" data-act="kb-light">${v.rows.map(r => `<span class="kb-row${r.st ? ' kb-r-' + r.st : ''}"><b>${escapeHTML(r.q)}</b>${r.off ? kbBarHtml(r.off, r.now, `Черга ${escapeHTML(r.q)}, ${v.day.toLowerCase()}`) : ''}<small>${escapeHTML(r.till)}</small></span>`).join('')}${KB_AX}</button>`;
   if (!v.bar) return '';
@@ -270,7 +270,6 @@ function kbLoginHtml(title, text) {
   if (cabState !== 'ready' || !cabKnown) return kbWait();
   const up = cabMode === 'up', k = CAB_AD_KINDS[cabAfter], app = cabInApp();
   const why = cabAfter === 'problems' && typeof prLoginNoteHtml === 'function' ? prLoginNoteHtml().replace('📍', ogIcon('pin'))
-    : cabAfter === 'yalynky' && typeof ylLoginNote === 'function' ? ylLoginNote()
     : k ? `<div class="cab-note cab-after"><b>${ogIcon(k.i)} ${k.name}</b><span>Подати оголошення можна лише з входом. Увійдіть — і форма відкриється сама.</span></div>` : '';
   return `<div class="kb-card kb-login"><h2>${title}</h2>${why || `<p>${text}</p>`}
     ${app ? `<div class="cab-note"><b>Сайт відкрито всередині ${app}</b><span>Вхід через Google тут не працює. Увійдіть через e‑mail або відкрийте vilnohirsk.online у Chrome чи Safari.</span></div>` : ''}
@@ -296,7 +295,6 @@ function kbAuthDone(u, first) {
   cabAfter = '';
   kbBackThen(() => {
     if (after === 'problems') { if (cabUser && typeof prAfterLogin === 'function') prAfterLogin(); }
-    else if (after === 'yalynky') { if (cabUser && typeof ylAfterLogin === 'function') ylAfterLogin(); }
     else if (k && k.form) { if (cabUser) openModalForm(k.form[0], k.form[1]); }
     else if (draft && cabUser) supportOpen(); // писали в техпідтримку й пішли входити — повертаємо недописане
   });
