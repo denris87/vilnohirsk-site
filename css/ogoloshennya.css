@@ -56,41 +56,41 @@
 .og-cs .og-name{margin-top:6px;font-size:16px}
 .og-cp .og-pic img{object-fit:contain}
 .og-cp .og-pic .og-bg{object-fit:cover;transform:scale(1.15);filter:blur(16px) brightness(0.5)}
-/* На широкому екрані VIP — на дві колонки з трьох: на всю ширину він займав би весь екран */
-@media (min-width:600px){.og-gf .og-cs.og-vip,.og-gf .og-cp.og-vip{grid-column:span 2}#shopping-list-content .og-gf,#promos-list-content .og-gf{grid-auto-flow:dense}}
-/* Бета: VIP-магазин — окремим рядом (на широкому екрані фото ліворуч, назва й кнопка праворуч), звичайні — дрібнішими плитками */
-html.beta-mode #shopping-list-content .og-gf{gap:12px 10px}
-html.beta-mode .og-gf .og-cs.og-vip{grid-column:1/-1;margin-bottom:5px}
-html.beta-mode .og-cs.og-vip .og-vb{padding:6px 13px;border-radius:11px;font-size:13px}
-html.beta-mode .og-cs.og-vip .og-src{font-size:13.5px}
-html.beta-mode .og-cs.og-vip .og-name{font-size:19px}
-html.beta-mode .og-cs.og-vip .og-more{font-size:14px}
-html.beta-mode .og-cs.og-vip .og-go{min-height:42px;font-size:15.5px}
-html.beta-mode .og-cs:not(.og-vip){border-width:1px;border-radius:16px;box-shadow:0 0 0 1px rgba(var(--rgb),0.1),0 0 12px rgba(var(--rgb),0.26),0 5px 12px rgba(0,0,0,0.22)}
-html.beta-mode .og-cs:not(.og-vip) .og-pic{aspect-ratio:3/2;border-radius:15px 15px 0 0}
-html.beta-mode .og-cs:not(.og-vip) .og-mark{left:6px;bottom:6px;padding:5px;border-radius:9px}
-html.beta-mode .og-cs:not(.og-vip) .og-mark .og-i{width:16px;height:16px}
-html.beta-mode .og-cs:not(.og-vip) .og-in{padding:8px 10px 10px}
-html.beta-mode .og-cs:not(.og-vip) .og-src{font-size:11.5px}
-html.beta-mode .og-cs:not(.og-vip) .og-name{margin:3px 0 8px;font-size:14px}
-html.beta-mode .og-cs:not(.og-vip) .og-more{margin:-5px 0 9px;font-size:12px;line-height:1.35}
-html.beta-mode .og-cs:not(.og-vip) .og-go{min-height:28px;border-radius:9px;font-size:12.5px}
-html.beta-mode .og-cs:not(.og-vip) .og-go .og-i{width:13px;height:13px}
+/* VIP-магазин — окремим рядом (на широкому екрані фото ліворуч, назва й кнопка праворуч), звичайні — дрібнішими плитками */
+#shopping-list-content .og-gf{gap:12px 10px}
+.og-cs.og-vip{margin-bottom:5px}
+.og-cs.og-vip .og-vb{padding:6px 13px;border-radius:11px;font-size:13px}
+.og-cs.og-vip .og-src{font-size:13.5px}
+.og-cs.og-vip .og-name{font-size:19px}
+.og-cs.og-vip .og-more{font-size:14px}
+.og-cs.og-vip .og-go{min-height:42px;font-size:15.5px}
+.og-cs:not(.og-vip){border-width:1px;border-radius:16px;box-shadow:0 0 0 1px rgba(var(--rgb),0.1),0 0 12px rgba(var(--rgb),0.26),0 5px 12px rgba(0,0,0,0.22)}
+@media (hover:hover){.og-cs:not(.og-vip):hover{box-shadow:0 0 0 1px rgba(var(--rgb),0.3),0 0 22px rgba(var(--rgb),0.55),0 5px 12px rgba(0,0,0,0.22)}}
+.og-cs:not(.og-vip) .og-pic{aspect-ratio:3/2;border-radius:15px 15px 0 0}
+.og-cs:not(.og-vip) .og-mark{left:6px;bottom:6px;padding:5px;border-radius:9px}
+.og-cs:not(.og-vip) .og-mark .og-i{width:16px;height:16px}
+.og-cs:not(.og-vip) .og-in{padding:8px 10px 10px}
+.og-cs:not(.og-vip) .og-src{font-size:11.5px}
+.og-cs:not(.og-vip) .og-name{margin:3px 0 8px;font-size:14px}
+.og-cs:not(.og-vip) .og-more{margin:-5px 0 9px;font-size:12px;line-height:1.35}
+.og-cs:not(.og-vip) .og-go{min-height:28px;border-radius:9px;font-size:12.5px}
+.og-cs:not(.og-vip) .og-go .og-i{width:13px;height:13px}
 @media (min-width:600px){
-  html.beta-mode #shopping-list-content .og-gf{grid-template-columns:repeat(3,minmax(0,1fr))}
-  html.beta-mode .og-gf .og-cs.og-vip{flex-direction:row}
-  html.beta-mode .og-gf .og-cs.og-vip .og-pic{flex:0 0 64%;align-self:stretch;border-radius:18px 0 0 18px}
-  html.beta-mode .og-cs.og-vip .og-in{min-width:0;padding:26px 22px 20px}
-  html.beta-mode .og-cs.og-vip .og-src{font-size:14.5px}
-  html.beta-mode .og-cs.og-vip .og-name{margin:8px 0 10px;font-size:clamp(20px,3.2vw,25px);line-height:1.2}
-  html.beta-mode .og-cs.og-vip .og-more{margin:0 0 14px;font-size:16px;-webkit-line-clamp:3}
-  html.beta-mode .og-cs.og-vip .og-go{min-height:48px;font-size:17px}
+  .og-cs.og-vip{flex-direction:row}
+  .og-cs.og-vip .og-pic{flex:0 0 64%;align-self:stretch;border-radius:18px 0 0 18px}
+  .og-cs.og-vip .og-in{min-width:0;padding:26px 22px 20px}
+  .og-cs.og-vip .og-src{font-size:14.5px}
+  .og-cs.og-vip .og-name{margin:8px 0 10px;font-size:clamp(20px,3.2vw,25px);line-height:1.2}
+  .og-cs.og-vip .og-more{margin:0 0 14px;font-size:16px;-webkit-line-clamp:3}
+  .og-cs.og-vip .og-go{min-height:48px;font-size:17px}
+  /* VIP-акція — на дві колонки з трьох */
+  .og-gf .og-cp.og-vip{grid-column:span 2}
+  #promos-list-content .og-gf{grid-auto-flow:dense}
 }
-@media (min-width:720px){html.beta-mode #shopping-list-content .og-gf{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@supports not (aspect-ratio:1){html.beta-mode .og-cs:not(.og-vip) .og-pic::before{padding-top:66.67%}}
+@media (min-width:720px){#shopping-list-content .og-gf{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .og-mid{padding-top:2px;font-size:13px;text-align:center}
 .og-mid a{font-weight:800;color:#3dff9a;text-decoration:none;white-space:nowrap;text-shadow:0 0 12px rgba(0,255,128,0.5)}
-@supports not (aspect-ratio:1){.og-pic::before{content:'';padding-top:100%}.og-gf .og-vip .og-pic::before{padding-top:62.5%}}
+@supports not (aspect-ratio:1){.og-pic::before{content:'';padding-top:100%}.og-gf .og-vip .og-pic::before{padding-top:62.5%}.og-cs:not(.og-vip) .og-pic::before{padding-top:66.67%}}
 .og-note{padding:11px 2px 9px;font-size:12.5px;font-weight:500;line-height:1.4;color:rgba(255,255,255,0.72)}
 
 /* Сортування й розділи — усі на виду: раніше на телефоні крайні ховались за краєм */
