@@ -89,16 +89,15 @@ html.kab .kb-pick-h b{font-size:16px;font-weight:800}
 html.kab .kb-pick p{margin:10px 0 0;font-size:13.5px;color:rgba(255,255,255,0.8)}
 html.kab .kb-pick a{padding:6px 2px;font-weight:700;color:#8fd0ff}
 html.kab .kb-link{-webkit-appearance:none;appearance:none;margin:-8px -8px -8px 0;padding:8px;border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:#8fd0ff;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-html.kab .kb-qs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:8px;gap:8px}
+html.kab .kb-qs{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));grid-gap:7px;gap:7px}
 html.kab .kb-qb{-webkit-appearance:none;appearance:none;margin:0;padding:8px 4px;min-height:56px;border:1.5px solid rgba(110,190,255,0.6);border-radius:16px;background:radial-gradient(90px 60px at 50% 0,rgba(110,190,255,0.2),transparent),#13244a;box-shadow:0 0 12px rgba(110,190,255,0.22);
   font:inherit;text-align:center;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
 html.kab .kb-qb b{display:block;font-size:20px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 html.kab .kb-qb small{display:block;margin-top:2px;font-size:12px;font-weight:600;color:rgba(255,255,255,0.76)}
 html.kab .kb-qb.on{border-color:#3dff9a;background:rgba(0,255,128,0.14);box-shadow:0 0 16px rgba(0,255,128,0.4)}
 html.kab .kb-qb.on b{color:#3dff9a}
-/* «Усі черги»: ще одна кнопка, рядок про сповіщення й смуга доби на кожну чергу */
-html.kab.beta-mode .kb-qs{grid-template-columns:repeat(var(--n,5),minmax(0,1fr));grid-gap:7px;gap:7px}
-html.kab.beta-mode .kb-bar i.kb-e{border-top-right-radius:7px;border-bottom-right-radius:7px}
+/* «Усі черги»: рядок про сповіщення й смуга доби на кожну чергу */
+html.kab .kb-bar i.kb-e{border-top-right-radius:7px;border-bottom-right-radius:7px}
 html.kab [data-lit="1"] .kb-lit rect:not(:nth-of-type(4n+1)),html.kab [data-lit="2"] .kb-lit rect:nth-of-type(2n),html.kab [data-lit="3"] .kb-lit rect:nth-of-type(4n){opacity:0;animation:none}
 html.kab .kb-pn{display:flex;align-items:center;margin-top:11px;font-size:13.5px;font-weight:600;line-height:1.3;color:rgba(255,255,255,0.8)}
 html.kab .kb-pn>.og-i{flex:0 0 auto;width:18px;height:18px;margin-right:7px;color:rgba(255,255,255,0.6)}

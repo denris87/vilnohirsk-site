@@ -34,12 +34,11 @@ function kbPut(el, html) {
   Object.keys(keep).forEach(id => { const i = document.getElementById(id); if (i && !i.value) i.value = keep[id]; });
 }
 
-// ---- «Усі черги» (поки в беті) ----
+// ---- «Усі черги» ----
 // Людина не прив'язана до однієї черги: сповіщення приходять про зміни в будь-якій. На сервер іде порожня черга — таким
 // Notify.gs і так надсилає про всі; тут лише запам'ятовуємо, що це свідомий вибір, а не «ще не обрано»
 const KB_ALL_KEY = 'svitlo_all';
-const kbBeta = () => document.documentElement.classList.contains('beta-mode');
-function kbAllQ() { try { return kbBeta() && !getSvitloChoice() && localStorage.getItem(KB_ALL_KEY) === '1'; } catch (e) { return false; } }
+function kbAllQ() { try { return !getSvitloChoice() && localStorage.getItem(KB_ALL_KEY) === '1'; } catch (e) { return false; } }
 function kbQueueSet(id) {
   if (!id) { try { localStorage.setItem(KB_ALL_KEY, '1'); } catch (e) {} }
   setSvitloChoice(id); renderSvitloAll();
@@ -126,8 +125,8 @@ function kbQueues() {
 }
 // all — чи підсвічувати «Усі»: у «Сповіщеннях» — коли черги не обрано (тоді вони й приходять про всі)
 function kbQueueBtns(all) {
-  const id = getSvitloChoice(), qs = kbQueues(), beta = kbBeta();
-  return qs.length ? `<div class="kb-qs"${beta ? ` style="--n:${Math.min(qs.length + 1, 5)}"` : ''} role="group" aria-label="Ваша черга світла">${qs.map(x => `<button type="button" class="kb-qb${x.id === id ? ' on' : ''}" data-act="kb-q-set" data-id="${escapeHTML(x.id)}" aria-pressed="${x.id === id}"><b>${escapeHTML(x.q)}</b><small>${escapeHTML(String(x.p.name))}</small></button>`).join('')}${beta ? `<button type="button" class="kb-qb${all ? ' on' : ''}" data-act="kb-q-set" data-id="" aria-pressed="${!!all}"><b>Усі</b><small>черги</small></button>` : ''}</div>` : '';
+  const id = getSvitloChoice(), qs = kbQueues();
+  return qs.length ? `<div class="kb-qs" style="--n:${Math.min(qs.length + 1, 5)}" role="group" aria-label="Ваша черга світла">${qs.map(x => `<button type="button" class="kb-qb${x.id === id ? ' on' : ''}" data-act="kb-q-set" data-id="${escapeHTML(x.id)}" aria-pressed="${x.id === id}"><b>${escapeHTML(x.q)}</b><small>${escapeHTML(String(x.p.name))}</small></button>`).join('')}<button type="button" class="kb-qb${all ? ' on' : ''}" data-act="kb-q-set" data-id="" aria-pressed="${!!all}"><b>Усі</b><small>черги</small></button></div>` : '';
 }
 // Про яку чергу приходять сповіщення на цей пристрій — під вибором черги
 function kbPushLine() {
@@ -209,7 +208,7 @@ function kbPanelHtml(v, qs) {
   const none = !getSvitloChoice() && !kbAllQ();
   if (qs.length && (none || kbPick)) {
     const find = [...new Map(qs.map(x => [String(x.p.name), x.p])).values()].map(p => { const url = svitloDocUrl(p); return url ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener">${escapeHTML(String(p.name))}</a>` : ''; }).filter(Boolean).join(' · ');
-    return `<div class="kb-pick"><div class="kb-pick-h"><b>Ваша черга</b>${none ? '' : '<button type="button" class="kb-link" data-act="kb-q">Закрити</button>'}</div>${kbQueueBtns(kbAllQ())}${kbBeta() ? kbPushLine() : ''}${find ? `<p>Знайти свою чергу: ${find}</p>` : ''}</div>`;
+    return `<div class="kb-pick"><div class="kb-pick-h"><b>Ваша черга</b>${none ? '' : '<button type="button" class="kb-link" data-act="kb-q">Закрити</button>'}</div>${kbQueueBtns(kbAllQ())}${kbPushLine()}${find ? `<p>Знайти свою чергу: ${find}</p>` : ''}</div>`;
   }
   if (v.rows) return `<button type="button" class="kb-day kb-rows" data-act="kb-light">${v.rows.map(r => `<span class="kb-row${r.st ? ' kb-r-' + r.st : ''}"><b>${escapeHTML(r.q)}</b>${r.off ? kbBarHtml(r.off, r.now, `Черга ${escapeHTML(r.q)}, ${v.day.toLowerCase()}`) : ''}<small>${escapeHTML(r.till)}</small></span>`).join('')}${KB_AX}</button>`;
   if (!v.bar) return '';
@@ -456,8 +455,8 @@ function kbDrawPush(at) {
     : !isPushSupported() ? '<div class="cab-note"><b>Цей браузер не підтримує сповіщення</b><span>Відкрийте сайт у Chrome на Android або встановіть його як застосунок.</span></div>'
     : perm === 'denied' ? `<div class="cab-note"><b>Сповіщення заборонено для сайту</b><span>Дозвольте їх у налаштуваннях браузера: значок ${ogIcon('lock')} біля адреси → «Сповіщення» → «Дозволити». Потім поверніться сюди.</span></div>` : '';
   kbPut(at('top'), `<div class="kb-card kb-pstat${sub ? ' on' : ''}">${ogIcon(sub ? 'bell' : 'belloff')}<div><b>${sub ? 'Увімкнено' : perm === 'denied' ? 'Заборонено' : 'Вимкнено'}</b><span>${sub ? `${n} ${pluralUk(n, 'тема', 'теми', 'тем')} на цьому пристрої` : 'Оберіть теми й увімкніть кнопкою внизу'}</span></div></div>${note}`);
-  // Про світло — лише про свою чергу: вибір тут-таки
-  kbPut(at('q'), cabPushDraft.includes('svitlo') && kbQueues().length ? `<div class="kb-card kb-pq"><b>${ogIcon('bulb')}Світло — ${!kbBeta() ? 'лише про вашу чергу' : getSvitloChoice() ? `лише про чергу ${escapeHTML(getSvitloChoice().split('|').pop())}` : 'про всі черги'}</b>${kbQueueBtns(!getSvitloChoice())}</div>` : '');
+  // Про світло — про свою чергу чи про всі: вибір тут-таки
+  kbPut(at('q'), cabPushDraft.includes('svitlo') && kbQueues().length ? `<div class="kb-card kb-pq"><b>${ogIcon('bulb')}Світло — ${getSvitloChoice() ? `лише про чергу ${escapeHTML(getSvitloChoice().split('|').pop())}` : 'про всі черги'}</b>${kbQueueBtns(!getSvitloChoice())}</div>` : '');
   const list = at('list');
   if (!list.firstChild) {
     const g = {};
