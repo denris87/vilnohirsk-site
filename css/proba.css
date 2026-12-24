@@ -1,0 +1,23 @@
+/* «Нове на пробу» (js/proba.js) — лише в беті */
+#proba{margin:0 0 14px;padding:12px 11px 12px;border:1.5px dashed rgba(255,255,255,0.42);border-radius:20px;background:rgba(9,18,36,0.62)}
+#proba h2{display:flex;align-items:baseline;justify-content:space-between;margin:0 3px 10px;font-size:18px;font-weight:800;line-height:1.2;color:#fff}
+#proba h2 small{font-size:13px;font-weight:600;color:rgba(255,255,255,0.75)}
+.pb-row{-webkit-appearance:none;appearance:none;display:flex;align-items:center;width:100%;min-height:56px;box-sizing:border-box;margin:8px 0 0;padding:8px 10px;border:1.5px solid rgba(var(--rgb),0.7);border-radius:16px;background:radial-gradient(170px 90px at 0 0,rgba(var(--rgb),0.26),transparent),#0f1c33;box-shadow:0 0 14px rgba(var(--rgb),0.28);font:inherit;text-align:left;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pb-row>i{flex:0 0 auto;width:26px;height:26px;margin-right:9px;border-radius:50%;background:rgb(var(--rgb));font-size:15px;font-style:normal;font-weight:900;line-height:26px;text-align:center;color:#0c1626}
+.pb-row .og-i{flex:0 0 auto;width:25px;height:25px;margin-right:10px;color:rgb(var(--rgb));filter:drop-shadow(0 0 5px rgba(var(--rgb),0.85))}
+.pb-row .og-i:last-child{width:19px;height:19px;margin:0 0 0 6px;filter:none;opacity:0.85}
+.pb-row span{flex:1;min-width:0}
+.pb-row b{display:block;font-size:16.5px;font-weight:800;line-height:1.25}
+.pb-row small{display:block;margin-top:1px;font-size:13.5px;font-weight:600;line-height:1.3;color:rgba(255,255,255,0.8)}
+.pb-row:active{transform:scale(0.985)}
+.pb-row:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pb-lead{max-width:420px;margin:4px auto 14px;font-size:16.5px;font-weight:700;line-height:1.4;text-align:center;text-wrap:balance}
+.pb-msg{box-sizing:border-box;max-width:420px;margin:0 auto;padding:13px 15px;border-radius:18px 18px 6px 6px;background:#fff;font-size:16px;line-height:1.4;color:#16202f}
+.pb-msg b{display:block;color:#2b7fc4}
+.pb-msg p{margin:0 0 9px}
+.pb-msg p:last-child{margin:0}
+.pb-keys{display:flex;max-width:420px;margin:5px auto 0}
+.pb-keys button{-webkit-appearance:none;appearance:none;flex:1;min-height:48px;margin:0 0 0 5px;padding:8px 10px;border:0;border-radius:6px 6px 18px 18px;background:rgba(16,32,60,0.72);font:inherit;font-size:16px;font-weight:700;color:#fff;cursor:pointer}
+.pb-keys button:first-child{margin-left:0}
+.pb-keys button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (min-width:900px){#proba{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:10px;gap:10px;padding:14px}#proba h2{grid-column:1/-1;margin-bottom:2px}.pb-row{margin:0}}
