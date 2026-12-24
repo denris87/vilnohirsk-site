@@ -1040,7 +1040,7 @@ function switchAppTab(tabId, btn, group) {
   if (tabId === 'alert-volunteers') { try { loadVolunteersData({forceRefresh: true}); } catch(e) { logSectionError('збори ЗСУ', e); } }
   if (tabId === 'map-tab') { try { initCityMap(); } catch(e) { logSectionError('карта міста', e); } }
   if (tabId === 'problems-tab') { try { prOpen(); } catch(e) { logSectionError('проблеми міста', e); } }
-  if (tabId === 'utilities-tab') { try { kuOpen(); } catch(e) { logSectionError('комунальні послуги', e); } }
+  if (tabId === 'utilities-tab' && typeof kuOpen === 'function') { try { kuOpen(); } catch(e) { logSectionError('комунальні послуги', e); } }
   if (tabId === 'long-trains') { renderLtDelays(); loadLtDelays(); } // затримки поїздів — одразу, далі раз на 5 с
   // затримки електричок від Укрзалізниці — одразу (давні з пам'яті браузера спершу прибираємо), далі раз на 5 с
   if (tabId === 'trains') { renderDelaysBanner(); loadLtDelays(); }
@@ -7324,7 +7324,8 @@ const PUSH_GO = {
   trains: ['trains', 'schedule', loadTrainsData], train_delays: ['trains', 'schedule', loadDelaysData], buses: ['buses', 'schedule', loadBusesData],
   long_trains: ['long-trains', 'schedule', loadLongTrainsData], blablacar: ['blablacar', 'schedule', loadBlaBlaCarData],
   estate: ['estate-tab', 'market', loadEstateData], shopping: ['shopping-tab', 'market', loadShopsData], flea: ['flea-market-tab', 'market', loadFleaMarketData],
-  jobs: ['jobs-tab', 'market', loadJobsData], lost: ['lost-found-tab', 'market', loadLostFoundData]
+  jobs: ['jobs-tab', 'market', loadJobsData], lost: ['lost-found-tab', 'market', loadLostFoundData],
+  utilities: ['utilities-tab', 'market', () => kuOpen()] // не тема, а нагадування про показання лічильників (Notify.gs)
 };
 const PAGE_LINK = location.href; // з якою адресою відкрили сторінку: #тему й ?cab= далі з неї прибираємо
 let pushCame = false; // сайт відкрили сповіщенням (або посиланням на розділ)
