@@ -719,6 +719,21 @@ function shrinkPhoto(file, max = 1600, limit = 2400000) {
   });
 }
 
+// Подати оголошення: '' — сервер прийняв, інакше — що сказати людині. Відповідь читаємо: раніше «Відправлено!»
+// з'являлось, навіть коли оголошення не прийнято (ліміт, блокування, вхід, збій).
+// Чекаємо до 6 хвилин (далі скрипт Google зупиняється сам): перевірка тексту й фото буває довгою
+async function adSend(data) {
+  let d = null;
+  try { d = await cabScript(data, 360000); }
+  catch (e) { if (!/не JSON/.test(String(e && e.message))) return '❌ Не вдалося надіслати — перевірте інтернет і спробуйте ще раз'; }
+  const st = d && d.status;
+  if (st === 'success' || st === 'ok') return '';
+  if (st === 'limit') return '⏳ Забагато оголошень поспіль — спробуйте за годину';
+  if (st === 'banned') return '🚫 Акаунт або номер телефону заблоковано: подавати оголошення не можна';
+  if (st === 'auth') return 'Увійдіть у кабінет ще раз — і надішліть знову';
+  return '❌ Помилка сервера. Спробуйте трохи пізніше';
+}
+
 async function submitGenericForm(event, formId, modalId, btnId, type, maxPhotos) {
   event.preventDefault(); if (cabBlockedSubmit() || !validateCaptcha(formId)) return;
   if (CAB_LOGIN_ONLY[type] && !cabUser) { closeModalForm(null, modalId); cabLoginFirst(type); return; } // вийшли з кабінету, поки заповнювали
@@ -743,7 +758,8 @@ async function submitGenericForm(event, formId, modalId, btnId, type, maxPhotos)
     const idToken = await cabAdsToken(); if (idToken) sheetData.idToken = idToken;
     if (CAB_LOGIN_ONLY[type] && !idToken) throw new Error('не вдалося підтвердити вхід у кабінет. Перевірте інтернет і спробуйте ще раз');
     btn.innerText = 'Збереження...';
-    await fetch(APP_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(sheetData) });
+    const refused = await adSend(sheetData);
+    if (refused) { showToast(refused, 'error'); return; } // форма лишається відкритою з усім, що людина написала
     showToast(idToken ? '✅ Відправлено! Статус — у «Моїх оголошеннях»' : '✅ Успішно відправлено на модерацію!', 'success');
     closeModalForm(null, modalId); form.reset(); setupCaptcha(formId);
     if (type === 'estate') { syncEstatePrice(); orendaKick(); }
