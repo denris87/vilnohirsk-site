@@ -4693,14 +4693,22 @@ const LONG_TRAINS_PINNED = ['38', '42', '41', '37'];
 //   badge: текст зеленої плашки («НОВИЙ») — тримає її й після from, до badgeUntil включно
 //          (без badgeUntil — поки поле є у файлі).
 // Повертає null (плашки немає), { gone: true } (рейсу вже немає) або { cls, html }.
+//
+// LONG_TRAINS_NEW_FROM — «лишити тільки новий розклад» (25.12.2026): новий, що починається не пізніше цього дня,
+// показуємо вже зараз як звичайний, без плашки, а старий, який до цього дня закінчиться, — ні. Рядки старого розкладу
+// при цьому лишаються у файлі до свого останнього дня: за ними вікно затримок знаходить поїзд, що ще йде під старим
+// номером, а сповіщення інакше написало б «119 більше не курсує». Пізніші зміни показуються як завжди — з плашками.
+const LONG_TRAINS_NEW_FROM = '2026-12-27';
+
 function longTrainPlate(x, today) {
   const dmy = (p) => {
     const s = p.iso.split('-').reverse().join('.'), year = '.' + today.slice(0, 4);
     return NX && s.endsWith(year) ? `${s.slice(0, -5)}<span class="nx-full">${year}</span>` : s; // на телефоні — без поточного року
   };
   const until = parseScheduleDate(x.until), from = parseScheduleDate(x.from), badgeUntil = parseScheduleDate(x.badgeUntil);
-  if (until && today > until.iso) return { gone: true };
+  if (until && (today > until.iso || until.iso < LONG_TRAINS_NEW_FROM)) return { gone: true };
   if (until) return { cls: ' train-ending', html: `<div class="train-end-tag">${nxI('⛔', 'time')} КУРСУЄ <span class="train-end-date">до ${dmy(until)} включно</span></div>` };
+  if (from && from.iso <= LONG_TRAINS_NEW_FROM) return null;
   const badge = x.badge == null ? '' : String(x.badge).trim();
   const pending = !!from && today < from.iso;
   const badgeOn = !!badge && !(badgeUntil && today > badgeUntil.iso);
