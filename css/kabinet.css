@@ -46,12 +46,12 @@ html.kab .kb-all:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 html.kab .kb-tx{position:absolute;left:18px;top:13px;z-index:3;max-width:calc(100% - 78px);pointer-events:none}
 html.kab .kb-tx b{display:block;margin:5px 0 3px;font-size:28px;font-size:clamp(24px,7.3vw,33px);font-weight:800;letter-spacing:-0.7px;line-height:1.05;color:#fff;text-shadow:0 0 18px rgba(120,180,255,0.7)}
 html.kab .kb-hi .kb-tx b{font-size:23px;font-size:clamp(19px,6vw,27px)}
-html.kab .kb-low .kb-tx small{display:none}
+html.kab .kb-low:not(.kb-em) .kb-tx small{display:none}
 /* Рядки не заходять на будинок: він тим ширший, чим вищий екран */
 html.kab .kb-tx p{margin:0;max-width:186px;max-width:calc(100vw - 26.4vh + 19px);max-width:calc(100vw - 26.4svh + 19px);font-size:16px;font-weight:700;line-height:1.25;color:#fff;font-variant-numeric:tabular-nums}
 html.kab .kb-tx small{display:block;margin-top:2px;max-width:186px;max-width:calc(100vw - 26.4vh + 19px);max-width:calc(100vw - 26.4svh + 19px);font-size:14px;font-weight:600;line-height:1.3;color:rgba(255,255,255,0.8);font-variant-numeric:tabular-nums}
 html.kab .kb-on .kb-tx b{color:#ffd96a;text-shadow:0 0 22px rgba(255,205,90,0.85)}
-html.kab .kb-off .kb-tx b{color:#ff8d9a;text-shadow:0 0 22px rgba(255,92,110,0.75)}
+html.kab .kb-off .kb-tx b,html.kab .kb-em .kb-tx b{color:#ff8d9a;text-shadow:0 0 22px rgba(255,92,110,0.75)}
 html.kab .kb-chip{-webkit-appearance:none;appearance:none;pointer-events:auto;display:inline-flex;align-items:center;height:32px;margin:0 0 1px -4px;padding:0 11px;border:1.5px solid rgba(143,180,255,0.6);border-radius:16px;background:rgba(15,28,51,0.72);
   font:inherit;font-size:14px;font-weight:700;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
 html.kab .kb-chip .og-i{width:15px;height:15px;margin-left:7px;color:#8fc4ff}

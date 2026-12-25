@@ -921,6 +921,10 @@ html.tiles-mode .wrapper{padding-top:calc(15px + env(safe-area-inset-top,0px))}
 .th-tr-in{color:rgba(255,255,255,0.62);font-variant-numeric:tabular-nums;white-space:nowrap}
 .th-tr-del{color:#ff9aa2;font-weight:900;white-space:nowrap}
 .th-tr-none{font-size:11px;font-weight:700;line-height:1.35;color:rgba(255,255,255,0.75)}
+/* Екстрені відключення — плитка «Графік світла» червона, доки їх не скасують (кольори — поверх заданих у самій плитці) */
+.th-tile.th-svitlo-em{--c:#FF5468!important;--rgb:255,84,104!important}
+/* «екстрені відключення» зі значком і «ЦЕК і ДТЕК · з 24.12, 20:02» на телефон до 380 px не влазять на кілька точок */
+@container (max-width: 156px){html .tile-home .th-svitlo-em .th-bd-cap>svg.nx,.th-svitlo-em .th-em-who{display:none!important}}
 /* Плитка «Світло»: графік оновили, а людина ще не дивилась */
 .th-tile.th-svitlo-new{border-color:#ffcc00;box-shadow:0 0 0 2px #ffcc00,0 0 20px rgba(255,204,0,0.5)}
 .th-ph{background:linear-gradient(135deg,#d32f2f,#8b0000);border-color:#ff4d4d}
@@ -1365,7 +1369,9 @@ button.sup-ph-add:disabled{opacity:0.6;cursor:default}
 .svb-off,.svb-i-off{--sv:#ff4a66;--glow:255,24,64}
 /* графіка на цю добу для черги ще немає — сіра, без сяйва */
 .svb-none{--sv:#56668a}
-.svb-i-on,.svb-i-off{color:var(--sv)}
+/* Екстрені відключення: графік не діє — замість лампочки трикутник із блискавкою */
+.svb-em,.svb-i-em{--sv:#ff4a66;--glow:255,24,64}
+.svb-i-on,.svb-i-off,.svb-i-em{color:var(--sv)}
 #svitlo-modal .svb-body>.sv2-tabs{margin-top:9px}
 #svitlo-modal .svb-body>.sv-upd{margin:0 0 8px}
 .svb-ask{margin:2px 0 7px;text-align:center;font-size:13px;font-weight:800;color:#ffe08a}

@@ -55,6 +55,8 @@ function kbLight() {
   if (!svitloTileState) return say('Графік світла зараз не публікується');
   const id = getSvitloChoice(), q = id.split('|').pop();
   if (!id) return kbAllQ() ? kbLightAll(say) : say('Оберіть свою чергу світла');
+  const em = svitloEmergencyNow();
+  if (em) return kbEmergency(say, em, { q: q });
   const live = svitloTodayData() || svitloTileState, off = svitloDayOffset(live.updated), my = svitloMyQueue(live);
   if (off != null && off < 0) return say('Новий графік ще не вийшов', `останній — на ${svitloDdMm(live.updated)}`, { q: q });
   if (!my) return say(`Графіка черги ${q} ще немає`, '', { q: q });
@@ -78,6 +80,10 @@ function kbLight() {
   else v.l1 = cur.merged.length ? 'сьогодні більше не вимкнуть' : 'сьогодні без відключень';
   return v;
 }
+// Екстрені відключення: графік не діє — смуги доби немає
+function kbEmergency(say, em, x) {
+  return say('екстрені відключення', `${em.who} · ${em.since}`, Object.assign({ em: true, big: 'Графік не діє' }, x));
+}
 // Сьогодні й завтра однією стрічкою: відключення через північ — одне
 function kbTape(cur, nst) {
   const all = cur.merged.map(r => r.slice());
@@ -91,10 +97,13 @@ function kbTape(cur, nst) {
 // lit — скільки вікон у будинку світиться: чверть, половина, три чверті (1–3) чи всі, як завжди (4)
 function kbLightAll(say) {
   const live = svitloTodayData() || svitloTileState, off = svitloDayOffset(live.updated), ahead = off > 0;
+  const em = svitloEmergencyNow('');
+  if (em && (ahead || off < 0 || kbQueues().every(x => svitloEmergencyNow(x.id)))) return kbEmergency(say, em, { all: true });
   if (off != null && off < 0) return say('Новий графік ще не вийшов', `останній — на ${svitloDdMm(live.updated)}`, { all: true });
   const now = ahead ? null : svitloNowMin(), nd = ahead ? null : svitloNextData();
   const rows = kbQueues().map(x => {
     const my = svitloMyQueue(live, x.id), cur = my && svitloQueueState(my.slots, off), nm = nd && svitloMyQueue(nd, x.id), row = { q: x.q, st: '', off: null, now: now, till: '' };
+    if (em && svitloEmergencyNow(x.id)) return Object.assign(row, { till: 'графік не діє' });
     if (!cur || cur.kind === 'unknown') return Object.assign(row, { till: cur ? my.slots.join(', ') : 'графіка ще немає' });
     row.off = cur.merged;
     if (ahead) return Object.assign(row, { till: cur.merged.length ? 'з ' + svitloClock(cur.first) : 'світло є' });
@@ -107,6 +116,7 @@ function kbLightAll(say) {
     const have = rows.filter(r => r.off), n = have.filter(r => r.off.length).length;
     return say(n ? `${x.day} відключення` : `${x.day} без відключень`, n ? (n === have.length ? 'в усіх чергах' : `в ${n} з ${have.length} черг`) : '', x);
   }
+  if (em) return kbEmergency(say, em, x);
   const have = rows.filter(r => r.st), on = have.filter(r => r.st === 'on').length;
   if (!have.length) return say('Сьогодні є відключення', '', x);
   return Object.assign(say(on === have.length || !on ? 'в усіх чергах' : `в ${on} з ${have.length} черг`, '', x), { st: on ? 'on' : 'off', big: on ? 'Світло є' : 'Світла немає', lit: Math.max(1, Math.round(on / have.length * 4)) });
@@ -183,7 +193,8 @@ function kbRenderHome() {
   const v = kbLight(), t = kbTrain(), scene = document.getElementById('kb-scene'), all = document.getElementById('kb-all'), qs = kbQueues(), none = !getSvitloChoice() && !kbAllQ();
   if (none || !qs.length) kbPick = false;
   scene.classList.toggle('kb-on', v.st === 'on'); scene.classList.toggle('kb-off', v.st === 'off');
-  scene.classList.toggle('kb-hi', !v.st); // не знаємо, чи є світло, — вітаємось: напис довший, тож дрібніший
+  scene.classList.toggle('kb-em', !!v.em);
+  scene.classList.toggle('kb-hi', !v.st && !v.em); // не знаємо, чи є світло, — вітаємось: напис довший, тож дрібніший
   scene.classList.toggle('kb-low', qs.length > 0 && (kbPick || none || !!v.rows));
   if (v.lit > 0 && v.lit < 4) scene.dataset.lit = v.lit; else delete scene.dataset.lit;
   const name = v.all ? 'усі черги' : v.q ? 'черга ' + escapeHTML(v.q) : '';
