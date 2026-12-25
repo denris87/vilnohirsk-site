@@ -207,7 +207,7 @@ function kbBarHtml(off, now, name) {
 function kbPanelHtml(v, qs) {
   const none = !getSvitloChoice() && !kbAllQ();
   if (qs.length && (none || kbPick)) {
-    const find = [...new Map(qs.map(x => [String(x.p.name), x.p])).values()].map(p => { const url = svitloDocUrl(p); return url ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener">${escapeHTML(String(p.name))}</a>` : ''; }).filter(Boolean).join(' · ');
+    const find = [...new Map(qs.map(x => [String(x.p.name), x.p])).values()].map(p => { const url = svitloDocUrl(p); return url ? `<a ${svitloDocAttrs(url)}>${escapeHTML(String(p.name))}</a>` : ''; }).filter(Boolean).join(' · ');
     return `<div class="kb-pick"><div class="kb-pick-h"><b>Ваша черга</b>${none ? '' : '<button type="button" class="kb-link" data-act="kb-q">Закрити</button>'}</div>${kbQueueBtns(kbAllQ())}${kbPushLine()}${find ? `<p>Знайти свою чергу: ${find}</p>` : ''}</div>`;
   }
   if (v.rows) return `<button type="button" class="kb-day kb-rows" data-act="kb-light">${v.rows.map(r => `<span class="kb-row${r.st ? ' kb-r-' + r.st : ''}"><b>${escapeHTML(r.q)}</b>${r.off ? kbBarHtml(r.off, r.now, `Черга ${escapeHTML(r.q)}, ${v.day.toLowerCase()}`) : ''}<small>${escapeHTML(r.till)}</small></span>`).join('')}${KB_AX}</button>`;

@@ -2914,14 +2914,21 @@ function svitloTodayShort(st, dateStr) {
   return 'Сьогодні: ' + s.charAt(0).toLowerCase() + s.slice(1);
 }
 function svitloColor(p) { return /^#[0-9a-f]{3,8}$/i.test(String((p && p.color) || '')) ? p.color : '#ffcc00'; }
-// Посилання на офіційний документ постачальника (для кнопки «Знайти свою чергу»).
+// Де подивитися свою чергу за адресою (кнопка «Знайти свою чергу»).
 // Спершу — поле url з svitlo.yaml, інакше — за назвою (ЦЕК / ДТЕК).
+// ЦЕК — наша картинка з адресами: список на сайті ЦЕК не оновлюють. Змінилися черги —
+// досить замінити файл img/cherhy-cek.jpg новою картинкою з тією самою назвою.
 function svitloDocUrl(p) {
   if (p && typeof p.url === 'string' && /^https?:\/\//i.test(p.url)) return p.url;
   const n = String((p && p.name) || '').toUpperCase();
-  if (n.includes('ЦЕК')) return 'https://cek.dp.ua/images/cherga/Vilnogirsk.pdf';
+  if (n.includes('ЦЕК')) return '/img/cherhy-cek.jpg';
   if (n.includes('ДТЕК')) return 'https://www.dtek-dnem.com.ua/ua/shutdowns';
   return '';
+}
+// Картинку показуємо тут же, на весь екран (її можна збільшити), сайт постачальника — у новій вкладці
+function svitloDocAttrs(url) {
+  const pic = /\.(jpe?g|png|webp)$/i.test(url);
+  return `href="${escapeHTML(url)}" target="_blank" rel="noopener"${pic ? ' onclick="openImageModal(this.href, 0, event); return false"' : ''}`;
 }
 // Зсув дати графіка (updated, ДД.ММ.РРРР) від поточної доби за Києвом:
 // 0 — сьогодні, 1 — завтра, від'ємне — графік на минулий день, null — дати немає.
@@ -3375,7 +3382,7 @@ function svitloLampHtml(d, my, diff, dayTabs, nextD) {
 
   const find = [...new Map(queues.map(q => q.p).concat(d.providers).map(p => [String(p.name), p])).values()].map(p => {
     const url = svitloDocUrl(p);
-    return url ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener" style="color:${svitloColor(p)}">${escapeHTML(String(p.name))} ↗</a>` : '';
+    return url ? `<a ${svitloDocAttrs(url)} style="color:${svitloColor(p)}">${escapeHTML(String(p.name))} ↗</a>` : '';
   }).join('');
   return `<div class="svb-body">${upd}${rev}${tabs}${myNone ? '' : svitloDiffBanner(d, my, diff)}${note}${pick}${body}${find ? `<div class="svb-find">Знайти свою чергу${find}</div>` : ''}</div>`;
 }
