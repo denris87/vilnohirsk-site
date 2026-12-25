@@ -9,6 +9,7 @@ let kvHome = null;     // обраний будинок: { street, house }
 let kvPick = null;     // вулиця, чиї будинки показуємо
 let kvText = '';       // що ввели в пошук адреси
 let kvSize = '';       // площа, як її ввели
+let kvSizeOf = null;   // для якого будинку її ввели
 let kvMore = false;    // чи розгорнуто «Докладніше»
 
 function kvOn(s) { return s.icon === 'home' && !s.meter && document.documentElement.classList.contains('beta-mode'); }
@@ -137,8 +138,11 @@ function kvEnter(e) {
 }
 function kvOpenStreet(i) { kvPick = kvData.streets[i] || null; kvText = ''; kvDraw(); kvBring(); }
 function kvChoose(i, j) {
-  const street = kvData.streets[i];
-  kvHome = { street, house: street.houses[j] };
+  const street = kvData.streets[i], house = street.houses[j];
+  // Інша адреса — інша квартира: площу вводять заново. Обрали той самий будинок — площа лишається
+  if (kvSizeOf !== house) kvSize = '';
+  kvSizeOf = house;
+  kvHome = { street, house };
   kvText = ''; kvPick = null; kvMore = false;
   kvSave(); kvDraw(); kvBring();
   // На комп'ютері курсор одразу в площі; на телефоні клавіатура сама не вискакує
@@ -164,7 +168,9 @@ function kvToggle(open) {
 function kvSave() { mySet(KV_KEY, { a: kvHome ? [kvHome.street.name, kvHome.house.no] : null, m: kvArea(kvSize) ? kvSize : '' }); }
 function kvRestore() {
   const v = myGet(KV_KEY, null) || {}, a = Array.isArray(v.a) ? v.a : [], street = kvData.streets.find(st => st.name === a[0]), house = street && street.houses.find(h => h.no === a[1]);
-  if (house) kvHome = { street, house };
+  if (!house) return;
+  kvHome = { street, house };
+  kvSizeOf = house;
   if (kvArea(v.m)) kvSize = String(v.m);
 }
 
