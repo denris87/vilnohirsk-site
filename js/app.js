@@ -6439,21 +6439,26 @@ async function registerFirebaseSW() {
 // Обрана черга світла — і на сервер (колонка H у Push_Tokens): сповіщення про графік приходять лише про неї.
 // Надсилаємо, коли чергу змінили, і про всяк випадок раз на тиждень (запит no-cors — відповіді не видно)
 const PUSH_QUEUE_KEY = 'push_queue_sent';
-let pushQueueTimer = null;
-function pushQueueMark() { try { localStorage.setItem(PUSH_QUEUE_KEY, JSON.stringify({ q: getSvitloChoice(), t: Date.now() })); } catch (e) {} }
+let pushQueueTimer = null, pushTurn = Promise.resolve();
+// Теми й чергу надсилаємо строго по одному запиту. Скрипт Google виконує їх одночасно, і давніший — ще зі старими
+// темами — міг записатися останнім: на екрані все збережено, а нові теми на сервері губились
+function pushInTurn(job) { const run = pushTurn.then(job); pushTurn = run.catch(() => {}); return run; }
+// q — черга, яка справді пішла на сервер (поки йшов запит, людина могла обрати іншу — її надішлемо окремо)
+function pushQueueMark(q) { try { localStorage.setItem(PUSH_QUEUE_KEY, JSON.stringify({ q: q, t: Date.now() })); } catch (e) {} }
 function pushQueueSync() {
   clearTimeout(pushQueueTimer);
-  pushQueueTimer = setTimeout(async () => {
+  pushQueueTimer = setTimeout(() => pushInTurn(async () => {
     const token = localStorage.getItem('push_token');
     if (localStorage.getItem('push_subscribed') !== '1' || !token) return;
     let last = null; try { last = JSON.parse(localStorage.getItem(PUSH_QUEUE_KEY) || 'null'); } catch (e) {}
     if (last && last.q === getSvitloChoice() && Date.now() - (last.t || 0) < 7 * 864e5) return;
-    if (await updateCategoriesOnServer(token, getCurrentCategories())) pushQueueMark();
-  }, 1500); // кілька тапів по чергах поспіль — один запит
+    await updateCategoriesOnServer(token, getCurrentCategories());
+  }), 1500); // кілька тапів по чергах поспіль — один запит
 }
 
 // Сохраняем токен в Google Sheets через Apps Script (с категориями)
 async function savePushTokenToServer(token, categories) {
+  const queue = getSvitloChoice();
   try {
     await fetch(APP_SCRIPT_URL, {
       method: 'POST',
@@ -6465,10 +6470,10 @@ async function savePushTokenToServer(token, categories) {
         userAgent: navigator.userAgent,
         platform: detectPlatform(),
         categories: categories,
-        svitloQueue: getSvitloChoice() // '' — черга не обрана: про світло приходить загальне сповіщення
+        svitloQueue: queue // '' — черга не обрана: про світло приходить загальне сповіщення
       })
     });
-    pushQueueMark();
+    pushQueueMark(queue);
     return true;
   } catch (e) {
     console.error('Помилка збереження токена:', e);
@@ -6478,8 +6483,9 @@ async function savePushTokenToServer(token, categories) {
 
 // Обновляем категории на сервере (для уже подписанного юзера)
 async function updateCategoriesOnServer(token, categories) {
+  const queue = getSvitloChoice();
   try {
-    await fetch(APP_SCRIPT_URL, {
+    await fetchWithTimeout(APP_SCRIPT_URL, {
       method: 'POST',
       mode: 'no-cors',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -6487,9 +6493,10 @@ async function updateCategoriesOnServer(token, categories) {
         formType: 'push_update_categories',
         token: token,
         categories: categories,
-        svitloQueue: getSvitloChoice()
+        svitloQueue: queue
       })
-    });
+    }, 30000); // завислий запит не повинен тримати наступні
+    pushQueueMark(queue);
     return true;
   } catch (e) {
     console.error('Помилка оновлення категорій:', e);
@@ -6589,9 +6596,12 @@ async function savePushPreferences(newCategories) {
     return false;
   }
 
-  const saved = await updateCategoriesOnServer(token, newCategories);
+  const saved = await pushInTurn(async () => {
+    if (!(await updateCategoriesOnServer(token, newCategories))) return false;
+    localStorage.setItem('push_categories', JSON.stringify(newCategories)); // до наступного запиту: він бере теми звідси
+    return true;
+  });
   if (saved) {
-    localStorage.setItem('push_categories', JSON.stringify(newCategories));
     showToast(`✅ Збережено ${newCategories.length} категорій`, 'success');
     updatePushButtonState();
     return true;
@@ -7455,7 +7465,7 @@ const initApp = () => {
   // === PUSH-УВЕДОМЛЕНИЯ: инициализация состояния кнопки ===
   setTimeout(() => {
     updatePushButtonState();
-    migratePushTopics();
+    pushInTurn(migratePushTopics);
     pushQueueSync(); // черга світла — на сервер (уже підписаним; далі — раз на тиждень і при зміні черги)
     // Регистрируем единый Service Worker для всех: даёт PWA активный SW
     // и мигрирует старые регистрации firebase-messaging-sw.js на /sw.js
