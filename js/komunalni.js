@@ -57,13 +57,13 @@ const KU_OUT = '<svg viewBox="6.5 6.5 11 11" fill="none" stroke="currentColor" s
 const KU_HOUSE = '<svg class="ku-house" viewBox="0 0 140 132.5" preserveAspectRatio="xMidYMax" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 130.5h134M17 130.5V17h106v113.5M12 17h116M31 17V9h9v8M106 17V4M101 8h10"/><path d="M63 130.5v-16h14v16"/></g>'
   + [0, 1, 2, 3, 4, 5, 6].map(y => [0, 1, 2, 3, 4, 5].map(x => y === 6 && (x === 2 || x === 3) ? '' : `<rect x="${24.5 + x * 16}" y="${23 + y * 15.5}" width="11" height="9.5" rx="1.6" style="--w:${(x * 5 + y * 7) % 11}"/>`).join('')).join('') + '</svg>';
 // Плитка послуги: угорі — кабінет на сайті постачальника (натискається весь верх), під рискою — показання.
-// Немає показань — будинок, і на сайт веде вся плитка
+// Немає показань — будинок, і на сайт веде вся плитка; у квартплати під рискою — кошторис (kvartplata.js)
 function kuTile(s, i, today) {
-  const site = s.site && ` href="${escapeHTML(s.site)}" target="_blank" rel="noopener"`, tag = site ? 'a' : 'div', term = s.meter && kuNext(s.meter, today);
+  const site = s.site && ` href="${escapeHTML(s.site)}" target="_blank" rel="noopener"`, tag = site ? 'a' : 'div', term = s.meter && kuNext(s.meter, today), kv = kuHasKv(s);
   return `<div class="ku-t${term && term.open ? ' on' : ''}${i === kuWaysOpen ? ' ku-wo' : ''}" style="--rgb:${KU_ICONS[s.icon][0]}">`
     + `<${tag} class="ku-ta"${site}><span class="ku-th">${kuNeon(s.icon)}<b>${escapeHTML(s.name)}</b></span> <small>${escapeHTML(s.company)}</small>`
-    + (site && ` <span class="ku-cab"><b>Особистий кабінет</b> <small>на сайті${KU_OUT}</small></span>`) + (term ? '' : KU_HOUSE) + `</${tag}>`
-    + (term ? kuMeter(s.meter, term, i, today) : '') + '</div>';
+    + (site && ` <span class="ku-cab"><b>Особистий кабінет</b> <small>на сайті${KU_OUT}</small></span>`) + (term || kv ? '' : KU_HOUSE) + `</${tag}>`
+    + (term ? kuMeter(s.meter, term, i, today) : kv ? kvTile(i) : '') + '</div>';
 }
 // Показання в плитці: коли передавати і кнопка. Барабани лічильника — скільки днів чекати чи лишилось — з'являються
 // за KU_SOON днів до початку й стоять до кінця строку; остання цифра червона — ще рано, зелена — можна
@@ -80,8 +80,10 @@ function kuMeter(m, t, i, today) {
 }
 // «Куди й як передати»: телефони, онлайн і скриньки — окремою карткою під плитками, хвостик показує на свою плитку
 function kuHasWays(m) { return !!(m && m.phones.length + m.online.length + m.boxes.length); }
+function kuHasKv(s) { return typeof kvOn === 'function' && kvOn(s); }
 function kuWays(s, i) {
   const m = s.meter;
+  if (kuHasKv(s)) return kvCard(s, i);
   if (!kuHasWays(m)) return '';
   const group = (icon, title, html) => html ? `<div class="ku-wg" style="--rgb:${KU_ICONS[icon][0]}"><p>${kuNeon(icon)}${title}</p>${html}</div>` : '';
   const online = m.online.map(o => `<a class="ku-wa" style="--rgb:${KU_ICONS[o.icon][0]}" href="${escapeHTML(o.link)}" target="_blank" rel="noopener">${kuNeon(o.icon)}<span><b>${escapeHTML(o.name)}</b><small>${escapeHTML(o.note)}</small></span></a>`).join('');
@@ -99,6 +101,7 @@ function kuWaysToggle(i) {
     if (btn) btn.setAttribute('aria-expanded', n === kuWaysOpen);
   });
   document.querySelectorAll('#utilities-content .ku-ww').forEach(w => w.classList.toggle('ku-wo', w.id === 'ku-ww' + kuWaysOpen));
+  if (kuWaysOpen === i && box.classList.contains('kv')) kvShow();
   if (kuWaysOpen === i) kuBring(box, box.offsetHeight > innerHeight - 110 ? 'start' : 'nearest', true); else kuBring(tiles[i], 'nearest');
 }
 // Розгорнули — підводимо блок, щоб його було видно цілим; згорнули — картка лишається на виду
