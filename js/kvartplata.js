@@ -87,20 +87,33 @@ function kvSum() {
     + (area ? `<p>${nb(`${String(area / 100).replace('.', ',')} м² × ${kvNum(price)} грн`)}</p>` : '')
     + (low ? `<p>${nb(`на 1 поверсі — ${area ? kvMoney(area, low) : kvNum(low)} грн`)}</p>` : '');
 }
-// «Докладніше»: таблиця кошторису. На телефоні назва рядка — на всю ширину, числа під нею (kvartplata.css)
+// «Докладніше»: бланк кошторису. На комп'ютері — таблиця, як на папері; на телефоні розділи — окремими плитками,
+// у рядку — суть і одна ціна, разом з податком (kvartplata.css)
+// Короткі слова («в», «та», «до») на телефоні не лишаються самі наприкінці рядка
+function kvWords(text) { return escapeHTML(text).replace(/(^|[\s(])((?:[а-яіїєґ]{1,2} )+\S+)/gi, '$1<span class="kv-w">$2</span>'); }
+// Назва з рискою — «суть| решта»: на телефоні решта дрібнішим рядком нижче (кома перед нею там зайва)
+function kvName(text) {
+  const cut = text.indexOf('|'), m = cut < 0 ? null : text.slice(cut + 1).match(/^([\s,]*)([^]*)$/);
+  return `<span>${kvWords(cut < 0 ? text : text.slice(0, cut))}</span>${m ? `<span class="kv-x"><i>${m[1]}</i>${kvWords(m[2])}</span>` : ''}`;
+}
 function kvDoc() {
   const { street, house } = kvHome, n = house.n;
   const nums = (v) => `<td>${kvNum(v)}</td><td>${kvNum(kvTax(v))}</td><td>${kvNum(kvFull(v))}</td>`;
   const total = (name, v, cls) => `<tr class="${cls}"><td></td><th scope="row">${name}</th>${nums(v)}</tr>`;
-  let k = 0;
-  const rows = kvData.form.map(f => {
-    if (f.kind === 'title') return `<tr class="kv-t"><th colspan="5" scope="colgroup">${escapeHTML(`${f.num} ${f.name}`)}</th></tr>`;
-    const name = `<td>${escapeHTML(f.num)}</td><th scope="row">${escapeHTML(f.name)}${f.list.length ? `<ul>${f.list.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ul>` : ''}</th>`;
-    if (f.kind === 'group') return `<tr class="kv-gr">${name}<td></td><td></td><td></td></tr>`;
-    const v = n.rows[k++];
-    return `<tr${v ? '' : ' class="kv-0"'}>${name}${nums(v)}</tr>`;
+  let k = 0, group = '';
+  const rows = kvData.form.map((f, i) => {
+    if (f.kind === 'title') return `${i ? '</tbody><tbody>' : ''}<tr class="kv-t"><th colspan="5" scope="rowgroup">${escapeHTML(f.num)} ${kvName(f.name)}</th></tr>`;
+    const name = `<td>${escapeHTML(f.num)}</td><th scope="row">${kvName(f.name)}${f.list.length ? `<ul>${f.list.map(x => `<li>${kvWords(x)}</li>`).join('')}</ul>` : ''}</th>`;
+    // Риска на початку: рядок повторює назву розділу — на телефоні його немає. Рядки інших підзаголовків там із відступом
+    if (f.kind === 'group') {
+      const again = f.name[0] === '|';
+      group = again ? '' : f.num;
+      return `<tr class="kv-gr${again ? ' kv-again' : ''}">${name}<td></td><td></td><td></td></tr>`;
+    }
+    const v = n.rows[k++], sub = group && f.num.indexOf(group) === 0;
+    return `<tr class="kv-i${sub ? ' kv-sub' : ''}${v ? '' : ' kv-0'}">${name}${nums(v)}</tr>`;
   }).join('');
-  return `<table><caption>${escapeHTML(`${street.name}, ${house.no}`)}</caption><thead><tr><th scope="col">№</th><th scope="col">Складова послуги</th><th scope="col">Гривень за 1\u00a0м²<span> загальної площі житлового або нежитлового приміщення</span></th><th scope="col">Податок</th><th scope="col">Разом з\u00a0податком</th></tr></thead>`
+  return `<table><caption>${escapeHTML(`${street.name}, ${house.no}`)}<small>гривень за 1\u00a0м², разом з\u00a0податком</small></caption><thead><tr><th scope="col">№</th><th scope="col">Складова послуги</th><th scope="col">Гривень за 1\u00a0м² загальної площі житлового або нежитлового приміщення</th><th scope="col">Податок</th><th scope="col">Разом з\u00a0податком</th></tr></thead>`
     + `<tbody>${rows}</tbody><tbody class="kv-sums">${total('Разом', n.sum, 'kv-r')}${total('Винагорода управителя', n.fee, 'kv-r')}${total('ВСЬОГО', n.all, 'kv-all')}${n.low ? total('ВСЬОГО для 1 поверху', n.low, 'kv-r') : ''}</tbody></table>`
     + `<button type="button" class="ku-cl kv-cl" onclick="kvToggle(false)">Згорнути${KU_CHEVRON}</button>`;
 }
