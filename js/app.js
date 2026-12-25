@@ -5667,6 +5667,14 @@ function updateTabCount(elId, n) {
 // відповідей HTTP 500 за 0.2 секунди, і розділ показував помилку завантаження.
 // Тепер файл лежить поруч із сайтом: поки працює сайт, працює й розділ.
 // Фотографії як лежали в GitHub, так і лишились — у файлі ті самі посилання.
+//
+// PHOENIX_NAMES — виправлені імена: як записано у файлі → як правильно. На сайті показуємо, шукаємо й сортуємо
+// за правильним, а у файлі лишаємо, як було: за ним сповіщення (Notify.gs) і позначка «Нове» впізнають людину,
+// і після зміни підписникам пішло б «нові люди в розшуку», хоча ніхто новий не зник.
+const PHOENIX_NAMES = {
+  'Ігнатова Олександр Олександровича': 'Ігнатов Олександр Олександрович',
+  'Біленко Олег Володимировича': 'Біленко Олег Володимирович'
+};
 async function loadPhoenixData() {
   const cont = document.getElementById('phoenix-list-content');
   if (!cont) return;
@@ -5677,16 +5685,17 @@ async function loadPhoenixData() {
     const data = jsyaml.load(await res.text()) || {};
     const list = Array.isArray(data.phoenix) ? data.phoenix : [];
     // active: false ховає окрему картку, не видаляючи її з файлу
-    const activeItems = list
-      .filter(item => item && item.active !== false && String(item.name || '').trim() !== '')
+    const found = list.filter(item => item && item.active !== false && String(item.name || '').trim() !== '');
+    markNewItems(found, 'phoenix');
+    checkNotification('phoenix', found);
+    const activeItems = found
+      .map(item => { const right = PHOENIX_NAMES[String(item.name).trim()]; return right ? Object.assign({}, item, { name: right }) : item; })
       .sort(comparePhoenixByName); // за абеткою, щоб людину було легко знайти в списку
     // На вкладці — усі картки розділу: і розшук, і полон (з 20.12.2026). Раніше
     // полонених не рахували, тож коли людина поверталась з полону і її прибирали
     // з файлу, число не мінялось і здавалось, що сайт не оновився.
     allPhoenixItems = activeItems; // щоб пошук фільтрував без повторного завантаження
     updateTabCount('phoenix-tab-count', activeItems.length);
-    markNewItems(activeItems, 'phoenix');
-    checkNotification('phoenix', activeItems);
     if (dataChanged('render_phoenix', activeItems)) renderPhoenixList(activeItems);
   } catch(e) {
     logSectionError('ФЕНІКС', e); invalidateRender('render_phoenix');
