@@ -13,13 +13,6 @@ const RB_RGB = '46,229,157';
 const RB_WORK = { all: 'Всі', full: 'Повний день', part: 'Підробіток' };
 // Аркуш беремо за назвою. Поки його немає, Google віддає перший аркуш таблиці — тому далі перевіряємо заголовки
 const RB_URL = 'https://docs.google.com/spreadsheets/d/10MgSaPFFh0mDE094UkrG1BQwHabmGvSg124F5B4T1lg/gviz/tq?tqx=out:csv&headers=1&sheet=' + encodeURIComponent('Шукаю роботу');
-// Поки справжніх анкет немає — зразки: видно, який вигляд матиме розділ. Перша справжня їх замінює
-const RB_DEMO = [
-  ['Водій, категорії B, C', 'Андрій', '25000', 'Повний день', 'Досвід 12 років: вантажівки й автобуси. Без порушень і шкідливих звичок. Можу почати одразу.'],
-  ['Продавець-касир', 'Олена', '16000', 'Повний день', 'Досвід 3 роки в продуктовому магазині. Знаю касу й термінал.'],
-  ['Бухгалтер', 'Ірина', '', 'Віддалено', '8 років досвіду, звітність для ФОП і невеликих фірм.'],
-  ['Помічник на кухні', 'Максим', '', 'Підробіток', 'Без досвіду, швидко вчуся. Зручно у вихідні та ввечері.']
-].map(x => ({ title: x[0], person: x[1], salary: x[2], employment: x[3], description: x[4], phone: '', date: 'Зразок', demo: true }));
 
 const rbPick = { jobs: 'all', seek: 'all' }; // що вибрано в кожній частині
 let rbJobs = [];     // усі вакансії, які показує сайт
@@ -71,14 +64,14 @@ function rbSeekView(x) {
     top: `<span class="og-src">${ogIcon('user')}Шукає роботу</span>${date ? `<span class="og-date">${escapeHTML(date)}</span>` : ''}`,
     title: nxSoft(ogCap(x.title) || 'Шукаю роботу'), under: who ? `${ogIcon('user')}<span>${escapeHTML(who)}</span>` : '', price: rbPay(x.salary),
     text: ogPlainHtml(x.description), facts: ogFactsHtml([['Зайнятість', ogClean(x.employment), 'time']]), foot: '',
-    calls: x.demo ? `<span class="og-call">${ogIcon('phone')}0XX XXX XX XX</span>` : ogCallsHtml(x.phone)
+    calls: ogCallsHtml(x.phone)
   };
 }
 function rbSeekDraw() {
   const box = document.getElementById('seek-list-content');
   if (!box || !rbSeek) return;
-  const all = rbSeek.length ? rbSeek : RB_DEMO, list = all.filter(x => rbFits(x.employment, rbPick.seek));
-  box.innerHTML = list.length ? `<div class="og-g og-gj">${list.map(rbSeekCard).join('')}</div>` : nxEmpty('user', 'Таких анкет зараз немає');
+  const list = rbSeek.filter(x => rbFits(x.employment, rbPick.seek));
+  box.innerHTML = list.length ? `<div class="og-g og-gj">${list.map(rbSeekCard).join('')}</div>` : nxEmpty('user', rbSeek.length ? 'Таких анкет зараз немає' : 'Анкет поки немає');
 }
 // Разом із вакансіями: при відкритті сайту й далі кожні 5 хвилин (кличе loadJobsData)
 async function loadSeekData() {
