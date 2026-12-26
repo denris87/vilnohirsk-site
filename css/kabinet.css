@@ -228,6 +228,7 @@ html.kab .kb-old .kb-ad-in{opacity:0.72}
 /* «Мої електрички» */
 html.kab .kb-next{display:flex;align-items:center;padding:13px 16px}
 html.kab .kb-next>div{min-width:0}
+html.kab .kb-next>div:first-child{min-width:-webkit-min-content;min-width:min-content} /* час не стискаємо: із затримкою праворуч довгий текст, і риска наїжджала на цифри */
 html.kab .kb-next>div+div{margin-left:18px;padding-left:18px;border-left:1.5px solid rgba(var(--sec),0.4)}
 html.kab .kb-next small{display:block;font-size:14px;font-weight:600;line-height:1.3;color:rgba(255,255,255,0.82);font-variant-numeric:tabular-nums}
 html.kab .kb-next b{display:block;font-size:19px;font-weight:800;line-height:1.25}
@@ -287,10 +288,15 @@ html.kab .kb-p-end .cab-link{justify-self:center}
 html.kab .kb-p-bar{position:-webkit-sticky;position:sticky;bottom:0;z-index:3;margin:0 -15px calc(-28px - env(safe-area-inset-bottom,0px));padding:16px 15px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,#11589a 62%,rgba(17,88,154,0))}
 
 /* ===== Вузькі телефони ===== */
+/* «Сповіщення»: назва теми — цілими словами («Нерухомість», «Електрички» рвалися посередині) */
+@media (max-width:389px){html.kab .kb-topic{padding-left:9px;padding-right:7px}html.kab .kb-topic>.og-i{margin-right:7px}html.kab .kb-topic>i{margin-left:4px}}
 @media (max-width:374px){html.kab .kb-side,html.kab .kb-sub{padding-left:12px;padding-right:12px}html.kab .kb-tile{padding-left:9px;padding-right:9px}html.kab .kb-tile>.og-i{width:24px;height:24px;margin-right:8px}html.kab .kb-tile b{font-size:15px}
-  html.kab .kb-tx{left:15px}html.kab .kb-rail{padding-left:14px}html.kab .kb-p-bar{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}html.kab .kb-sos{grid-gap:5px;gap:5px}html.kab .kb-sos span{font-size:12px}html.kab .kb-call{font-size:14px}html.kab .kb-long{font-size:13.5px}}
+  html.kab .kb-tx{left:15px}html.kab .kb-rail{padding-left:14px}html.kab .kb-p-bar{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}html.kab .kb-sos{grid-gap:5px;gap:5px}html.kab .kb-sos span{font-size:12px}html.kab .kb-call{font-size:14px}html.kab .kb-long{font-size:13.5px}
+  html.kab .kb-topic>.og-i,html.kab .kb-topic>i{width:20px;height:20px}}
+@media (max-width:356px){html.kab .kb-topic>span{font-size:13px}}
+@media (max-width:343px){html.kab .kb-topic{padding-left:11px}html.kab .kb-topic>.og-i{display:none}html.kab .kb-topic>span{font-size:14px}}
 @media (max-width:340px){html.kab .kb-grid{grid-gap:9px;gap:9px}html.kab .kb-badge{right:3px;top:-10px}html.kab .kb-tile b{font-size:14px;letter-spacing:-0.2px}html.kab .kb-tile small{font-size:12.5px}html.kab .kb-tx p{font-size:15px;max-width:172px}html.kab .kb-sos span{font-size:11px}
-  html.kab .kb-topic{padding-left:8px;padding-right:7px}html.kab .kb-topic>.og-i{width:20px;height:20px;margin-right:7px}html.kab .kb-topic>span{font-size:13.5px}html.kab .kb-call{padding:0 3px}html.kab .kb-call .og-i{display:none}html.kab .kb-long{font-size:13px}}
+  html.kab .kb-call{padding:0 3px}html.kab .kb-call .og-i{display:none}html.kab .kb-long{font-size:13px}}
 
 /* ===== Планшет ===== */
 @media (min-width:600px) and (max-width:899px){html.kab .kb-scene.kb-low{height:210px}html.kab.cabinet-open .section-bar{padding-left:20px;padding-left:max(20px,calc((100vw - 720px) / 2))}}

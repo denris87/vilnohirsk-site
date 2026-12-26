@@ -237,7 +237,7 @@ function nxStatic() {
   const ride = (kind, icon, rgb, title, sub) => `<button type="button" class="nb-big" style="--rgb:${rgb}" onclick="openModalForm('custom-blabla-form', 'blabla-modal'); document.getElementById('input-type').value='${kind}';">${ogIcon(icon)}<span>${title}<small>${sub}</small></span></button>`;
   put('#blablacar .blabla-actions', ride('driver', 'car', '0,255,156', 'Ти водій', 'Запропонувати') + ride('passenger', 'user', '255,184,28', 'Ти пасажир', 'Знайти місце'));
   put('#blablacar>div:last-child', `<div class="nb-note">Для видалення оголошення пишіть: ${NX_TG}</div>`);
-  put('#alert-volunteers>div:first-child', `<div class="nb-note">Тут публіковуються перевірені збори від місцевих волонтерів. Підтримуйте ЗСУ! ${NX_FLAG}</div>`);
+  put('#alert-volunteers>div:first-child', `<div class="nb-note">Тут публікуються перевірені збори від місцевих волонтерів. Підтримуйте ЗСУ! ${NX_FLAG}</div>`);
   put('#alert-promos>div:first-child', `<div class="nb nb-tip">Бажаєте додати гарячу акцію вашого закладу?<br>Пишіть нам у Telegram: ${NX_TG}</div>`);
   put('#alert-promos>div:nth-child(2)', '<div class="nb-note">Гарячі знижки та пропозиції нашого міста</div>');
   put('#alert-phoenix>div:first-child', '<div class="nb nb-tip">Інформація про зниклих безвісти героїв нашого міста (зі згоди рідних).<br>Для розміщення анкети пишіть: <a href="https://t.me/Anastasia_Krasulia" target="_blank" rel="noopener">@Anastasia_Krasulia</a></div>');
