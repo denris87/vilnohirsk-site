@@ -13,6 +13,11 @@ const RB_TITLE = 'Вакансії та резюме'; // назва розді�
 const RB_DAYS = 30; // скільки днів видно анкету
 const RB_RGB = '46,229,157';
 const RB_WORK = { all: 'Всі', full: 'Повний день', part: 'Підробіток' };
+// Форма резюме. Графік — можна одразу декілька; останній варіант («будь-який») вибирають без решти
+const RB_PLANS = ['Повний день', 'Неповний день', 'Позмінно', 'Вахта', 'Підробіток', 'У вихідні', 'Віддалено', 'Будь-який графік'];
+const RB_YEARS = ['Без досвіду', 'До 1 року', '1–3 роки', '3–5 років', 'Понад 5 років'];
+const RB_STUDY = ['Середня', 'Профтехосвіта', 'Коледж', 'Неповна вища', 'Вища'];
+const RB_CARDS = ['A', 'B', 'C', 'D', 'E']; // категорії водійських прав
 // Аркуш беремо за назвою. Поки його немає, Google віддає перший аркуш таблиці — тому далі перевіряємо заголовки
 const RB_URL = 'https://docs.google.com/spreadsheets/d/10MgSaPFFh0mDE094UkrG1BQwHabmGvSg124F5B4T1lg/gviz/tq?tqx=out:csv&headers=1&sheet=' + encodeURIComponent('Шукаю роботу');
 
@@ -21,11 +26,14 @@ let rbJobs = [];     // усі вакансії, які показує сайт
 let rbSeek = null;   // анкети; null — ще не завантажились
 
 // ---- Вибір «Всі | Повний день | Підробіток» ----
-// «Повна», «Повна, позмінна», «Повний день» — повний день; «Неповна», «Тимчасова», «Підробіток» — підробіток;
-// «Будь-яка» в анкеті підходить під обидва; «Віддалена», «Невизначено» — лише у «Всі»
+// «Повна», «Повна, позмінна», «Повний день», «Позмінно», «Вахта» — повний день; «Неповна», «Тимчасова», «Підробіток», «У вихідні» —
+// підробіток; у резюме буває кілька варіантів одразу — досить одного. «Будь-який графік» підходить під обидва;
+// «Віддалено», «Невизначено» — лише у «Всі»
 function rbFits(employment, pick) {
   const s = ogClean(employment);
-  return pick === 'all' || /^будь-яка/i.test(s) || (pick === 'full' ? /^повн/i : /неповн|тимчас|підробіт|сезон|погодин/i).test(s);
+  if (pick === 'all' || /^будь-як/i.test(s)) return true;
+  if (pick === 'part') return /неповн|тимчас|підробіт|сезон|погодин|вихідн/i.test(s);
+  return /(^|, ?)повн/i.test(s) || (/позмін|вахт/i.test(s) && !/неповна/i.test(s));
 }
 function rbChips(part) {
   return `<div class="flea-categories-wrapper" id="${part}-work" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.1fr)">`
@@ -46,26 +54,35 @@ function rbAge(date) {
   const t = parseDczDate(date), n = getKyivNow();
   return t ? Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - t) / 864e5) : 0;
 }
+// Досвід, освіту й права форма дописує першими рядками розповіді («Освіта: вища») — окремих колонок у таблиці для них немає
+function rbAbout(description) {
+  const facts = {};
+  let text = String(description == null ? '' : description).replace(/\r\n?/g, '\n').trim(), m;
+  while ((m = /^(Досвід роботи|Освіта|Водійські права): ([^\n]{1,60})(\n+|$)/.exec(text))) { facts[m[1]] = m[2].trim(); text = text.slice(m[0].length); }
+  return { facts, text };
+}
 function rbPay(salary) { const n = Number(ogClean(salary).replace(/\D/g, '')); return n ? 'від ' + ogMoney(n + ' грн') : 'Договірна'; }
 function rbSeekCard(x, i) {
-  const id = 'seek-' + i, date = ogDate(x.date), text = ogClean(x.description).replace(/\s+/g, ' ');
-  const about = text.length > 90 ? text.slice(0, 90).replace(/[\s,;:.–—-]+\S*$/, '') + '…' : text;
+  const id = 'seek-' + i, date = ogDate(x.date), me = rbAbout(x.description), text = ogClean(me.text).replace(/\s+/g, ' ');
+  const years = me.facts['Досвід роботи'] || '', about = text.length > 90 ? text.slice(0, 90).replace(/[\s,;:.–—-]+\S*$/, '') + '…' : text;
   ogItems.set(id, { kind: 'seek', item: x });
   return `<button type="button" class="og-c og-cj" style="--rgb:${RB_RGB}" data-og="${id}" aria-haspopup="dialog">
     <span class="og-top"><span class="og-src">${ogIcon('user')}${escapeHTML(ogClean(x.person) || 'Шукає роботу')}</span>${date ? `<span class="og-date">${escapeHTML(date)}</span>` : ''}</span>
     <span class="og-name">${nxSoft(escapeHTML(ogCap(x.title) || 'Шукаю роботу'))}${x.isNewItem ? NEW_BADGE_HTML : ''}</span>
     ${about ? `<span class="og-firm">${nxSoft(escapeHTML(about))}</span>` : ''}
-    ${ogEmpty(x.employment) ? '' : `<span class="og-em">Зайнятість: <b>${escapeHTML(ogClean(x.employment))}</b></span>`}
+    ${ogEmpty(x.employment) ? '' : `<span class="og-em rb-em">Зайнятість: <b>${escapeHTML(ogClean(x.employment))}</b></span>`}
+    ${years ? `<span class="og-em">${/^без/i.test(years) ? '' : 'Досвід: '}<b>${escapeHTML(/^без/i.test(years) ? ogCap(years) : years)}</b></span>` : ''}
     <span class="og-low"><span class="og-price">${rbPay(x.salary)}</span><span class="og-go">Деталі${ogIcon('next')}</span></span>
   </button>`;
 }
 function rbSeekView(x) {
-  const date = ogDate(x.date), who = ogClean(x.person);
+  const date = ogDate(x.date), who = ogClean(x.person), me = rbAbout(x.description);
   return {
     color: 'seek', photos: [], cls: 'og-wj',
     top: `<span class="og-src">${ogIcon('user')}Шукає роботу</span>${date ? `<span class="og-date">${escapeHTML(date)}</span>` : ''}`,
     title: nxSoft(ogCap(x.title) || 'Шукаю роботу'), under: who ? `${ogIcon('user')}<span>${escapeHTML(who)}</span>` : '', price: rbPay(x.salary),
-    text: ogPlainHtml(x.description), facts: ogFactsHtml([['Зайнятість', ogClean(x.employment), 'time']]), foot: '',
+    text: ogPlainHtml(me.text), foot: '',
+    facts: ogFactsHtml([['Зайнятість', ogClean(x.employment), 'time'], ['Досвід роботи', me.facts['Досвід роботи'], 'star'], ['Освіта', me.facts['Освіта'], 'study'], ['Водійські права', me.facts['Водійські права'], 'car']]),
     calls: ogCallsHtml(x.phone)
   };
 }
@@ -108,6 +125,20 @@ function rbAds(list) {
   });
 }
 
+// ---- Форма резюме ----
+// Скрипт таблиці знає два поля: «зайнятість» і «розповідь». Вибране складаємо в них щоразу, як людина щось змінила чи форму очищено
+function rbFormSync(form, ev) {
+  const all = q => Array.from(form.querySelectorAll(q)), plan = all('.rb-plan input'), any = plan[plan.length - 1];
+  if (any.checked && plan.some(c => c !== any && c.checked)) { // «будь-який» — або він, або решта: лишаємо те, що натиснули щойно
+    if (ev && ev.target === any) plan.forEach(c => { c.checked = c === any; }); else any.checked = false;
+  }
+  const on = plan.filter(c => c.checked).map(c => c.value), cards = all('.rb-abc input').filter(c => c.checked).map(c => c.value);
+  plan[0].setCustomValidity(on.length ? '' : 'Оберіть хоча б один варіант');
+  form.querySelector('[name="employment"]').value = on.map((v, i) => i ? v.charAt(0).toLowerCase() + v.slice(1) : v).join(', ');
+  const head = all('select[data-fact]').filter(e => e.value).map(e => `${e.dataset.fact}: ${e.value.toLowerCase()}`).concat(cards.length ? 'Водійські права: ' + cards.join(', ') : []);
+  form.querySelector('[name="description"]').value = (head.length ? head.join('\n') + '\n\n' : '') + form.querySelector('#seek-about').value.trim();
+}
+
 // ---- Розмітка: плитка, вкладка, розділ і форма. Звичайна сторінка їх не має ----
 function rbStatic() {
   const $ = s => document.querySelector(s);
@@ -115,7 +146,17 @@ function rbStatic() {
   NX_RGB['seek-tab'] = RB_RGB; NX_ICO['seek-tab'] = 'user'; NX_ICO['jobs-tab'] = 'firm';
   KB_NEW.splice(4, 0, ['seek', 'user', 'Шукаю роботу', 'розповісти про себе', RB_RGB]);
   // «Подати оголошення» в кабінеті: тепер сім плиток — перша на всю ширину, решта парами (на комп'ютері — по три)
-  document.head.insertAdjacentHTML('beforeend', '<style>html.kab .kb-news .kb-tile:first-child{grid-column:1/-1}html.kab .kb-news [data-kind="seek"] b{white-space:normal}</style>');
+  document.head.insertAdjacentHTML('beforeend', '<style>html.kab .kb-news .kb-tile:first-child{grid-column:1/-1}html.kab .kb-news [data-kind="seek"] b{white-space:normal}'
+    // Вибір галочками у формі резюме; на картці — не більш як два рядки зайнятості, решта — у вікні
+    + '.rb-ch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rb-abc{grid-template-columns:repeat(5,minmax(0,1fr))}.rb-ch label{position:relative;display:block;min-width:0;cursor:pointer}'
+    + '.rb-ch input{position:absolute;left:14px;bottom:4px;width:1px;height:1px;margin:0;opacity:0}'
+    + '.rb-ch span{display:flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:5px 9px;border:1.5px solid rgba(var(--rgb),0.42);border-radius:14px;background:#0a1425;font-size:14px;font-weight:700;line-height:1.2;color:rgba(255,255,255,0.86);-webkit-user-select:none;user-select:none}'
+    + '.rb-ch span::before{content:"";flex:0 0 18px;height:18px;box-sizing:border-box;border:1.5px solid rgba(255,255,255,0.45);border-radius:6px}.rb-abc span{justify-content:center;padding:5px 2px;font-size:16px}.rb-abc span::before{display:none}'
+    + '.rb-ch input:checked+span{border-color:rgb(var(--rgb));background:rgba(var(--rgb),0.17);box-shadow:0 0 14px rgba(var(--rgb),0.4);color:#fff}'
+    + '.rb-ch input:checked+span::before{border-color:rgb(var(--rgb));background:rgb(var(--rgb)) url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 12 12\'%3E%3Cpath d=\'M2.200 6.400l2.500 2.500 5-5.600\' fill=\'none\' stroke=\'%2306241a\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E") center/13px no-repeat}'
+    + '.rb-ch input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}.rb-hint{margin:-2px 0 8px;font-size:13px;line-height:1.3;color:rgba(255,255,255,0.72)}'
+    + 'html.neon .nb-form .rb-two select.form-input{padding-left:10px;padding-right:22px}@media (max-width:345px){.form-row.rb-two{flex-direction:column;gap:0}}'
+    + '.rb-em{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}</style>');
   const tile = $('#tile-home .th-tile[data-tab="jobs-tab"]'), name = tile && tile.querySelector('.th-l');
   if (name) {
     tile.dataset.merge = 'work'; tile.setAttribute('onclick', "openMergedTile('work',event)");
@@ -129,15 +170,19 @@ function rbStatic() {
     <div><div class="nb-note">Жителі Вільногірська, які шукають роботу</div></div>
     ${rbChips('seek')}<div id="seek-list-content"><div class="empty-msg">Завантаження резюме...</div></div></div>`);
   const digits = 'oninput="if (/\\D/.test(this.value)) this.value = this.value.replace(/\\D/g, \'\')"';
+  const tick = list => list.map(v => `<label><input type="checkbox" value="${v}"><span>${v.replace(/^(Будь-який) графік$/, '$1')}</span></label>`).join(''); // підпис над вибором і так каже «Графік»
+  const pick = (name, list) => `<div class="form-group"><label class="form-label">${name}</label><select class="form-input" data-fact="${name}" aria-label="${name}"><option value="">Не вказано</option>${list.map(v => `<option>${v}</option>`).join('')}</select></div>`;
   $('#job-modal').insertAdjacentHTML('afterend', `<div class="custom-modal-overlay nb-form" id="seek-modal" style="--rgb:${RB_RGB}" onclick="closeModalForm(event, 'seek-modal')">
   <div class="custom-modal-box" onclick="event.stopPropagation()">
     <div class="close-modal-btn" onclick="closeModalForm(null, 'seek-modal')">&times;</div>
     <h3 class="form-title">${ogIcon('user')}<span>Шукаю роботу</span></h3>
-    <form id="custom-seek-form" onsubmit="submitGenericForm(event, 'custom-seek-form', 'seek-modal', 'seek-submit-btn', 'seek', 0)">
+    <form id="custom-seek-form" oninput="rbFormSync(this, event)" onchange="rbFormSync(this, event)" onreset="setTimeout(rbFormSync, 0, this)" onsubmit="submitGenericForm(event, 'custom-seek-form', 'seek-modal', 'seek-submit-btn', 'seek', 0)">
       <div class="form-group"><label class="form-label">Ким хочете працювати</label><input type="text" class="form-input" name="title" placeholder="Наприклад: Водій" required maxlength="60" autocomplete="off"></div>
       <div class="form-row"><div class="form-group"><label class="form-label">Бажана зарплата</label><input type="tel" class="form-input" name="salary" placeholder="Договірна" maxlength="6" inputmode="numeric" autocomplete="off" ${digits}></div><div class="form-group"><label class="form-label">Ваше ім'я</label><input type="text" class="form-input" name="person" placeholder="Наприклад: Олена" required maxlength="30" autocomplete="given-name"></div></div>
-      <div class="form-group"><label class="form-label">Зайнятість</label><select class="form-input" name="employment" required><option value="Повний день">Повний день</option><option value="Підробіток">Підробіток</option><option value="Віддалено">Віддалено</option><option value="Будь-яка">Будь-яка</option></select></div>
-      <div class="form-group"><label class="form-label">Досвід і вміння</label><textarea class="form-input" name="description" rows="4" placeholder="Де працювали, що вмієте, коли можете почати" required maxlength="700"></textarea></div>
+      <div class="form-group" role="group" aria-label="Графік і зайнятість"><span class="form-label">Графік і зайнятість</span><span class="rb-hint">Можна одразу декілька варіантів</span><div class="rb-ch rb-plan">${tick(RB_PLANS)}</div><input type="hidden" name="employment"></div>
+      <div class="form-row rb-two">${pick('Досвід роботи', RB_YEARS)}${pick('Освіта', RB_STUDY)}</div>
+      <div class="form-group" role="group" aria-label="Водійські права"><span class="form-label">Водійські права, якщо є</span><div class="rb-ch rb-abc">${tick(RB_CARDS)}</div></div>
+      <div class="form-group"><label class="form-label" for="seek-about">Розкажіть про себе</label><input type="hidden" name="description"><textarea class="form-input" id="seek-about" rows="4" placeholder="Де працювали, що вмієте, коли можете почати" required maxlength="700"></textarea></div>
       <div class="form-group"><label class="form-label">Телефон</label><input type="tel" class="form-input" name="phone" pattern="^\\+380[0-9]{9}$" value="+380" placeholder="+380971234567" required oninput="formatUAPhone(this)"></div>
       <div class="form-group captcha-group"><label class="form-label captcha-label">${ogIcon('shield')}Анти-спам: скільки буде <b class="captcha-expression captcha-expr" translate="no"></b> ?</label><input type="tel" class="form-input captcha-input" required placeholder="Введіть відповідь" inputmode="numeric" autocomplete="off" ${digits}><input type="hidden" class="captcha-answer"></div>
       <button type="submit" class="form-submit-btn" id="seek-submit-btn">Опублікувати</button>
