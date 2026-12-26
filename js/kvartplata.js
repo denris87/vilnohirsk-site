@@ -1,6 +1,6 @@
 // «Квартплата» (25.12.2026): кошторис свого будинку. Людина обирає адресу, вводить площу — і бачить, скільки платити
 // за місяць, а в «Докладніше» — з чого складається ціна: бланк для всіх один, змінюються лише числа будинку.
-// Дані — data/kvartplata.yaml, вантажимо, коли картку розгорнули. Плитку й картку ставить на місце komunalni.js
+// Дані — data/kv.bin, вантажимо, коли картку розгорнули. Плитку й картку ставить на місце komunalni.js
 // (kuTile, kuWays, kuWaysToggle). Поки що — лише в бета-версії (?tiles=1).
 const KV_KEY = 'kv_home'; // адреса й площа пам'ятаються лише на цьому пристрої
 let kvData = null;     // { form, tax, from, source, streets } з файлу
@@ -208,21 +208,25 @@ function kvParse(raw) {
   }).filter(st => st.name && st.houses.length);
   return { form, tax: Number(raw && raw.tax) || 0, from: str(raw && raw.from), source: /^https:\/\//.test(source) ? source : '', streets };
 }
+// Файл лежить не текстом — тут повертаємо його до ладу
+function kvOpen(buf) {
+  const b = new Uint8Array(buf); let k = 20251225;
+  for (let i = 0; i < b.length; i++) { k = (Math.imul(k, 1103515245) + 12345) & 0x7fffffff; b[i] ^= k >> 16; }
+  return JSON.parse(new TextDecoder().decode(b));
+}
 async function kvLoad() {
-  const failed = () => { if (!kvData) { kvFail = true; kvDraw(); } };
-  if (kvFail) { kvFail = false; delete yamlTries.kvartplata; kvDraw(); }
-  if (!yamlReady('kvartplata', kvLoad, failed)) return;
+  if (kvFail) { kvFail = false; kvDraw(); }
   try {
-    const res = await fetch('./data/kvartplata.yaml?v=' + Date.now());
+    const res = await fetch('./data/kv.bin?v=' + Date.now());
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = kvParse(jsyaml.load(await res.text()));
+    const data = kvParse(kvOpen(await res.arrayBuffer()));
     if (!data.streets.length || !data.tax) throw new Error('у файлі немає жодного будинку');
     if (kvData) return;
     kvData = data;
     kvRestore();
     kvDraw();
     kvBring();
-  } catch (e) { logSectionError('кошторис будинку', e); failed(); }
+  } catch (e) { logSectionError('кошторис будинку', e); if (!kvData) { kvFail = true; kvDraw(); } }
 }
 // Картку розгорнули (kuWaysToggle у komunalni.js): дані вантажимо один раз
 function kvShow() { kvMore = false; kvPick = null; kvText = ''; if (kvData) kvDraw(); else kvLoad(); }
