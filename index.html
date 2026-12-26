@@ -5,7 +5,7 @@
 <!-- Захист: без плагінів (object/embed), без підміни базової адреси сторінки, форми — лише на цей сайт -->
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>/* Захист від клікджекінгу: усередині чужої сторінки (у рамці iframe) сайт не показується. Свої сторінки й Telegram Web — можна */(function(){try{if(window.top===window.self)return;var ok=function(o){return o===location.origin||/^https:\/\/(web|webk|webz)\.telegram\.org$/.test(o)};var top='';try{top=window.top.location.origin}catch(e){}if(top&&ok(top))return;var a=location.ancestorOrigins,list=[];if(a&&a.length){for(var i=0;i<a.length;i++)list.push(a[i])}else if(document.referrer){try{list.push(new URL(document.referrer).origin)}catch(e){}}if(list.length&&list.every(ok))return;document.documentElement.style.display='none';try{window.top.location.replace(location.href)}catch(e){}}catch(e){}})();</script>
-<script>/* Новий дизайн (головна плитками, усе неоном) — для всіх. ?tiles=1 вмикає бета-версію (нові функції на пробу; зараз — кошторис будинку в «Квартплаті», js/kvartplata.js, і «Робота» з анкетами «Шукаю роботу», js/robota.js) і запам'ятовує її, ?tiles=0 — повертає звичайну. «Мій кабінет» — для всіх. Класи ставимо до малювання сторінки. Коли сховище браузера заблоковане, ?tiles=1 діє лише на це відкриття (запам'ятати нема де) */document.documentElement.classList.add('tiles-mode','neon');(function(){var tm=location.search.match(/[?&]tiles=([01])/),v=tm?tm[1]:null;try{if(tm)localStorage.setItem('tiles_mode',v);else v=localStorage.getItem('tiles_mode');}catch(e){}if(v==='1')document.documentElement.classList.add('beta-mode');})();</script>
+<script>/* Новий дизайн (головна плитками, усе неоном) — для всіх. ?tiles=1 вмикає бета-версію (нові функції на пробу; зараз — кошторис будинку в «Квартплаті», js/kvartplata.js, і «Вакансії та резюме» з вкладкою «Шукаю роботу», js/robota.js) і запам'ятовує її, ?tiles=0 — повертає звичайну. «Мій кабінет» — для всіх. Класи ставимо до малювання сторінки. Коли сховище браузера заблоковане, ?tiles=1 діє лише на це відкриття (запам'ятати нема де) */document.documentElement.classList.add('tiles-mode','neon');(function(){var tm=location.search.match(/[?&]tiles=([01])/),v=tm?tm[1]:null;try{if(tm)localStorage.setItem('tiles_mode',v);else v=localStorage.getItem('tiles_mode');}catch(e){}if(v==='1')document.documentElement.classList.add('beta-mode');})();</script>
 <meta name="format-detection" content="telephone=no">
 <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -642,7 +642,7 @@ document.addEventListener('touchend', function(e){
 <script src="./js/ogoloshennya.js?v=20261223pb" defer></script>
 <script src="./js/rozdily.js?v=20261226vt" defer></script>
 <script src="./js/kabinet.js?v=20261225em" defer></script>
-<script src="./js/robota.js?v=20261227rc" defer></script>
+<script src="./js/robota.js?v=20261227rd" defer></script>
 <script src="./js/app.js?v=20261227rb" defer></script>
 <script src="./js/problems.js?v=20261226st" defer></script>
 <script src="./js/kvartplata.js?v=20261226ob" defer></script>

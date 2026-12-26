@@ -1,4 +1,5 @@
-// «Робота» (26.12.2026): плитка «Вакансії» стає плиткою «Робота» з двома частинами — «Вакансії» і «Шукаю роботу».
+// «Вакансії та резюме» (26.12.2026; назва — RB_TITLE, спершу була «Робота»): плитка «Вакансії» стає плиткою з двома частинами —
+// «Вакансії» і «Шукаю роботу».
 // У «Шукаю роботу» — анкети мешканців: людина коротко розповідає про себе, а роботодавець їй телефонує.
 // В обох частинах — вибір «Всі | Повний день | Підробіток».
 // Анкету подають з кабінету (як барахолку), кожну перевіряє адміністратор у боті, видно її 30 днів.
@@ -8,6 +9,7 @@
 
 function rbOn() { return typeof nxOn === 'function' && nxOn() && document.documentElement.classList.contains('beta-mode'); }
 
+const RB_TITLE = 'Вакансії та резюме'; // назва розділу: плитка на головній і заголовок
 const RB_DAYS = 30; // скільки днів видно анкету
 const RB_RGB = '46,229,157';
 const RB_WORK = { all: 'Всі', full: 'Повний день', part: 'Підробіток' };
@@ -71,7 +73,7 @@ function rbSeekDraw() {
   const box = document.getElementById('seek-list-content');
   if (!box || !rbSeek) return;
   const list = rbSeek.filter(x => rbFits(x.employment, rbPick.seek));
-  box.innerHTML = list.length ? `<div class="og-g og-gj">${list.map(rbSeekCard).join('')}</div>` : nxEmpty('user', rbSeek.length ? 'Таких анкет зараз немає' : 'Анкет поки немає');
+  box.innerHTML = list.length ? `<div class="og-g og-gj">${list.map(rbSeekCard).join('')}</div>` : nxEmpty('user', rbSeek.length ? 'Таких резюме зараз немає' : 'Резюме поки немає');
 }
 // Разом із вакансіями: при відкритті сайту й далі кожні 5 хвилин (кличе loadJobsData)
 async function loadSeekData() {
@@ -94,7 +96,7 @@ async function loadSeekData() {
   }
 }
 // Число на вкладці й плитці — лише нові анкети з минулого разу; відкрили частину — зникає (0)
-function rbBadge(n) { setTabBadge(tileSourceTab('seek-tab'), 'seek-live-badge', n ? tabSeg('person', n) : '', `Нових анкет: ${n}`); }
+function rbBadge(n) { setTabBadge(tileSourceTab('seek-tab'), 'seek-live-badge', n ? tabSeg('person', n) : '', `Нових резюме: ${n}`); }
 
 // ---- «Мої оголошення» в кабінеті: зарплата — як на сайті; анкету, якій понад 30 днів, на сайті вже не видно ----
 function rbAds(list) {
@@ -117,7 +119,7 @@ function rbStatic() {
   const tile = $('#tile-home .th-tile[data-tab="jobs-tab"]'), name = tile && tile.querySelector('.th-l');
   if (name) {
     tile.dataset.merge = 'work'; tile.setAttribute('onclick', "openMergedTile('work',event)");
-    name.firstChild.nodeValue = 'Робота';
+    name.firstChild.nodeValue = RB_TITLE;
   }
   const btn = $('.tab-btn[onclick*="\'jobs-tab\'"]');
   btn.insertAdjacentHTML('afterend', '<button class="tab-btn" onclick="switchAppTab(\'seek-tab\', this, \'market\')">Шукаю роботу</button>');
@@ -125,7 +127,7 @@ function rbStatic() {
   $('#jobs-tab').insertAdjacentHTML('afterend', `<div id="seek-tab" class="content-section">
     <div><button type="button" class="nb-add" onclick="cabAdNew('seek', event)">${ogIcon('plus')}Розповісти про себе</button></div>
     <div><div class="nb-note">Жителі Вільногірська, які шукають роботу</div></div>
-    ${rbChips('seek')}<div id="seek-list-content"><div class="empty-msg">Завантаження анкет...</div></div></div>`);
+    ${rbChips('seek')}<div id="seek-list-content"><div class="empty-msg">Завантаження резюме...</div></div></div>`);
   const digits = 'oninput="if (/\\D/.test(this.value)) this.value = this.value.replace(/\\D/g, \'\')"';
   $('#job-modal').insertAdjacentHTML('afterend', `<div class="custom-modal-overlay nb-form" id="seek-modal" style="--rgb:${RB_RGB}" onclick="closeModalForm(event, 'seek-modal')">
   <div class="custom-modal-box" onclick="event.stopPropagation()">
@@ -139,7 +141,7 @@ function rbStatic() {
       <div class="form-group"><label class="form-label">Телефон</label><input type="tel" class="form-input" name="phone" pattern="^\\+380[0-9]{9}$" value="+380" placeholder="+380971234567" required oninput="formatUAPhone(this)"></div>
       <div class="form-group captcha-group"><label class="form-label captcha-label">${ogIcon('shield')}Анти-спам: скільки буде <b class="captcha-expression captcha-expr" translate="no"></b> ?</label><input type="tel" class="form-input captcha-input" required placeholder="Введіть відповідь" inputmode="numeric" autocomplete="off" ${digits}><input type="hidden" class="captcha-answer"></div>
       <button type="submit" class="form-submit-btn" id="seek-submit-btn">Опублікувати</button>
-      <p class="form-note">Анкету з іменем і телефоном бачитимуть усі. За 30 днів вона зникне сама, а раніше її можна видалити в кабінеті.</p>
+      <p class="form-note">Резюме з іменем і телефоном бачитимуть усі. За 30 днів воно зникне саме, а раніше його можна видалити в кабінеті.</p>
     </form>
   </div>
 </div>`);
@@ -150,9 +152,9 @@ if (rbOn()) rbStatic();
 function rbJoin() {
   if (!rbOn()) return;
   TILE_TITLES['seek-tab'] = 'Шукаю роботу';
-  TILE_MERGES.work = { title: 'Робота', parts: [['jobs-tab', 'market', 'Вакансії', '#E056FD'], ['seek-tab', 'market', 'Шукаю роботу', '#2EE59D']] };
+  TILE_MERGES.work = { title: RB_TITLE, parts: [['jobs-tab', 'market', 'Вакансії', '#E056FD'], ['seek-tab', 'market', 'Шукаю роботу', '#2EE59D']] };
   ['jobs', 'seek'].forEach(part => { SEC_RESET[part + '-tab'] = () => { if (rbPick[part] !== 'all') rbFilter(part, 'all'); }; });
   CAB_AD_KINDS.seek = { name: 'Шукаю роботу', ico: '👤', i: 'user', btn: 'Шукаю роботу', form: ['custom-seek-form', 'seek-modal'], cache: 'seek_csv', reload: () => loadSeekData() };
   CAB_LOGIN_ONLY.seek = true;
-  CAB_AD_ST.expired = ['cab-ad-st-off', 'Термін минув', 'Анкету було видно 30 днів. Досі шукаєте роботу — подайте нову.'];
+  CAB_AD_ST.expired = ['cab-ad-st-off', 'Термін минув', 'Резюме було видно 30 днів. Досі шукаєте роботу — подайте нове.'];
 }
