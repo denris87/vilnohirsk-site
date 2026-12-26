@@ -37,3 +37,9 @@ providers:
         slots: []
       - queue: "6.2"
         slots: []
+
+  - name: "ДТЕК"
+    color: "#38bdf8"
+    queues:
+      - queue: "1.1"
+        slots: ["13:30-17:30"]
