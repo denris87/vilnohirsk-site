@@ -314,6 +314,7 @@ function clearNotification(key) {
   if (Array.isArray(currentDataSignature[key])) saveSeenSet(key, currentDataSignature[key]);
   // Плитка «Вакансії»: «+N» нових зникає, щойно розділ відкрили
   if (key === 'jobs' && jobsTileState.fresh) { jobsTileState.fresh = 0; syncTileHome(); }
+  if (key === 'seek') rbBadge(0); // «Шукаю роботу» (js/robota.js) — так само
 }
 
 // Исправленный fallback для копирования (работает на iOS)
@@ -1042,7 +1043,7 @@ function switchAppTab(tabId, btn, group) {
   // Значення може бути списком: у вкладці «Новини та комунальний інформер»
   // лежать два потоки — комунальні й новини. Раніше знімався лише перший,
   // і червона позначка «Нове» на новинах не гасла ніколи.
-  const notifs = {'alert-feed':['communal','news'], 'alert-events':'events', 'alert-gallery':'gallery', 'alert-volunteers':'volunteers', 'alert-promos':'promos', 'alert-phoenix':'phoenix', 'blablacar':'blablacar', 'trains':'trains', 'estate-tab':'estate', 'shopping-tab':'shopping', 'flea-market-tab':'flea', 'lost-found-tab':'lost', 'jobs-tab':'jobs', 'city-guide-tab':'guide'};
+  const notifs = {'alert-feed':['communal','news'], 'alert-events':'events', 'alert-gallery':'gallery', 'alert-volunteers':'volunteers', 'alert-promos':'promos', 'alert-phoenix':'phoenix', 'blablacar':'blablacar', 'trains':'trains', 'estate-tab':'estate', 'shopping-tab':'shopping', 'flea-market-tab':'flea', 'lost-found-tab':'lost', 'jobs-tab':'jobs', 'seek-tab':'seek', 'city-guide-tab':'guide'};
   const notifKeys = notifs[tabId];
   if (notifKeys) (Array.isArray(notifKeys) ? notifKeys : [notifKeys]).forEach(clearNotification);
   const drawers = { alert: 'alert-drawer', schedule: 'main-list-widget', market: 'market-drawer' };
@@ -1264,7 +1265,9 @@ window.addEventListener('popstate', (e) => {
     root.classList.remove('cabinet-open'); cabAfter = '';
     const t = document.getElementById('section-bar-title'); if (t) t.textContent = tileTitleFor(st.tileSection); // кабінет ставив свій заголовок
     siteTitleBack();
-    if (NX) nxFrame(st.tileSection);
+    // Рамка — кольору тієї вкладки, з якої пішли, а не першої в розділі
+    const key = tileMergeOf(st.tileSection), on = key && tileMergeParts(key).find(p => { const b = tileSourceTab(p[0]); return b && b.classList.contains('active'); });
+    if (NX) nxFrame(on ? on[0] : st.tileSection);
     return;
   }
   if (root.classList.contains('cabinet-open') && st.tileSection === 'cabinet') { cabShowView(st.sub || 'home', true); return; }
@@ -1439,7 +1442,7 @@ function tileMergeBadgesHtml(key, tile) {
   if (!fresh.length) return '';
   if (fresh.length === 1) return tileBadgesHtml(fresh[0].p[0], tile);
   const total = fresh.reduce((sum, x) => sum + x.n, 0);
-  return tileBadge(String(total), 'Нове: ' + fresh.map(x => `${x.p[2]} — ${x.n}`).join(', '));
+  return tileBadge((key === 'work' ? '+' : '') + total, 'Нове: ' + fresh.map(x => `${x.p[2]} — ${x.n}`).join(', '));
 }
 
 function syncTileHome() {
@@ -2121,7 +2124,7 @@ function cabFillForm(form) {
   if (!form) return;
   const p = myProfile(), name = p.name || (cabUser ? cabName(cabUser).split(' ')[0] : '');
   if (p.phone) form.querySelectorAll('input[type="tel"][name="phone"], #input-phone').forEach(i => { if (!i.value || i.value === '+380') i.value = p.phone; });
-  const n = form.querySelector('#input-name');
+  const n = form.querySelector('#input-name, input[name="person"]');
   if (n && name && !n.value) n.value = name.slice(0, 30);
   if (form.id === 'custom-feedback-form') supportModeInit(); // техпідтримка: куди відповісти (за замовчуванням) і підказка
 }
@@ -2312,7 +2315,7 @@ async function cabFetchRides(token) {
 async function cabFetchSheetAds(token) {
   try {
     const d = await cabScript({ formType: 'cabinet_my_ads', idToken: token });
-    if (d.status === 'ok' && Array.isArray(d.ads)) return { adsState: 'ready', ads: d.ads, banned: d.banned };
+    if (d.status === 'ok' && Array.isArray(d.ads)) return { adsState: 'ready', ads: typeof rbAds === 'function' ? rbAds(d.ads) : d.ads, banned: d.banned }; // rbAds — «Шукаю роботу» (js/robota.js)
     if (d.status === 'auth') return { adsState: 'auth' };
     throw new Error(d.message || 'status ' + d.status);
   } catch (e) { logSectionError('мої оголошення', e); return { adsState: 'error' }; }
@@ -6059,8 +6062,12 @@ function renderJobs(jobs) {
   const container = document.getElementById('jobs-list-content'); if (!container) return;
   if (!jobs || jobs.length === 0) { container.innerHTML = '<div class="empty-msg">Актуальних вакансій немає</div>'; return; }
 
-  const safeJobs = filterSafeJobs(jobs); // ідемпотентно: список уже відфільтрований
+  let safeJobs = filterSafeJobs(jobs); // ідемпотентно: список уже відфільтрований
   if (!safeJobs.length) { container.innerHTML = '<div class="empty-msg">Актуальних вакансій немає</div>'; return; }
+  if (typeof rbOn === 'function' && rbOn()) { // вибір «Повний день | Підробіток» (js/robota.js)
+    safeJobs = rbJobsShown(safeJobs);
+    if (!safeJobs.length) { container.classList.remove('empty-msg'); container.innerHTML = nxEmpty('firm', 'Таких вакансій зараз немає'); return; }
+  }
   
   // Розкладка по групах: визначення джерела тепер спільне з підписом на картці
   const vipJobs = safeJobs.filter(j => j.isVip || j.vip).reverse();
@@ -6114,6 +6121,7 @@ function publishJobs(allJobs) {
 }
 
 async function loadJobsData() {
+  if (typeof loadSeekData === 'function') loadSeekData(); // анкети «Шукаю роботу» (js/robota.js)
   if (!cardsReady('jobs', loadJobsData, () => showSectionFailure('jobs-list-content', 'loadJobsData', 'jobs'))) return;
   let allJobs = [];
   try { const parsedJobs = await fetchCachedJson('https://vilnohirsk-jobs-api-production.up.railway.app/api/jobs', 'jobs_api', 1); if (Array.isArray(parsedJobs)) { allJobs = allJobs.concat(parsedJobs); } } catch(e) { logSectionError('вакансії (сервер)', e); }
@@ -7611,6 +7619,7 @@ const initApp = () => {
   }, 1000);
 };
 
+if (typeof rbJoin === 'function') rbJoin(); // розділ «Робота» (js/robota.js) — до запуску: сайт може одразу відкрити його зі сповіщення
 if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initApp); } else { initApp(); }
 
 // === Service Worker: единый /sw.js (PWA-заглушка + Firebase push). ===
