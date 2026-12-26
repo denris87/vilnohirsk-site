@@ -2,7 +2,7 @@
 // за місяць, а в «Докладніше» — з чого складається ціна: бланк для всіх один, змінюються лише числа будинку.
 // Дані — data/kv.bin, вантажимо, коли картку розгорнули. Плитку й картку ставить на місце komunalni.js
 // (kuTile, kuWays, kuWaysToggle). Поки що — лише в бета-версії (?tiles=1).
-const KV_KEY = 'kv_home'; // адреса й площа пам'ятаються лише на цьому пристрої
+// Адресу й площу ніде не зберігаємо: закрили картку, розділ чи сайт — наступного разу обирають заново.
 let kvData = null;     // { form, tax, from, source, streets } з файлу
 let kvFail = false;    // файл не завантажився
 let kvHome = null;     // обраний будинок: { street, house }
@@ -158,7 +158,7 @@ function kvChoose(i, j) {
   kvSizeOf = house;
   kvHome = { street, house };
   kvText = ''; kvPick = null; kvMore = false;
-  kvSave(); kvDraw(); kvBring();
+  kvDraw(); kvBring();
   // На комп'ютері курсор одразу в площі; на телефоні клавіатура сама не вискакує
   const m = document.getElementById('kv-m');
   if (m && !kvSize && matchMedia('(hover:hover) and (pointer:fine)').matches) m.focus({ preventScroll: true });
@@ -169,7 +169,6 @@ function kvResize(text) {
   const m = document.getElementById('kv-m');
   if (m) m.classList.toggle('kv-bad', !!kvSize && !kvArea(kvSize));
   kvPut('kv-sum', kvSum());
-  kvSave();
 }
 function kvToggle(open) {
   kvMore = open;
@@ -179,14 +178,8 @@ function kvToggle(open) {
   btn.setAttribute('aria-expanded', open);
   if (open) kuBring(btn, 'start', true); else kuBring(btn, 'center');
 }
-function kvSave() { mySet(KV_KEY, { a: kvHome ? [kvHome.street.name, kvHome.house.no] : null, m: kvArea(kvSize) ? kvSize : '' }); }
-function kvRestore() {
-  const v = myGet(KV_KEY, null) || {}, a = Array.isArray(v.a) ? v.a : [], street = kvData.streets.find(st => st.name === a[0]), house = street && street.houses.find(h => h.no === a[1]);
-  if (!house) return;
-  kvHome = { street, house };
-  kvSizeOf = house;
-  if (kvArea(v.m)) kvSize = String(v.m);
-}
+// З чистого аркуша: ні адреси, ні площі. Кличемо щоразу, як картку розгортають, і коли настав новий день (komunalni.js)
+function kvReset() { kvHome = kvPick = kvSizeOf = null; kvText = kvSize = ''; kvMore = false; }
 
 // ---- Дані ----
 function kvParse(raw) {
@@ -215,6 +208,7 @@ function kvOpen(buf) {
   return JSON.parse(new TextDecoder().decode(b));
 }
 async function kvLoad() {
+  mySet('kv_home', null); // до 26.12.2026 адреса запам'ятовувалась — прибираємо її з пристрою
   if (kvFail) { kvFail = false; kvDraw(); }
   try {
     const res = await fetch('./data/kv.bin?v=' + Date.now());
@@ -223,10 +217,9 @@ async function kvLoad() {
     if (!data.streets.length || !data.tax) throw new Error('у файлі немає жодного будинку');
     if (kvData) return;
     kvData = data;
-    kvRestore();
     kvDraw();
     kvBring();
   } catch (e) { logSectionError('кошторис будинку', e); if (!kvData) { kvFail = true; kvDraw(); } }
 }
 // Картку розгорнули (kuWaysToggle у komunalni.js): дані вантажимо один раз
-function kvShow() { kvMore = false; kvPick = null; kvText = ''; if (kvData) kvDraw(); else kvLoad(); }
+function kvShow() { kvReset(); if (kvData) kvDraw(); else kvLoad(); }

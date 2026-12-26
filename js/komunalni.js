@@ -214,4 +214,4 @@ function kuOpen() { kuCostOpen = false; kuWaysOpen = -1; kuRender(); loadUtiliti
 // Сайт відкрили нагадуванням про лічильники (/#utilities), і розділ відкрився раніше, ніж завантажився цей файл
 { const t = document.getElementById('utilities-tab'); if (t && t.classList.contains('active')) kuOpen(); }
 // Телефон пролежав з відкритим розділом до наступного дня — перемальовуємо за новою датою
-document.addEventListener('visibilitychange', () => { if (!document.hidden && kuData && kuDrawn !== kuToday()) kuRender(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && kuData && kuDrawn !== kuToday()) { if (typeof kvReset === 'function') kvReset(); kuRender(); } });
