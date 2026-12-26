@@ -50,6 +50,18 @@
 .kv .kv-go[aria-expanded=true] svg{transform:rotate(180deg)}
 #kv-more{scroll-margin-top:10px}
 
+/* Під числами: з якого дня тарифи, джерело, закон */
+.kv-src{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 11px;padding:13px 0 1px 1px;border-top:1px solid rgba(255,255,255,0.13)}
+.kv-src>svg{width:22px;height:27px;color:var(--c);filter:drop-shadow(0 0 5px rgba(var(--rgb),0.85))}
+.kv-src b,.kv-src small{display:block;line-height:1.35}
+.kv-src b{font-size:15px;font-weight:800}
+.kv-src p{margin:3px 0 0;font-size:14.5px;font-weight:600;line-height:1.4;color:rgba(255,255,255,0.86)}
+.kv-src a{font-weight:700;color:var(--c);text-decoration:underline;text-decoration-color:rgba(var(--rgb),0.6);text-underline-offset:3px}
+.kv-src a:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:4px}
+.kv-src a span{white-space:nowrap}
+.kv-src a svg{width:0.7em;height:0.7em;margin-left:0.35em}
+.kv-src small{margin-top:4px;text-wrap:balance;font-size:13px;font-weight:600;color:rgba(255,255,255,0.7)}
+
 /* Бланк кошторису. Телефон: розділ — окрема плитка; у рядку зліва суть, справа одна ціна (разом з податком), решта назви — дрібніше нижче */
 .kv-doc{display:none;min-width:0}
 .kv-doc.on{display:block;animation:kuShow 0.3s ease}

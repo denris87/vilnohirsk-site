@@ -3,7 +3,7 @@
 // Дані — data/kvartplata.yaml, вантажимо, коли картку розгорнули. Плитку й картку ставить на місце komunalni.js
 // (kuTile, kuWays, kuWaysToggle). Поки що — лише в бета-версії (?tiles=1).
 const KV_KEY = 'kv_home'; // адреса й площа пам'ятаються лише на цьому пристрої
-let kvData = null;     // { form, tax, streets } з файлу
+let kvData = null;     // { form, tax, from, source, streets } з файлу
 let kvFail = false;    // файл не завантажився
 let kvHome = null;     // обраний будинок: { street, house }
 let kvPick = null;     // вулиця, чиї будинки показуємо
@@ -80,7 +80,14 @@ function kvChosen() {
     + `<div class="kv-c"><div class="kv-f"><label for="kv-m">Загальна площа квартири</label><div class="kv-in kv-m"><input id="kv-m" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="7" placeholder="0" value="${escapeHTML(kvSize)}" oninput="kvResize(this.value)" onkeydown="if(event.key==='Enter')this.blur()"><span>м²</span></div></div>`
     + `<div class="kv-sum" id="kv-sum" aria-live="polite">${kvSum()}</div></div>`
     + `<button type="button" class="ku-go kv-go" id="kv-more" aria-expanded="${kvMore}" aria-controls="kv-doc" onclick="kvToggle(!kvMore)"><b>Докладніше</b> <small>з чого складається ціна</small>${KU_CHEVRON}</button>`
-    + `<div class="kv-doc${kvMore ? ' on' : ''}" id="kv-doc">${kvDoc()}</div>`;
+    + `<div class="kv-doc${kvMore ? ' on' : ''}" id="kv-doc">${kvDoc()}</div>` + kvNote();
+}
+// Під числами — з якого дня тарифи, звідки дані й чому їх можна показувати
+const KV_SHIELD = '<svg viewBox="3.8 1.8 16.4 20.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 19.2 5.5v5.4c0 4.7-3 8.2-7.2 10.3-4.2-2.1-7.2-5.6-7.2-10.3V5.5z"/><path d="m8.7 11.9 2.4 2.4 4.3-4.7"/></svg>';
+function kvNote() {
+  const { from, source } = kvData;
+  return from || source ? `<div class="kv-src">${KV_SHIELD}<div>${from ? `<b>Тарифи діють з\u00a0${escapeHTML(from)}</b>` : ''}`
+    + (source ? `<p>Джерело: <a href="${escapeHTML(source)}" target="_blank" rel="noopener">офіційний сайт Вільногірської міської <span>ради${KU_OUT}</span></a></p><small>Публічна інформація відповідно до\u00a0Закону України «Про\u00a0доступ до\u00a0публічної інформації»</small>` : '') + '</div></div>' : '';
 }
 function kvSum() {
   const n = kvHome.house.n, price = kvFull(n.all), low = n.low ? kvFull(n.low) : 0, area = kvArea(kvSize), nb = (t) => t.replace(/ /g, '\u00a0');
@@ -177,6 +184,7 @@ function kvRestore() {
 // ---- Дані ----
 function kvParse(raw) {
   const str = (v) => v == null ? '' : String(v).trim(), list = (v) => (Array.isArray(v) ? v : []).filter(Boolean);
+  const source = str(raw && raw.source);
   const form = list(raw && raw.form).map(f => {
     const kind = ['title', 'group', 'row'].find(k => f[k]);
     return kind && { kind, name: str(f[kind]), num: str(f.num), list: list(f.list).map(str) };
@@ -191,7 +199,7 @@ function kvParse(raw) {
     }).filter(Boolean).sort((a, b) => parseInt(a.no, 10) - parseInt(b.no, 10) || (a.no < b.no ? -1 : 1));
     return { name, old, short, find: words(`${short} ${old}`), also: words(str(st.also)), houses };
   }).filter(st => st.name && st.houses.length);
-  return { form, tax: Number(raw && raw.tax) || 0, streets };
+  return { form, tax: Number(raw && raw.tax) || 0, from: str(raw && raw.from), source: /^https:\/\//.test(source) ? source : '', streets };
 }
 async function kvLoad() {
   const failed = () => { if (!kvData) { kvFail = true; kvDraw(); } };
