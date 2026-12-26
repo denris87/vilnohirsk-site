@@ -24,7 +24,7 @@
 # ───────────────────────────────────────────────────────────────
 
 show: true
-updated: "26.12.2026"
+updated: "27.12.2026"
 revised: ""
 
 providers:
@@ -32,14 +32,8 @@ providers:
     color: "#ff9f43"
     queues:
       - queue: "2.2"
-        slots: ["17:00-20:30"]
+        slots: ["14:00-17:30"]
       - queue: "4.2"
-        slots: []
+        slots: ["17:30-21:00"]
       - queue: "6.2"
-        slots: []
-
-  - name: "ДТЕК"
-    color: "#38bdf8"
-    queues:
-      - queue: "1.1"
         slots: []
