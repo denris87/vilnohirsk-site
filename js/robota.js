@@ -15,9 +15,17 @@ const RB_RGB = '46,229,157';
 const RB_WORK = { all: 'Всі', full: 'Повний день', part: 'Підробіток' };
 // Форма резюме. Графік — можна одразу декілька; останній варіант («будь-який») вибирають без решти
 const RB_PLANS = ['Повний день', 'Неповний день', 'Позмінно', 'Вахта', 'Підробіток', 'У вихідні', 'Віддалено', 'Будь-який графік'];
-const RB_YEARS = ['Без досвіду', 'До 1 року', '1–3 роки', '3–5 років', 'Понад 5 років'];
-const RB_STUDY = ['Середня', 'Профтехосвіта', 'Коледж', 'Неповна вища', 'Вища'];
-const RB_CARDS = ['A', 'B', 'C', 'D', 'E']; // категорії водійських прав
+// Решта — за бажанням: підпис, значок, варіанти, чи можна кілька. Підписів не перейменовуйте: за ними сайт впізнає їх у розповіді (rbAbout)
+const RB_ASK = [
+  ['Досвід роботи', 'star', ['Без досвіду', 'До 1 року', '1–3 роки', '3–5 років', 'Понад 5 років']],
+  ['Освіта', 'study', ['Середня', 'Профтехосвіта', 'Коледж', 'Неповна вища', 'Вища']],
+  ['Можу почати', 'week', ['Одразу', 'За тиждень', 'За два тижні', 'За місяць', 'Домовимося']],
+  ['Де працювати', 'pin', ['Вільногірськ', 'Інші міста', 'Відрядження', 'Переїзд'], true],
+  ['Навички', 'spark', ["Комп'ютер", 'Каса', 'Продажі', 'Робота з людьми', 'Документи', 'Склад і облік', 'Соцмережі', 'Англійська'], true],
+  ['Додатково', 'list', ['Медична книжка', 'Власне авто', 'Свій інструмент', 'Рекомендації', 'Швидко вчуся', 'Без шкідливих звичок'], true],
+  ['Водійські права', 'car', ['A', 'B', 'C', 'D', 'E'], true],
+  ["Як зв'язатися", 'chat', ['Дзвінок', 'Viber', 'Telegram', 'WhatsApp'], true]
+];
 // Аркуш беремо за назвою. Поки його немає, Google віддає перший аркуш таблиці — тому далі перевіряємо заголовки
 const RB_URL = 'https://docs.google.com/spreadsheets/d/10MgSaPFFh0mDE094UkrG1BQwHabmGvSg124F5B4T1lg/gviz/tq?tqx=out:csv&headers=1&sheet=' + encodeURIComponent('Шукаю роботу');
 
@@ -54,11 +62,12 @@ function rbAge(date) {
   const t = parseDczDate(date), n = getKyivNow();
   return t ? Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - t) / 864e5) : 0;
 }
-// Досвід, освіту й права форма дописує першими рядками розповіді («Освіта: вища») — окремих колонок у таблиці для них немає
+// Усе «за бажанням» форма дописує першими рядками розповіді («Освіта: вища») — окремих колонок у таблиці для них немає
+const RB_FACT = new RegExp('^(' + RB_ASK.map(a => a[0]).join('|') + '): ([^\\n]{1,160})(\\n+|$)');
 function rbAbout(description) {
   const facts = {};
   let text = String(description == null ? '' : description).replace(/\r\n?/g, '\n').trim(), m;
-  while ((m = /^(Досвід роботи|Освіта|Водійські права): ([^\n]{1,60})(\n+|$)/.exec(text))) { facts[m[1]] = m[2].trim(); text = text.slice(m[0].length); }
+  while ((m = RB_FACT.exec(text))) { facts[m[1]] = m[2].trim(); text = text.slice(m[0].length); }
   return { facts, text };
 }
 function rbPay(salary) { const n = Number(ogClean(salary).replace(/\D/g, '')); return n ? 'від ' + ogMoney(n + ' грн') : 'Договірна'; }
@@ -82,7 +91,7 @@ function rbSeekView(x) {
     top: `<span class="og-src">${ogIcon('user')}Шукає роботу</span>${date ? `<span class="og-date">${escapeHTML(date)}</span>` : ''}`,
     title: nxSoft(ogCap(x.title) || 'Шукаю роботу'), under: who ? `${ogIcon('user')}<span>${escapeHTML(who)}</span>` : '', price: rbPay(x.salary),
     text: ogPlainHtml(me.text), foot: '',
-    facts: ogFactsHtml([['Зайнятість', ogClean(x.employment), 'time'], ['Досвід роботи', me.facts['Досвід роботи'], 'star'], ['Освіта', me.facts['Освіта'], 'study'], ['Водійські права', me.facts['Водійські права'], 'car']]),
+    facts: ogFactsHtml([['Зайнятість', ogClean(x.employment), 'time']].concat(RB_ASK.map(a => [a[0], me.facts[a[0]], a[1]]))),
     calls: ogCallsHtml(x.phone)
   };
 }
@@ -127,16 +136,24 @@ function rbAds(list) {
 
 // ---- Форма резюме ----
 // Скрипт таблиці знає два поля: «зайнятість» і «розповідь». Вибране складаємо в них щоразу, як людина щось змінила чи форму очищено
+const rbLow = v => /^(?!Вільногірськ)[А-ЯІЇЄҐ]/.test(v) ? v.charAt(0).toLowerCase() + v.slice(1) : v;
+const rbTicks = box => Array.from(box.querySelectorAll('input')).filter(c => c.checked).map((c, i) => i ? rbLow(c.value) : c.value).join(', ');
 function rbFormSync(form, ev) {
   const all = q => Array.from(form.querySelectorAll(q)), plan = all('.rb-plan input'), any = plan[plan.length - 1];
   if (any.checked && plan.some(c => c !== any && c.checked)) { // «будь-який» — або він, або решта: лишаємо те, що натиснули щойно
     if (ev && ev.target === any) plan.forEach(c => { c.checked = c === any; }); else any.checked = false;
   }
-  const on = plan.filter(c => c.checked).map(c => c.value), cards = all('.rb-abc input').filter(c => c.checked).map(c => c.value);
-  plan[0].setCustomValidity(on.length ? '' : 'Оберіть хоча б один варіант');
-  form.querySelector('[name="employment"]').value = on.map((v, i) => i ? v.charAt(0).toLowerCase() + v.slice(1) : v).join(', ');
-  const head = all('select[data-fact]').filter(e => e.value).map(e => `${e.dataset.fact}: ${e.value.toLowerCase()}`).concat(cards.length ? 'Водійські права: ' + cards.join(', ') : []);
-  form.querySelector('[name="description"]').value = (head.length ? head.join('\n') + '\n\n' : '') + form.querySelector('#seek-about').value.trim();
+  const one = ev && ev.target.checked && ev.target.closest('.rb-one'); // тут лише один варіант: решту знімаємо, список згортаємо
+  if (one) { one.querySelectorAll('input').forEach(c => { c.checked = c === ev.target; }); one.open = false; }
+  all('.rb-dd').forEach(d => { // згорнутий список показує вибране; форму щойно відкрили чи очистили — усі списки згорнуті
+    const v = d.querySelector('.rb-v'), text = rbTicks(d);
+    v.textContent = text || v.dataset.none; d.classList.toggle('rb-no', !text);
+    if (!ev) d.open = false;
+  });
+  const work = rbTicks(form.querySelector('.rb-plan')), head = all('[data-fact]').map(d => [d.dataset.fact, rbLow(rbTicks(d))]).filter(f => f[1]);
+  plan[0].setCustomValidity(work ? '' : 'Оберіть хоча б один варіант');
+  form.querySelector('[name="employment"]').value = work;
+  form.querySelector('[name="description"]').value = (head.length ? head.map(f => f.join(': ')).join('\n') + '\n\n' : '') + form.querySelector('#seek-about').value.trim();
 }
 
 // ---- Розмітка: плитка, вкладка, розділ і форма. Звичайна сторінка їх не має ----
@@ -147,15 +164,24 @@ function rbStatic() {
   KB_NEW.splice(4, 0, ['seek', 'user', 'Шукаю роботу', 'розповісти про себе', RB_RGB]);
   // «Подати оголошення» в кабінеті: тепер сім плиток — перша на всю ширину, решта парами (на комп'ютері — по три)
   document.head.insertAdjacentHTML('beforeend', '<style>html.kab .kb-news .kb-tile:first-child{grid-column:1/-1}html.kab .kb-news [data-kind="seek"] b{white-space:normal}'
-    // Вибір галочками у формі резюме; на картці — не більш як два рядки зайнятості, решта — у вікні
-    + '.rb-ch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rb-abc{grid-template-columns:repeat(5,minmax(0,1fr))}.rb-ch label{position:relative;display:block;min-width:0;cursor:pointer}'
+    // Форма резюме: списки згорнуті, варіанти з галочками випадають поверх форми — вона не довшає; на картці — не більш як два рядки зайнятості
+    + '.rb-g{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:14px}.rb-g>.form-label{grid-column:1/-1}.rb-w{position:relative}'
+    + '.rb-f{min-width:0}.rb-f small{display:block;overflow:hidden;font-size:12px;font-weight:700;line-height:15px;white-space:nowrap;color:rgba(255,255,255,0.7)}'
+    + '.rb-dd summary{position:relative;display:flex;flex-direction:column;justify-content:center;list-style:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.rb-dd summary::-webkit-details-marker{display:none}'
+    + '.rb-dd summary::after{content:"";position:absolute;right:13px;top:50%;width:0;height:0;margin-top:-2px;border:5px solid transparent;border-top-color:#fff;border-bottom:0}.rb-dd[open] summary::after{transform:rotate(180deg)}'
+    + '.rb-v{display:block;overflow:hidden;font-size:16px;line-height:20px;letter-spacing:-0.1px;white-space:nowrap;text-overflow:ellipsis}.rb-plan .rb-v{white-space:normal}.rb-no .rb-v{color:rgba(255,255,255,0.5)}'
+    + 'html.neon .nb-form .rb-dd summary{padding-right:32px}html.neon .nb-form .rb-f summary{height:54px;padding:6px 24px 6px 10px}.rb-f summary::after{right:10px}'
+    + 'html.neon .nb-form .rb-dd[open] summary{border-color:rgb(var(--rgb));box-shadow:0 0 14px rgba(var(--rgb),0.45)}'
+    + '.rb-pop{position:absolute;left:0;right:0;z-index:8;margin-top:6px;box-sizing:border-box;padding:8px;border:1.5px solid rgba(var(--rgb),0.85);border-radius:18px;background:#0f1f38;box-shadow:0 16px 36px rgba(0,0,0,0.7),0 0 18px rgba(var(--rgb),0.35)}'
+    + '.rb-ok{display:block;width:100%;min-height:44px;margin-top:9px;border:0;border-radius:14px;background:linear-gradient(135deg,#3dff9a,#12d18a);font-family:inherit;font-size:16px;font-weight:800;color:#06241a;cursor:pointer}'
+    + '.rb-ch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rb-ch.rb-abc{grid-template-columns:repeat(5,minmax(0,1fr))}.rb-ch label{position:relative;display:block;min-width:0;cursor:pointer}'
     + '.rb-ch input{position:absolute;left:14px;bottom:4px;width:1px;height:1px;margin:0;opacity:0}'
-    + '.rb-ch span{display:flex;align-items:center;gap:8px;min-height:44px;box-sizing:border-box;padding:5px 9px;border:1.5px solid rgba(var(--rgb),0.42);border-radius:14px;background:#0a1425;font-size:14px;font-weight:700;line-height:1.2;color:rgba(255,255,255,0.86);-webkit-user-select:none;user-select:none}'
-    + '.rb-ch span::before{content:"";flex:0 0 18px;height:18px;box-sizing:border-box;border:1.5px solid rgba(255,255,255,0.45);border-radius:6px}.rb-abc span{justify-content:center;padding:5px 2px;font-size:16px}.rb-abc span::before{display:none}'
+    + '.rb-ch span{display:flex;align-items:center;height:100%;min-height:44px;box-sizing:border-box;padding:5px 6px 5px 8px;border:1.5px solid rgba(var(--rgb),0.42);border-radius:14px;background:#0a1425;font-size:14px;font-weight:700;line-height:1.2;letter-spacing:-0.2px;color:rgba(255,255,255,0.86);-webkit-user-select:none;user-select:none}'
+    + '.rb-ch span::before{content:"";flex:0 0 18px;height:18px;margin-right:6px;box-sizing:border-box;border:1.5px solid rgba(255,255,255,0.45);border-radius:6px}.rb-one .rb-ch span::before{border-radius:50%}.rb-abc span{justify-content:center;padding:5px 2px;font-size:16px}.rb-abc span::before{display:none}'
     + '.rb-ch input:checked+span{border-color:rgb(var(--rgb));background:rgba(var(--rgb),0.17);box-shadow:0 0 14px rgba(var(--rgb),0.4);color:#fff}'
     + '.rb-ch input:checked+span::before{border-color:rgb(var(--rgb));background:rgb(var(--rgb)) url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 12 12\'%3E%3Cpath d=\'M2.200 6.400l2.500 2.500 5-5.600\' fill=\'none\' stroke=\'%2306241a\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E") center/13px no-repeat}'
-    + '.rb-ch input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}.rb-hint{margin:-2px 0 8px;font-size:13px;line-height:1.3;color:rgba(255,255,255,0.72)}'
-    + 'html.neon .nb-form .rb-two select.form-input{padding-left:10px;padding-right:22px}@media (max-width:345px){.form-row.rb-two{flex-direction:column;gap:0}}'
+    + '.rb-ch input:focus-visible+span,.rb-dd summary:focus-visible{outline:2px solid #fff;outline-offset:2px}'
+    + '@media (max-width:345px){.rb-plan.rb-no .rb-v,.rb-f .rb-v{font-size:14px;letter-spacing:-0.4px}.rb-f small{font-size:11px;letter-spacing:-0.2px}html.neon .nb-form .rb-f summary{padding-right:19px}.rb-f summary::after{right:7px}}'
     + '.rb-em{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}</style>');
   const tile = $('#tile-home .th-tile[data-tab="jobs-tab"]'), name = tile && tile.querySelector('.th-l');
   if (name) {
@@ -170,8 +196,10 @@ function rbStatic() {
     <div><div class="nb-note">Жителі Вільногірська, які шукають роботу</div></div>
     ${rbChips('seek')}<div id="seek-list-content"><div class="empty-msg">Завантаження резюме...</div></div></div>`);
   const digits = 'oninput="if (/\\D/.test(this.value)) this.value = this.value.replace(/\\D/g, \'\')"';
-  const tick = list => list.map(v => `<label><input type="checkbox" value="${v}"><span>${v.replace(/^(Будь-який) графік$/, '$1')}</span></label>`).join(''); // підпис над вибором і так каже «Графік»
-  const pick = (name, list) => `<div class="form-group"><label class="form-label">${name}</label><select class="form-input" data-fact="${name}" aria-label="${name}"><option value="">Не вказано</option>${list.map(v => `<option>${v}</option>`).join('')}</select></div>`;
+  // Згорнутий рядок із вибраним, під ним — варіанти поверх форми. Де варіант лише один, список згортається сам, тож «Готово» не потрібне.
+  // ontouchend: захист від збільшення подвійним дотиком (index.html) глушить дотики, частіші за 0,35 с, — а галочки ставлять швидко
+  const drop = (list, kind, none, name, many) => `<details class="rb-dd ${kind}${many ? '' : ' rb-one'}"${name ? ` data-fact="${name}"` : ''} ontouchend="event.stopPropagation()" ontoggle="if (this.open) this.lastElementChild.scrollIntoView({ block: 'nearest' })"><summary class="form-input">${name ? `<small>${name}</small>` : ''}<span class="rb-v" data-none="${none}">${none}</span></summary><div class="rb-pop"><div class="rb-ch${list[0].length === 1 ? ' rb-abc' : ''}">${
+    list.map(v => `<label><input type="checkbox" value="${v}"><span>${v.replace(/^(Будь-який) графік$/, '$1')}</span></label>`).join('')}</div>${many ? '<button type="button" class="rb-ok" onclick="this.closest(\'details\').open = false">Готово</button>' : ''}</div></details>`;
   $('#job-modal').insertAdjacentHTML('afterend', `<div class="custom-modal-overlay nb-form" id="seek-modal" style="--rgb:${RB_RGB}" onclick="closeModalForm(event, 'seek-modal')">
   <div class="custom-modal-box" onclick="event.stopPropagation()">
     <div class="close-modal-btn" onclick="closeModalForm(null, 'seek-modal')">&times;</div>
@@ -179,9 +207,8 @@ function rbStatic() {
     <form id="custom-seek-form" oninput="rbFormSync(this, event)" onchange="rbFormSync(this, event)" onreset="setTimeout(rbFormSync, 0, this)" onsubmit="submitGenericForm(event, 'custom-seek-form', 'seek-modal', 'seek-submit-btn', 'seek', 0)">
       <div class="form-group"><label class="form-label">Ким хочете працювати</label><input type="text" class="form-input" name="title" placeholder="Наприклад: Водій" required maxlength="60" autocomplete="off"></div>
       <div class="form-row"><div class="form-group"><label class="form-label">Бажана зарплата</label><input type="tel" class="form-input" name="salary" placeholder="Договірна" maxlength="6" inputmode="numeric" autocomplete="off" ${digits}></div><div class="form-group"><label class="form-label">Ваше ім'я</label><input type="text" class="form-input" name="person" placeholder="Наприклад: Олена" required maxlength="30" autocomplete="given-name"></div></div>
-      <div class="form-group" role="group" aria-label="Графік і зайнятість"><span class="form-label">Графік і зайнятість</span><span class="rb-hint">Можна одразу декілька варіантів</span><div class="rb-ch rb-plan">${tick(RB_PLANS)}</div><input type="hidden" name="employment"></div>
-      <div class="form-row rb-two">${pick('Досвід роботи', RB_YEARS)}${pick('Освіта', RB_STUDY)}</div>
-      <div class="form-group" role="group" aria-label="Водійські права"><span class="form-label">Водійські права, якщо є</span><div class="rb-ch rb-abc">${tick(RB_CARDS)}</div></div>
+      <div class="form-group rb-w" role="group" aria-label="Графік і зайнятість"><span class="form-label">Графік і зайнятість</span>${drop(RB_PLANS, 'rb-plan', 'Можна одразу декілька варіантів', '', true)}<input type="hidden" name="employment"></div>
+      <div class="rb-g"><span class="form-label" style="margin-bottom:-3px">За бажанням</span>${RB_ASK.map(a => drop(a[2], 'rb-f', 'Не вказано', a[0], a[3])).join('')}</div>
       <div class="form-group"><label class="form-label" for="seek-about">Розкажіть про себе</label><input type="hidden" name="description"><textarea class="form-input" id="seek-about" rows="4" placeholder="Де працювали, що вмієте, коли можете почати" required maxlength="700"></textarea></div>
       <div class="form-group"><label class="form-label">Телефон</label><input type="tel" class="form-input" name="phone" pattern="^\\+380[0-9]{9}$" value="+380" placeholder="+380971234567" required oninput="formatUAPhone(this)"></div>
       <div class="form-group captcha-group"><label class="form-label captcha-label">${ogIcon('shield')}Анти-спам: скільки буде <b class="captcha-expression captcha-expr" translate="no"></b> ?</label><input type="tel" class="form-input captcha-input" required placeholder="Введіть відповідь" inputmode="numeric" autocomplete="off" ${digits}><input type="hidden" class="captcha-answer"></div>
@@ -191,7 +218,20 @@ function rbStatic() {
   </div>
 </div>`);
 }
-if (rbOn()) rbStatic();
+if (rbOn()) {
+  rbStatic();
+  // Не вибрано графік — браузер не може показати підказку в згорнутому списку, тож розгортаємо його (коли поля вище заповнено)
+  const form = document.getElementById('custom-seek-form');
+  form.addEventListener('invalid', e => { const d = e.target.closest('.rb-dd'); if (d && e.target === e.currentTarget.querySelector(':invalid')) d.open = true; }, true);
+  // app.js за 0,3 с після натискання підкручує форму до поля — під клавіатуру телефона. Список не поле: форма має стояти, бо палець уже над варіантом
+  form.addEventListener('focus', e => { if (e.target.tagName === 'SUMMARY') e.stopPropagation(); }, true);
+  // Натиснули повз розгорнутий список — згортаємо його; повз саму форму — теж спершу лише список, форма лишається
+  document.addEventListener('click', e => {
+    const past = Array.from(document.querySelectorAll('.rb-dd[open]')).filter(d => !d.contains(e.target));
+    past.forEach(d => { d.open = false; });
+    if (past.length && e.target.id === 'seek-modal') e.stopPropagation();
+  }, true);
+}
 
 // Кличе app.js, коли його власні списки вже готові, — перед тим, як завантажити дані й відкрити розділ зі сповіщення
 function rbJoin() {
