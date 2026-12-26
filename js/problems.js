@@ -1272,7 +1272,7 @@ async function prSend() {
   PR.doneGuest = !u;
   if (u && j.item && PR.mine && PR.mineUid === u.uid && !PR.mine.some(x => x.id === j.item.id)) PR.mine.unshift(j.item);
   PR.mineAt = 0;
-  try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'problem_sent', problem_cat: d.cat }); } catch (e) {}
+  siteStat('problems_sent', 'problems');
   prDraftForget();
   // Звернення вже є — тепер саме відео (сервер дав ключ лише для нього)
   if (v && j.upload && !(await prSendVideo(j.id, j.upload, v.blob))) return;

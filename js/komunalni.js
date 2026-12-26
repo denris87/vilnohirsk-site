@@ -102,6 +102,7 @@ function kuWaysToggle(i) {
   });
   document.querySelectorAll('#utilities-content .ku-ww').forEach(w => w.classList.toggle('ku-wo', w.id === 'ku-ww' + kuWaysOpen));
   if (kuWaysOpen === i && box.classList.contains('kv')) kvShow();
+  if (kuWaysOpen === i) siteStat(box.classList.contains('kv') ? 'utilities_kv' : 'utilities_ways', 'utilities');
   if (kuWaysOpen === i) kuBring(box, box.offsetHeight > innerHeight - 110 ? 'start' : 'nearest', true); else kuBring(tiles[i], 'nearest');
 }
 // Розгорнули — підводимо блок, щоб його було видно цілим; згорнули — картка лишається на виду
@@ -148,6 +149,7 @@ function kuCostToggle(open) {
   kuCostOpen = open;
   box.classList.toggle('ku-open', open);
   box.querySelector('.ku-cb').setAttribute('aria-expanded', open);
+  if (open) siteStat('utilities_cost', 'utilities');
   kuBring(box, open ? 'start' : 'nearest', open);
 }
 function kuRender() {

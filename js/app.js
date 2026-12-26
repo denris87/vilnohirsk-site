@@ -848,7 +848,9 @@ function syncRideTimeTo() {
   if (keep && (!from.value || keep > from.value)) to.value = keep;
 }
 
+const STAT_MODALS = { 'feedback-modal': 'support', 'donate-modal': 'donate' };
 function openModalForm(formId, modalId) {
+  if (STAT_MODALS[modalId]) siteStat(STAT_MODALS[modalId], 'window');
   if (modalId) {
     const form = document.getElementById(formId); if(form) form.reset(); if(formId) setupCaptcha(formId);
     // Не даємо вибрати минулу дату (поїздка BlaBlaCar, термін дії акції тощо)
@@ -1061,7 +1063,44 @@ function switchAppTab(tabId, btn, group) {
   if (tabId === 'long-trains') { renderLtDelays(); loadLtDelays(); } // затримки поїздів — одразу, далі раз на 5 с
   // затримки електричок від Укрзалізниці — одразу (давні з пам'яті браузера спершу прибираємо), далі раз на 5 с
   if (tabId === 'trains') { renderDelaysBanner(); loadLtDelays(); }
-  window.dataLayer = window.dataLayer || []; window.dataLayer.push({ 'event': 'tab_view', 'tab_name': tabId, 'tab_group': group });
+  statTab(tabId, group);
+}
+
+// ===== СТАТИСТИКА РОЗДІЛІВ (Google Analytics) =====
+// Що люди відкривають, сайт каже подією tab_view: назва — у tab_name, Google Tag Manager (GTM-TBDJ9B94) передає її в
+// Analytics (G-PLRS3B3W6X, параметр «Розділ сайту»). Назва може бути будь-яка — у Google нічого налаштовувати не треба.
+// Розділ — id його вкладки; вікна й екрани — svitlo, fuel, support, donate, cabinet і cabinet_<екран>, utilities_<що
+// розгорнули>, problems_sent. Людською мовою їх показує застосунок «Адмінка ВО» → «Аналітика сайту» (SiteAnalytics.swift):
+// з'явилась нова назва тут — додайте її й там.
+function siteStat(name, group) {
+  try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'tab_view', tab_name: name, tab_group: group }); } catch (e) {}
+}
+// Об'єднана плитка сама відкриває першу частину («Оголошення» — «Нерухомість»). Зараховуємо її, коли людина справді там
+// лишилась: пробула 5 секунд, закрила розділ чи пішла із сайту. Одразу перемкнула на іншу частину — дивилась не першу
+const STAT_FIRST_MS = 5000;
+let statByTile = false; // розділ відкриває об'єднана плитка, а не людина саме цю частину
+let statFirst = null;   // [вкладка, група, таймер] — перша частина, яку ще не зараховано
+function statTab(tabId, group) {
+  siteTitle(tilePartTitle(tabId));
+  if (statFirst && tileMergeOf(statFirst[0]) === tileMergeOf(tabId)) { clearTimeout(statFirst[2]); statFirst = null; }
+  statFirstDone();
+  if (statByTile) statFirst = [tabId, group, setTimeout(statFirstDone, STAT_FIRST_MS)];
+  else siteStat(tabId, group);
+}
+function statFirstDone() {
+  if (!statFirst) return;
+  const f = statFirst;
+  statFirst = null; clearTimeout(f[2]);
+  siteStat(f[0], f[1]);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) statFirstDone(); });
+window.addEventListener('pagehide', statFirstDone);
+// Назва вкладки браузера — те, що зараз на екрані: за нею Analytics показує, що читають просто зараз
+const SITE_TITLE = document.title;
+function siteTitle(name) { document.title = name ? name + ' · Smart Вільногірськ' : SITE_TITLE; }
+function siteTitleBack() { // вікно закрили — знову назва того, що під ним
+  const root = document.documentElement, sec = document.querySelector('.content-section.active');
+  siteTitle(!root.classList.contains('section-open') ? '' : root.classList.contains('cabinet-open') ? 'Мій кабінет' : sec ? tilePartTitle(sec.id) : '');
 }
 
 // ===== ГОЛОВНА ПЛИТКАМИ («бенто») =====
@@ -1097,6 +1136,11 @@ function tileTitleFor(tabId) {
   const key = tileMergeOf(tabId);
   return key ? TILE_MERGES[key].title : (TILE_TITLES[tabId] || '');
 }
+// Назва самої частини: «Барахолка», а не «Оголошення»
+function tilePartTitle(tabId) {
+  const key = tileMergeOf(tabId), part = key && TILE_MERGES[key].parts.find(p => p[0] === tabId);
+  return part ? part[2] : TILE_TITLES[tabId] || '';
+}
 // Частини, які зараз відкриваються (тимчасово неактивну, як карту, пропускаємо)
 function tileMergeParts(key) {
   const m = TILE_MERGES[key];
@@ -1106,7 +1150,7 @@ function tileMergeParts(key) {
 // а не те, на чому людина зупинилась минулого разу (23.12.2026: «чтобы… всегда показывала первую ветку раздела»).
 // Поки людина в розділі, її вибір лишається
 const SEC_RESET = {
-  'blablacar': () => { if (!document.getElementById('btn-show-drivers').classList.contains('active')) switchBlaBlaList('drivers'); },
+  'blablacar': () => { if (!document.getElementById('btn-show-drivers').classList.contains('active')) switchBlaBlaList('drivers', true); },
   'estate-tab': () => secFirstTag('estate-categories', filterEstate),
   'flea-market-tab': () => secFirstTag('flea-categories', filterFleaMarket),
   'city-guide-tab': () => { if (phonebookFilter !== 'all') pbSetFilter('all'); }
@@ -1124,8 +1168,10 @@ function secFresh(tabId) {
 // Плитка відкриває першу частину
 function openMergedTile(key, ev) {
   if (ev) ev.stopPropagation();
-  const p = tileMergeParts(key)[0];
-  if (p) openTileSection(p[0], p[1]);
+  const parts = tileMergeParts(key), p = parts[0];
+  if (!p) return;
+  statByTile = parts.length > 1;
+  try { openTileSection(p[0], p[1]); } finally { statByTile = false; }
 }
 function secTabGo(key, tabId, ev) {
   // Перемикач перемальовується під час кліку, і натиснута кнопка зникає зі сторінки — загальний обробник кліків
@@ -1198,6 +1244,7 @@ function closeTileSection(fromHistory) {
   // Кнопка «Назад» на екрані — це крок назад в історії; закриє вже обробник popstate
   if (!fromHistory && history.state && history.state.tileSection) { history.back(); return; }
   root.classList.remove('section-open', 'cabinet-open', 'alarm-sec', 'pr-open', 'sec-tabs-on');
+  statFirstDone(); siteTitle('');
   cabAfter = '';
   document.querySelectorAll('.main-list-widget, .shopping-drawer, .alert-drawer').forEach(d => d.classList.remove('open'));
   document.querySelectorAll('.tab-btn, .tab-alert').forEach(b => b.classList.remove('active'));
@@ -1216,13 +1263,14 @@ window.addEventListener('popstate', (e) => {
   if (root.classList.contains('cabinet-open') && st.tileSection && st.tileSection !== 'cabinet') {
     root.classList.remove('cabinet-open'); cabAfter = '';
     const t = document.getElementById('section-bar-title'); if (t) t.textContent = tileTitleFor(st.tileSection); // кабінет ставив свій заголовок
+    siteTitleBack();
     if (NX) nxFrame(st.tileSection);
     return;
   }
   if (root.classList.contains('cabinet-open') && st.tileSection === 'cabinet') { cabShowView(st.sub || 'home', true); return; }
   // Розділ відкрили з кабінету (напр. «Відкрити довідник» з «Обраного») — «Назад» повертає в кабінет, на той самий екран
   if (st.tileSection === 'cabinet' && root.classList.contains('section-open')) {
-    closeTileSection(true); root.classList.add('section-open', 'cabinet-open'); cabShowView(st.sub || 'home', true); return;
+    closeTileSection(true); root.classList.add('section-open', 'cabinet-open'); siteTitleBack(); cabShowView(st.sub || 'home', true); return;
   }
   closeTileSection(true);
 });
@@ -1805,7 +1853,10 @@ function cabShowView(v, fromHistory) {
   if (cabView === 'push') { cabPushDraft = null; cabPushConfirmOff = false; }
   if (cabView === 'ads' && !fromHistory) { cabAds.confirm = ''; cabLoadAds(); }
   if (cabView === 'support' && cabUser && cabSup.state !== 'idle' && cabSup.state !== 'queued') cabSupLoad(cabSup.state === 'ready'); // свіже листування щоразу, коли відкривають
-  if (!fromHistory && cabView !== 'home') { try { history.pushState({ tileSection: 'cabinet', sub: cabView }, ''); } catch (e) {} }
+  if (!fromHistory && cabView !== 'home') {
+    siteStat('cabinet_' + cabView, 'cabinet');
+    try { history.pushState({ tileSection: 'cabinet', sub: cabView }, ''); } catch (e) {}
+  }
   renderCabinet();
   if (box) box.scrollTop = KB && cabView === 'home' ? kbTop : 0;
 }
@@ -2628,6 +2679,7 @@ function openCabinet(ev, focus) {
   if (!root.classList.contains('tiles-mode')) return;
   const fresh = !root.classList.contains('cabinet-open');
   root.classList.add('cabinet-open');
+  if (fresh) { siteTitle('Мій кабінет'); siteStat('cabinet', 'cabinet'); }
   cabView = focus === 'push' ? 'push' : 'home';
   if (!root.classList.contains('section-open')) {
     root.classList.add('section-open');
@@ -2870,11 +2922,12 @@ function openFuelModal() {
   if (NX) nxWin(modal, '255,204,0', 'fuel');
   document.body.appendChild(modal);
   document.body.style.overflow = 'hidden';
+  siteTitle('Ціни на пальне'); siteStat('fuel', 'window');
 }
 
 function closeFuelModal() {
   const m = document.getElementById('fuel-zoom-modal');
-  if (m) m.remove();
+  if (m) { m.remove(); siteTitleBack(); }
   if (!document.querySelector('.custom-modal-overlay.active') && !document.querySelector('.image-modal.active')) {
     document.body.style.overflow = '';
   }
@@ -3235,6 +3288,7 @@ function openSvitloModal() {
   });
   document.body.appendChild(modal);
   document.body.style.overflow = 'hidden';
+  siteTitle('Графік світла'); siteStat('svitlo', 'window');
   svitloModalBase = getSvitloSeen();
   svitloModalDay = null; // яку добу показати — вирішить renderSvitloModal
   renderSvitloAll(); // вікно позначить графік переглянутим — смуга й плитка вже без підсвітки
@@ -3438,7 +3492,7 @@ function svitloLampHtml(d, my, diff, dayTabs, nextD) {
 
 function closeSvitloModal() {
   const m = document.getElementById('svitlo-modal');
-  if (m) m.remove();
+  if (m) { m.remove(); siteTitleBack(); }
   svitloModalBase = null;
   if (!document.querySelector('.custom-modal-overlay.active') && !document.querySelector('.image-modal.active')) {
     document.body.style.overflow = '';
@@ -5287,12 +5341,12 @@ async function loadBusesData(){
   }catch(e){ logSectionError('автобуси', e); invalidateRender('render_buses'); document.getElementById("buses-list").innerHTML='<div class="empty-msg">Помилка завантаження</div>'; } 
 }
 
-function switchBlaBlaList(type) {
+function switchBlaBlaList(type, auto) { // auto — перемкнув сам сайт, а не людина
   document.querySelectorAll('.blabla-tab-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('blabla-drivers-list').style.display = 'none'; document.getElementById('blabla-passengers-list').style.display = 'none';
   if (type === 'drivers') { document.getElementById('btn-show-drivers').classList.add('active'); document.getElementById('blabla-drivers-list').style.display = 'block'; } 
   else { document.getElementById('btn-show-passengers').classList.add('active'); document.getElementById('blabla-passengers-list').style.display = 'block'; }
-  window.dataLayer = window.dataLayer || []; window.dataLayer.push({'event': 'tab_view', 'tab_name': 'blablacar_' + type, 'tab_group': 'blablacar_sub'});
+  if (!auto) siteStat('blablacar_' + type, 'blablacar_sub');
 }
 
 async function submitBlaBlaForm(event) {
@@ -5308,7 +5362,7 @@ async function submitBlaBlaForm(event) {
     const response = await fetch(BLABLA_API + '/api/rides', { method: 'POST', headers: headers, body: JSON.stringify(formData) });
     if (!response.ok) { let why = ''; try { why = (await response.json()).error || ''; } catch (e) {} throw new Error(why || 'Помилка сервера при збереженні'); }
     showToast('✅ Ваше оголошення успішно додано!', 'success');
-    closeModalForm(null, 'blabla-modal'); switchBlaBlaList(formData.type === 'driver' ? 'drivers' : 'passengers'); loadBlaBlaCarData(); 
+    closeModalForm(null, 'blabla-modal'); switchBlaBlaList(formData.type === 'driver' ? 'drivers' : 'passengers', true); loadBlaBlaCarData(); 
     if (idToken) cabAdsChanged(); // подали з кабінету — оновити «Мої оголошення»
   } catch (error) { showToast('❌ Помилка при відправці: ' + error.message, 'error'); } finally { submitBtn.innerText = originalBtnText; submitBtn.disabled = false; submitBtn.style.opacity = '1'; }
 }
