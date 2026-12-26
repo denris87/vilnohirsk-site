@@ -104,24 +104,31 @@ function kvName(text) {
   const cut = text.indexOf('|'), m = cut < 0 ? null : text.slice(cut + 1).match(/^([\s,]*)([^]*)$/);
   return `<span>${kvWords(cut < 0 ? text : text.slice(0, cut))}</span>${m ? `<span class="kv-x"><i>${m[1]}</i>${kvWords(m[2])}</span>` : ''}`;
 }
+// Як часто це роблять: на комп'ютері — окрема графа, на телефоні — рядок під пунктом. Ціна нуль — роботи немає:
+// пишемо лише «Відсутнє», де так у кошторисі. Немає чого писати — риска (на телефоні — нічого)
+const KV_CAL = '<svg viewBox="2 1.5 20 20.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10.3h17M8.3 2.8v4M15.7 2.8v4"/></svg>';
+function kvOften(f, v) {
+  const text = v ? f.often : f.none;
+  return text ? `<td class="kv-p">${v ? KV_CAL : ''}<span>${escapeHTML(text).replace(/(^|\s)(\d+|[а-яіїєґ]{1,2}) /gi, '$1$2\u00a0')}</span></td>` : '<td class="kv-p kv-no">—</td>';
+}
 function kvDoc() {
   const { street, house } = kvHome, n = house.n;
   const nums = (v) => `<td>${kvNum(v)}</td><td>${kvNum(kvTax(v))}</td><td>${kvNum(kvFull(v))}</td>`;
-  const total = (name, v, cls) => `<tr class="${cls}"><td></td><th scope="row">${name}</th>${nums(v)}</tr>`;
+  const total = (name, v, cls) => `<tr class="${cls}"><td></td><th scope="row" colspan="2">${name}</th>${nums(v)}</tr>`;
   let k = 0, group = '';
   const rows = kvData.form.map((f, i) => {
-    if (f.kind === 'title') return `${i ? '</tbody><tbody>' : ''}<tr class="kv-t"><th colspan="5" scope="rowgroup">${escapeHTML(f.num)} ${kvName(f.name)}</th></tr>`;
+    if (f.kind === 'title') return `${i ? '</tbody><tbody>' : ''}<tr class="kv-t"><th colspan="6" scope="rowgroup">${escapeHTML(f.num)} ${kvName(f.name)}</th></tr>`;
     const name = `<td>${escapeHTML(f.num)}</td><th scope="row">${kvName(f.name)}${f.list.length ? `<ul>${f.list.map(x => `<li>${kvWords(x)}</li>`).join('')}</ul>` : ''}</th>`;
     // Риска на початку: рядок повторює назву розділу — на телефоні його немає. Рядки інших підзаголовків там із відступом
     if (f.kind === 'group') {
       const again = f.name[0] === '|';
       group = again ? '' : f.num;
-      return `<tr class="kv-gr${again ? ' kv-again' : ''}">${name}<td></td><td></td><td></td></tr>`;
+      return `<tr class="kv-gr${again ? ' kv-again' : ''}">${name}<td></td><td></td><td></td><td></td></tr>`;
     }
     const v = n.rows[k++], sub = group && f.num.indexOf(group) === 0;
-    return `<tr class="kv-i${sub ? ' kv-sub' : ''}${v ? '' : ' kv-0'}">${name}${nums(v)}</tr>`;
+    return `<tr class="kv-i${sub ? ' kv-sub' : ''}${v ? '' : ' kv-0'}">${name}${kvOften(f, v)}${nums(v)}</tr>`;
   }).join('');
-  return `<table><caption>${escapeHTML(`${street.name}, ${house.no}`)}<small>гривень за 1\u00a0м², разом з\u00a0податком</small></caption><thead><tr><th scope="col">№</th><th scope="col">Складова послуги</th><th scope="col">Гривень за 1\u00a0м² загальної площі житлового або нежитлового приміщення</th><th scope="col">Податок</th><th scope="col">Разом з\u00a0податком</th></tr></thead>`
+  return `<table><caption>${escapeHTML(`${street.name}, ${house.no}`)}<small>гривень за 1\u00a0м², разом з\u00a0податком</small></caption><thead><tr><th scope="col">№</th><th scope="col">Складова послуги</th><th scope="col">Періодичність виконання (надання) робіт (послуг)</th><th scope="col">Гривень за 1\u00a0м² загальної площі житлового або нежитлового приміщення</th><th scope="col">Податок</th><th scope="col">Разом з\u00a0податком</th></tr></thead>`
     + `<tbody>${rows}</tbody><tbody class="kv-sums">${total('Разом', n.sum, 'kv-r')}${total('Винагорода управителя', n.fee, 'kv-r')}${total('ВСЬОГО', n.all, 'kv-all')}${n.low ? total('ВСЬОГО для 1 поверху', n.low, 'kv-r') : ''}</tbody></table>`
     + `<button type="button" class="ku-cl kv-cl" onclick="kvToggle(false)">Згорнути${KU_CHEVRON}</button>`;
 }
@@ -187,7 +194,7 @@ function kvParse(raw) {
   const source = str(raw && raw.source);
   const form = list(raw && raw.form).map(f => {
     const kind = ['title', 'group', 'row'].find(k => f[k]);
-    return kind && { kind, name: str(f[kind]), num: str(f.num), list: list(f.list).map(str) };
+    return kind && { kind, name: str(f[kind]), num: str(f.num), list: list(f.list).map(str), often: str(f.often), none: str(f.none) };
   }).filter(Boolean);
   const rows = form.filter(f => f.kind === 'row').length;
   const streets = list(raw && raw.streets).map(st => {

@@ -78,6 +78,9 @@
 .kv-x,.kv-doc ul{display:block;grid-column:1/-1;margin:3px 0 0;font-size:14px;font-weight:500;line-height:1.4;color:rgba(255,255,255,0.74)}
 .kv-x i{display:none;font-style:normal}
 .kv-w{white-space:nowrap}
+.kv-doc .kv-p{display:flex;grid-column:1/-1;gap:7px;margin-top:5px;font-size:14px;font-weight:700;line-height:1.35;color:var(--c)}
+.kv-p svg{flex:0 0 auto;width:15px;height:15px;margin-top:1.5px}
+.kv-doc .kv-no{display:none}
 .kv-doc ul{padding:0 0 0 13px;list-style:'– '}
 .kv-doc li{margin-top:2px}
 .kv-doc .kv-t{display:block;margin:0 -11px;padding:10px 11px;border:0;border-radius:15px 15px 0 0;background:rgba(var(--rgb),0.2)}
@@ -90,7 +93,7 @@
 .kv-doc .kv-sub{padding:3px 0 3px 11px;border-left:2px solid rgba(var(--rgb),0.65)}
 .kv-doc .kv-sub+:not(.kv-sub){margin-top:11px}
 .kv-doc .kv-sub+.kv-sub{padding-top:9px}
-.kv-doc .kv-0 th[scope=row],.kv-doc .kv-0 td:last-child,.kv-doc .kv-0 .kv-x{color:rgba(255,255,255,0.5)}
+.kv-doc .kv-0 th[scope=row],.kv-doc .kv-0 td:last-child,.kv-doc .kv-0 .kv-x,.kv-doc .kv-0 .kv-p{color:rgba(255,255,255,0.5)}
 .kv-doc .kv-sums tr:first-child{border-top:0}
 .kv-doc .kv-sums th{font-weight:700}
 .kv-doc .kv-all{grid-template-columns:auto minmax(0,1fr) auto;gap:2px 5px;margin:0 -11px;padding:12px 11px;border:0;background:rgba(var(--rgb),0.22)}
@@ -119,18 +122,21 @@
   .kv-doc th,.kv-doc th[scope=row],.kv-doc td,.kv-doc td:last-child,.kv-doc .kv-gr td,.kv-doc .kv-t th,.kv-doc .kv-all th[scope=row],.kv-doc .kv-all td:nth-child(n){display:table-cell;padding:7px 9px;border:1px solid rgba(var(--rgb),0.35);font-size:14.5px;font-weight:700;line-height:1.35;vertical-align:middle}
   .kv-doc th[scope=row]{color:rgba(255,255,255,0.9)}
   .kv-doc td{text-align:center}
-  .kv-doc td:first-child,.kv-doc .kv-all td:first-child{width:54px;font-size:13px;color:var(--c)}
-  .kv-doc td:nth-child(3),.kv-doc td:nth-child(4),.kv-doc .kv-all td:nth-child(3),.kv-doc .kv-all td:nth-child(4){font-size:16px;color:rgba(255,255,255,0.68)}
+  .kv-doc td:first-child,.kv-doc .kv-all td:first-child{width:48px;padding:7px 3px;font-size:13px;color:var(--c)}
+  .kv-doc td:nth-last-child(3),.kv-doc td:nth-last-child(2),.kv-doc .kv-all td:nth-child(3),.kv-doc .kv-all td:nth-child(4){font-size:16px;color:rgba(255,255,255,0.68)}
+  .kv-doc .kv-p{display:table-cell;padding:7px;font-size:14px;font-weight:700;color:#e3d4ff}
+  .kv-p svg{display:none}
   .kv-doc td:last-child{font-size:17px;font-weight:800}
   .kv-doc .kv-all td:last-child{font-size:21px;font-weight:800}
   .kv-doc .kv-all td::before{content:none!important}
-  .kv-x,.kv-x i,.kv-doc .kv-t .kv-x{display:inline;font:inherit;color:inherit}
+  .kv-x,.kv-x i,.kv-doc .kv-t .kv-x,.kv-doc .kv-0 .kv-x{display:inline;font:inherit;color:inherit}
   .kv-w{white-space:normal}
   .kv-doc ul{margin:3px 0 0;padding:0 0 0 13px}
   .kv-doc li{font-size:13.5px;font-weight:700;line-height:1.35;color:rgba(255,255,255,0.75)}
   .kv-doc thead th{font-size:12.5px;line-height:1.2;text-align:center;color:rgba(255,255,255,0.78);background:rgba(var(--rgb),0.12)}
-  .kv-doc thead th:nth-child(3){width:140px}
-  .kv-doc thead th:nth-child(4),.kv-doc thead th:nth-child(5){width:84px}
+  .kv-doc thead th:nth-child(3){width:138px}
+  .kv-doc thead th:nth-child(4){width:116px}
+  .kv-doc thead th:nth-child(5),.kv-doc thead th:nth-child(6){width:78px}
   .kv-doc thead th:last-child{color:var(--c)}
   .kv-doc .kv-t th{padding:9px;font-size:15px;font-weight:800;font-style:italic;background:rgba(var(--rgb),0.17)}
   .kv-doc .kv-gr th[scope=row],.kv-doc .kv-sums th[scope=row]{font-weight:800;color:#fff}
