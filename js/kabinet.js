@@ -253,6 +253,7 @@ function kbTilesHtml(t) {
   const on = cabPushSubscribed(), n = on ? getCurrentCategories().length : 0, bad = ('Notification' in window) && Notification.permission === 'denied';
   // «Мої звернення» («Проблеми міста») — лише тим, хто вже щось повідомив: іншим порожня плитка ні до чого
   const pr = u && typeof prCabTileHtml === 'function' && prCabTileHtml() && typeof PR !== 'undefined' && PR.mineUid === u.uid && PR.mine ? PR.mine.length : 0;
+  const bn = !!u && kbBonus(); // «Бонуси» за звернення — поруч, по пів рядка
   return tile('view-mytrains', 'train', 'Електричка', kbTrainWhen(t), KB_RGB.mytrains)
     + tile('view-ads', 'horn', 'Оголошення', u ? kbAdsText() : known ? 'лише з входом' : '…', KB_RGB.ads)
     + tile('view-push', 'bell', 'Сповіщення', on ? `${n} ${pluralUk(n, 'тема', 'теми', 'тем')}` : bad ? 'заборонено' : 'вимкнено', KB_RGB.push)
@@ -260,8 +261,11 @@ function kbTilesHtml(t) {
     + tile('view-fav', 'phone', 'Мої номери', fav ? `${fav} ${pluralUk(fav, 'номер', 'номери', 'номерів')}` : 'екстрені й свої', KB_RGB.fav)
     + (u ? tile('view-me', 'user', 'Профіль', kbVerify(u) ? '<em>підтвердьте e‑mail</em>' : escapeHTML(cabName(u)), KB_RGB.me)
       : known ? tile('view-me', 'user', 'Увійти', cabState === 'error' ? 'немає зв’язку' : 'Google чи e‑mail', KB_RGB.me, '', 'kb-in') : tile('view-me', 'user', 'Профіль', '…', KB_RGB.me))
-    + (pr ? tile('view-problems', 'pin', 'Мої звернення', `${pr} ${pluralUk(pr, 'звернення', 'звернення', 'звернень')} про проблеми міста`, KB_SEC['problems-tab'], '', 'kb-wide') : '');
+    + (pr ? tile('view-problems', 'pin', 'Мої звернення', `${pr} ${pluralUk(pr, 'звернення', 'звернення', 'звернень')} про проблеми міста`, KB_SEC['problems-tab'], '', bn ? '' : 'kb-wide') : '')
+    + (bn ? bnCabTileHtml(!pr) : '');
 }
+// «Бонуси» (js/bonusy.js) — поки що лише в беті: у решти того файла нема
+const kbBonus = () => typeof bnOn === 'function' && bnOn();
 function kbAdsText() {
   if (cabAds.state !== 'ready' && cabAds.adsState !== 'ready') return cabAds.state === 'error' ? 'не завантажились' : '…';
   const ads = cabAds.adsState === 'ready' ? cabAds.ads : [], wait = ads.filter(a => a.state === 'moderation' || a.state === 'pending').length;
@@ -318,7 +322,7 @@ function kbLoginHtml(title, text) {
 // Щойно ввійшли чи вийшли (викликає app.js). first — браузер лише згадав людину, сама вона нічого не натискала
 function kbAuthDone(u, first) {
   if (!kbOpen()) return;
-  if (u) { try { if (typeof prCabTileHtml === 'function' && prCabTileHtml()) prLoadMine().then(renderCabinet); } catch (e) {} }
+  if (u) { try { if (typeof prCabTileHtml === 'function' && prCabTileHtml()) prLoadMine().then(renderCabinet); if (kbBonus()) bnCab(); } catch (e) {} }
   if (cabView !== 'me' || (first && !(u && cabAfter))) return;
   const after = u ? cabAfter : '', k = CAB_AD_KINDS[after], draft = u && supportDraft;
   cabAfter = '';
@@ -509,6 +513,7 @@ function kbAction(act, btn) {
   else if (act === 'kb-topic') { const id = btn.dataset.cat, d = cabPushDraft || []; cabPushDraft = d.includes(id) ? d.filter(x => x !== id) : d.concat(id); cabPushConfirmOff = false; kbRender(); }
   else if (act === 'kb-num') { kbNumOpen = !kbNumOpen; kbRender(); const i = document.getElementById('kb-num-t'); if (i) i.focus(); }
   else if (act === 'kb-trains') cabGoSection('trains', 'schedule');
+  else if (act === 'view-bonus') bnOpenCab();
   else if (/^view-/.test(act) && KB_TITLES[act.slice(5)]) cabShowView(act.slice(5));
   else return false;
   return true;
@@ -524,5 +529,5 @@ function kbShown() {
   kbRender();
   const s = document.getElementById('kb-scene');
   if (s && cabView === 'home') { s.classList.remove('kb-go'); void s.offsetWidth; s.classList.add('kb-go'); setTimeout(() => s.classList.remove('kb-go'), 2200); }
-  try { if (cabUser && typeof prCabTileHtml === 'function' && prCabTileHtml()) prLoadMine().then(renderCabinet); } catch (e) {}
+  try { if (cabUser && typeof prCabTileHtml === 'function' && prCabTileHtml()) prLoadMine().then(renderCabinet); if (cabUser && kbBonus()) bnCab(); } catch (e) {}
 }

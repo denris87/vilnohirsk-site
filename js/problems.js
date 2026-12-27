@@ -263,6 +263,9 @@ function prErrText(e) {
   return 'Немає зв\'язку із сервером — перевірте інтернет і спробуйте ще раз';
 }
 
+// «Бонуси» за звернення (js/bonusy.js) — поки що лише в беті: у решти того файла нема, і все нижче — без нього
+const prBn = () => typeof bnOn === 'function' && bnOn();
+
 // MARK: - Відкриття розділу й кроки історії
 
 // Мітка цього завантаження сторінки в наших кроках історії. Крок, записаний до оновлення сторінки, — чужий:
@@ -273,6 +276,7 @@ const PR_LOAD = Math.random().toString(36).slice(2, 10);
 function prOpen() {
   prMount();
   PR.card = 0; PR.cardFrom = 'map';
+  if (prBn()) bnOpen();
   prShow('map');
   prLoad();
   cabWhenKnown(() => { if (cabUser) prLoadMine(); });
@@ -307,6 +311,7 @@ function prOwnsPop(st) {
 }
 function prApplyState(st) {
   const view = st.pr || 'map';
+  if (prBn()) bnState(st);
   if (view === 'card') {
     const id = Number(st.id) || 0;
     if (id !== PR.card) PR.cardBig = 0;
@@ -340,7 +345,7 @@ function prShow(view) {
   if (view === 'mine' && cabUser) prLoadMine();
   prRenderAll();
   const page = document.getElementById('pr-page');
-  if (page && prev !== view) page.scrollTop = 0;
+  if (page && prev !== view) page.scrollTop = prev === 'bngift' && view === 'bonus' ? BN.top : 0; // з форми подарунка — туди, де були
 }
 
 function prSyncBar() {
@@ -432,6 +437,7 @@ function prMount() {
 
 function prRenderAll() {
   prRenderTop(); prRenderBot(); prRenderPage(); prRenderSheet(); prSyncMarkers(); prSyncBar();
+  if (prBn()) bnSheet();
 }
 
 function prCounts() {
@@ -453,7 +459,7 @@ function prRenderTop() {
   const el = document.getElementById('pr-top');
   if (!el) return;
   let html = '';
-  if (PR.view === 'map') html = prChipsHtml(true) + prBaseHtml();
+  if (PR.view === 'map') html = prChipsHtml(true) + (prBn() ? bnTopHtml(prBaseHtml()) : prBaseHtml());
   else if (PR.view === 'place') html = '<div class="pr-hint"><b>Де проблема?</b><span>Торкніться потрібного місця — мітка стане туди.</span></div>' + prBaseHtml();
   if (el.dataset.v !== html) { el.dataset.v = html; el.innerHTML = html; }
 }
@@ -480,7 +486,7 @@ function prRenderBot() {
     } else if (PR.items && !PR.items.length) {
       float = '<div class="pr-float"><span>Поки що звернень немає. Побачили проблему — повідомте першим.</span></div>';
     }
-    html = `<div class="pr-bot-in">${legend}${float}<div class="pr-tap">${prIco('tap', 16, 2.2)}<span>Або просто торкніться мапи в потрібному місці</span></div><button type="button" class="pr-cta" data-pr="new">${prIco('camera', 21, 2.3)}Повідомити про проблему</button></div>`;
+    html = `<div class="pr-bot-in">${legend}${float}<div class="pr-tap">${prIco('tap', 16, 2.2)}<span>Або просто торкніться мапи в потрібному місці</span></div><button type="button" class="pr-cta" data-pr="new">${prIco('camera', 21, 2.3)}Повідомити про проблему${prBn() ? bnPlusHtml() : ''}</button></div>`;
   } else if (PR.view === 'place') {
     html = `<div class="pr-bot-in"><div class="pr-place" id="pr-place-panel">
       <button type="button" class="pr-locate" data-pr="locate">${prIco('locate', 18, 2.2)}Моє місце</button>${prPlaceInfoHtml()}
@@ -510,7 +516,8 @@ function prRenderPlaceInfo() {
 function prRenderPage() {
   const el = document.getElementById('pr-page');
   if (!el) return;
-  const page = PR.view === 'list' || PR.view === 'form' || PR.view === 'mine';
+  const bn = PR.view === 'bonus' || PR.view === 'bngift'; // «Бонуси»
+  const page = bn || PR.view === 'list' || PR.view === 'form' || PR.view === 'mine';
   el.hidden = !page;
   if (PR.view === 'form' && !PR.vfail) {
     if (el.dataset.v !== 'form' || !document.getElementById('pr-text')) { el.dataset.v = 'form'; el.innerHTML = prFormHtml(); PR.formV = {}; }
@@ -521,6 +528,7 @@ function prRenderPage() {
   if (PR.view === 'list') html = prListHtml();
   else if (PR.view === 'form') html = prVfailHtml();
   else if (PR.view === 'mine') html = prMineHtml();
+  else if (bn) html = bnPageHtml();
   if (el.dataset.v === html) return;
   el.dataset.v = html;
   el.innerHTML = html;
@@ -1476,12 +1484,14 @@ function prLoginFirst(after) {
   if (KB) cabShowView('me', true); // новий кабінет: одразу екран «Вхід»
 }
 function prLoginNoteHtml() {
+  if (PR.after && PR.after.kind === 'bonus') return '<div class="cab-note cab-after"><b>📍 Бонуси за звернення: збирати бали можна лише з входом</b><span>Увійдіть — і бали за ваші звернення нараховуватимуться самі.</span></div>';
   if (PR.noLogin) return `<div class="cab-note cab-after"><b>📍 Проблеми міста: бачити свої звернення можна лише з входом</b><span>Ваше ім'я та пошту на мапі не показуємо — лише «Мешканець».</span></div>`;
   return `<div class="cab-note cab-after"><b>📍 Проблеми міста: повідомляти можна лише з входом</b><span>Так на мапі не буде фейків і спаму. Ваше ім'я та пошту на мапі не показуємо — лише «Мешканець».</span></div>`;
 }
 function prAfterLogin() {
   const a = PR.after; PR.after = null;
   prLoadMine(true);
+  if (prBn()) bnLoad(true);
   if (!a || !cabUser) return;
   if (prNeedsVerify()) { showToast(PR_VERIFY, 'info'); return; }
   if (a.kind === 'new' && PR.view !== 'place' && PR.view !== 'form') prGo('place');
@@ -1617,6 +1627,7 @@ function prCabTileHtml() {
 // MARK: - Дії
 
 function prAction(act, b, ev) {
+  if (act.slice(0, 3) === 'bn-') { bnAction(act, b); return; } // «Бонуси»
   if (act === 'status') { PR.status = b.dataset.v || 'all'; prRenderAll(); return; }
   if (act === 'base') { prSetBase(b.dataset.v); return; }
   if (act === 'cat') { const k = b.dataset.v; if (PR.hidden.has(k)) PR.hidden.delete(k); else PR.hidden.add(k); prRenderAll(); return; }
