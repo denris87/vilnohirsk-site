@@ -1,9 +1,10 @@
-// «Квартплата» (25.12.2026): кошторис свого будинку. Людина обирає адресу, вводить площу — і бачить, скільки платити
-// за місяць, а в «Докладніше» — з чого складається ціна: бланк для всіх один, змінюються лише числа будинку.
-// Дані — data/kv.bin, вантажимо, коли картку розгорнули. Плитку й картку ставить на місце komunalni.js
-// (kuTile, kuWays, kuWaysToggle). Поки що — лише в бета-версії (?tiles=1).
+// «Квартплата» (25.12.2026, для всіх — з 27.12.2026): кошторис свого будинку. Людина обирає адресу, вводить площу —
+// і бачить, скільки платити за місяць. Дані — data/kv-all.bin: лише адреси й «ВСЬОГО» за 1 м²; вантажимо, коли картку
+// розгорнули. Плитку й картку ставить на місце komunalni.js (kuTile, kuWays, kuWaysToggle).
+// «Докладніше» — з чого складається ціна (бланк для всіх будинків один, змінюються лише числа) — бачить тільки
+// адміністратор, коли ввійшов у «Мій кабінет». У файлах сайту цих чисел немає: їх віддає сервер, перевіривши вхід.
 // Адресу й площу ніде не зберігаємо: закрили картку, розділ чи сайт — наступного разу обирають заново.
-let kvData = null;     // { form, tax, from, source, streets } з файлу
+let kvData = null;     // { tax, from, source, streets } з файлу
 let kvFail = false;    // файл не завантажився
 let kvHome = null;     // обраний будинок: { street, house }
 let kvPick = null;     // вулиця, чиї будинки показуємо
@@ -11,8 +12,11 @@ let kvText = '';       // що ввели в пошук адреси
 let kvSize = '';       // площа, як її ввели
 let kvSizeOf = null;   // для якого будинку її ввели
 let kvMore = false;    // чи розгорнуто «Докладніше»
+let kvForm = null;     // бланк «Докладніше» — із сервера, лише для адміністратора
+let kvWait = false, kvWhy = ''; // чекаємо на сервер; чому не вийшло
 
-function kvOn(s) { return s.icon === 'home' && !s.meter && document.documentElement.classList.contains('beta-mode'); }
+function kvOn(s) { return s.icon === 'home' && !s.meter; }
+function kvMine() { return typeof cabIsAdmin === 'function' && cabIsAdmin(); }
 
 // ---- Числа. Ціни — цілими десятитисячними гривні: 4,3567 → 43567 — додаємо й множимо без похибок ----
 function kvTax(v) { return Math.floor(v * kvData.tax / 100 + 0.5); }
@@ -79,8 +83,12 @@ function kvChosen() {
   return `<div class="kv-a">${KU_HOUSE}<p><b>${escapeHTML(`${street.name},\u00a0${house.no}`)}</b>${street.old ? `<small>раніше ${escapeHTML(street.old)}</small>` : ''}</p><button type="button" class="kv-ch" onclick="kvChange()">Змінити</button></div>`
     + `<div class="kv-c"><div class="kv-f"><label for="kv-m">Загальна площа квартири</label><div class="kv-in kv-m"><input id="kv-m" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" maxlength="7" placeholder="0" value="${escapeHTML(kvSize)}" oninput="kvResize(this.value)" onkeydown="if(event.key==='Enter')this.blur()"><span>м²</span></div></div>`
     + `<div class="kv-sum" id="kv-sum" aria-live="polite">${kvSum()}</div></div>`
-    + `<button type="button" class="ku-go kv-go" id="kv-more" aria-expanded="${kvMore}" aria-controls="kv-doc" onclick="kvToggle(!kvMore)"><b>Докладніше</b> <small>з чого складається ціна</small>${KU_CHEVRON}</button>`
-    + `<div class="kv-doc${kvMore ? ' on' : ''}" id="kv-doc">${kvDoc()}</div>` + kvNote();
+    + `<div class="kv-own" id="kv-own">${kvOwn()}</div>` + kvNote();
+}
+// Кнопка «Докладніше» і бланк — лише адміністраторові; в інших тут порожньо
+function kvOwn() {
+  return kvMine() ? `<button type="button" class="ku-go kv-go" id="kv-more" aria-expanded="${kvMore}" aria-controls="kv-doc" onclick="kvToggle(!kvMore)"><b>Докладніше</b> <small>видно лише вам</small>${KU_CHEVRON}</button>`
+    + `<div class="kv-doc${kvMore ? ' on' : ''}" id="kv-doc">${kvDoc()}</div>` : '';
 }
 // Під числами — з якого дня тарифи, звідки дані й чому їх можна показувати
 const KV_SHIELD = '<svg viewBox="3.8 1.8 16.4 20.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 19.2 5.5v5.4c0 4.7-3 8.2-7.2 10.3-4.2-2.1-7.2-5.6-7.2-10.3V5.5z"/><path d="m8.7 11.9 2.4 2.4 4.3-4.7"/></svg>';
@@ -113,10 +121,12 @@ function kvOften(f, v) {
 }
 function kvDoc() {
   const { street, house } = kvHome, n = house.n;
+  if (!kvForm) return kvWhy ? `<p class="kv-msg">${escapeHTML(kvWhy)}</p><button type="button" class="ku-go kv-go" onclick="kvDocLoad()"><b>Спробувати ще раз</b></button>` : '<p class="kv-msg">Завантаження...</p>';
+  if (!n.rows) return '<p class="kv-msg">Розкладу для цього будинку немає</p>';
   const nums = (v) => `<td>${kvNum(v)}</td><td>${kvNum(kvTax(v))}</td><td>${kvNum(kvFull(v))}</td>`;
   const total = (name, v, cls) => `<tr class="${cls}"><td></td><th scope="row" colspan="2">${name}</th>${nums(v)}</tr>`;
   let k = 0, group = '';
-  const rows = kvData.form.map((f, i) => {
+  const rows = kvForm.map((f, i) => {
     if (f.kind === 'title') return `${i ? '</tbody><tbody>' : ''}<tr class="kv-t"><th colspan="6" scope="rowgroup">${escapeHTML(f.num)} ${kvName(f.name)}</th></tr>`;
     const name = `<td>${escapeHTML(f.num)}</td><th scope="row">${kvName(f.name)}${f.list.length ? `<ul>${f.list.map(x => `<li>${kvWords(x)}</li>`).join('')}</ul>` : ''}</th>`;
     // Риска на початку: рядок повторює назву розділу — на телефоні його немає. Рядки інших підзаголовків там із відступом
@@ -158,7 +168,7 @@ function kvChoose(i, j) {
   kvSizeOf = house;
   kvHome = { street, house };
   kvText = ''; kvPick = null; kvMore = false;
-  kvDraw(); kvBring();
+  kvDraw(); kvBring(); kvDocLoad();
   // На комп'ютері курсор одразу в площі; на телефоні клавіатура сама не вискакує
   const m = document.getElementById('kv-m');
   if (m && !kvSize && matchMedia('(hover:hover) and (pointer:fine)').matches) m.focus({ preventScroll: true });
@@ -182,24 +192,20 @@ function kvToggle(open) {
 function kvReset() { kvHome = kvPick = kvSizeOf = null; kvText = kvSize = ''; kvMore = false; }
 
 // ---- Дані ----
+const kvStr = (v) => v == null ? '' : String(v).trim(), kvArr = (v) => (Array.isArray(v) ? v : []).filter(Boolean);
+// Ціни — цілими десятитисячними; трапилось не число — жодної: зсунуті числа гірші, ніж жодних
+function kvInts(list) { return Array.isArray(list) && list.every(x => typeof x === 'number' && x >= 0) ? list.map(x => Math.round(x * 1e4)) : []; }
 function kvParse(raw) {
-  const str = (v) => v == null ? '' : String(v).trim(), list = (v) => (Array.isArray(v) ? v : []).filter(Boolean);
-  const source = str(raw && raw.source);
-  const form = list(raw && raw.form).map(f => {
-    const kind = ['title', 'group', 'row'].find(k => f[k]);
-    return kind && { kind, name: str(f[kind]), num: str(f.num), list: list(f.list).map(str), often: str(f.often), none: str(f.none) };
-  }).filter(Boolean);
-  const rows = form.filter(f => f.kind === 'row').length;
-  const streets = list(raw && raw.streets).map(st => {
-    const name = str(st.name), old = str(st.old), short = name.replace(/^вул\.\s*/, ''), words = (t) => smFold(t).split(/[\s.]+/).filter(Boolean);
+  const source = kvStr(raw && raw.source);
+  const streets = kvArr(raw && raw.streets).map(st => {
+    const name = kvStr(st.name), old = kvStr(st.old), short = name.replace(/^вул\.\s*/, ''), words = (t) => smFold(t).split(/[\s.]+/).filter(Boolean);
     const houses = Object.keys(st.houses || {}).map(no => {
-      const v = list(st.houses[no].map(x => typeof x === 'number' && x >= 0 ? { v: Math.round(x * 1e4) } : null)).map(x => x.v);
-      // Чисел менше, ніж рядків у бланку, — будинок не показуємо: зсунуті числа гірші, ніж жодних
-      return (v.length === rows + 3 || v.length === rows + 4) && { no, find: smFold(no), n: { rows: v.slice(0, rows), sum: v[rows], fee: v[rows + 1], all: v[rows + 2], low: v[rows + 3] || 0 } };
+      const v = kvInts(st.houses[no]); // «ВСЬОГО», а де є ліфт — ще й «ВСЬОГО для 1 поверху»
+      return (v.length === 1 || v.length === 2) && { no, find: smFold(no), n: { all: v[0], low: v[1] || 0 } };
     }).filter(Boolean).sort((a, b) => parseInt(a.no, 10) - parseInt(b.no, 10) || (a.no < b.no ? -1 : 1));
-    return { name, old, short, find: words(`${short} ${old}`), also: words(str(st.also)), houses };
+    return { name, old, short, find: words(`${short} ${old}`), also: words(kvStr(st.also)), houses };
   }).filter(st => st.name && st.houses.length);
-  return { form, tax: Number(raw && raw.tax) || 0, from: str(raw && raw.from), source: /^https:\/\//.test(source) ? source : '', streets };
+  return { tax: Number(raw && raw.tax) || 0, from: kvStr(raw && raw.from), source: /^https:\/\//.test(source) ? source : '', streets };
 }
 // Файл лежить не текстом — тут повертаємо його до ладу
 function kvOpen(buf) {
@@ -211,7 +217,7 @@ async function kvLoad() {
   mySet('kv_home', null); // до 26.12.2026 адреса запам'ятовувалась — прибираємо її з пристрою
   if (kvFail) { kvFail = false; kvDraw(); }
   try {
-    const res = await fetch('./data/kv.bin?v=' + Date.now());
+    const res = await fetch('./data/kv-all.bin?v=' + Date.now());
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = kvParse(kvOpen(await res.arrayBuffer()));
     if (!data.streets.length || !data.tax) throw new Error('у файлі немає жодного будинку');
@@ -223,3 +229,53 @@ async function kvLoad() {
 }
 // Картку розгорнули (kuWaysToggle у komunalni.js): дані вантажимо один раз
 function kvShow() { kvReset(); if (kvData) kvDraw(); else kvLoad(); }
+
+// ---- «Докладніше» — лише адміністраторові ----
+// Розклад по роботах просимо в сервера «Проблем міста», коли адміністратор обрав будинок. Сервер сам перевіряє вхід:
+// підправлений у браузері сайт чужому нічого не покаже. Числа живуть лише в пам'яті сторінки
+async function kvAsk(u, fresh) {
+  const res = await fetchWithTimeout(PR_API.replace('/problems', '/kvartplata'), { method: 'POST', headers: PR_JSON, body: JSON.stringify({ idToken: await u.getIdToken(!!fresh) }), cache: 'no-store' }, 30000);
+  if (res.status === 401 && !fresh) return kvAsk(u, true); // ключ входу застарів — беремо свіжий
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok || !d.form) throw new Error(d.error || `HTTP ${res.status}`);
+  return d;
+}
+async function kvDocLoad() {
+  if (!kvHome || kvForm || kvWait || !kvMine()) return;
+  const u = cabUser;
+  kvWait = true; kvWhy = '';
+  kvPut('kv-doc', kvDoc());
+  try {
+    const raw = await kvAsk(u);
+    if (cabUser === u) kvTake(raw);
+  } catch (e) { logSectionError('кошторис: докладніше', e); if (cabUser === u) kvWhy = prErrText(e); }
+  kvWait = false;
+  if (cabUser !== u) return kvDocLoad(); // поки чекали, вхід змінився
+  if (kvHome && kvMine()) kvPut('kv-doc', kvDoc());
+}
+function kvTake(raw) {
+  const form = kvArr(raw.form).map(f => {
+    const kind = ['title', 'group', 'row'].find(k => f[k]);
+    return kind && { kind, name: kvStr(f[kind]), num: kvStr(f.num), list: kvArr(f.list).map(kvStr), often: kvStr(f.often), none: kvStr(f.none) };
+  }).filter(Boolean);
+  const rows = form.filter(f => f.kind === 'row').length;
+  kvData.streets.forEach(st => {
+    const from = kvArr(raw.streets).find(x => x.name === st.name);
+    st.houses.forEach(h => {
+      const v = kvInts(from && from.houses && from.houses[h.no]);
+      // Чисел не стільки, скільки в бланку, чи «ВСЬОГО» не те, що бачать усі, — розкладу не показуємо
+      if ((v.length === rows + 3 || v.length === rows + 4) && v[rows + 2] === h.n.all) Object.assign(h.n, { rows: v.slice(0, rows), sum: v[rows], fee: v[rows + 1] });
+    });
+  });
+  kvForm = form;
+}
+// Увійшли, вийшли чи скрипт сказав, що це адміністратор (app.js): кнопку показуємо або прибираємо разом із числами
+function kvOwner() {
+  const mine = kvMine();
+  if (!mine) {
+    kvMore = false; kvWhy = '';
+    if (kvForm) { kvForm = null; kvData.streets.forEach(st => st.houses.forEach(h => { h.n = { all: h.n.all, low: h.n.low }; })); }
+  }
+  if (kvHome && mine !== !!document.getElementById('kv-more')) kvPut('kv-own', kvOwn());
+  kvDocLoad();
+}

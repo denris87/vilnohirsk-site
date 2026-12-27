@@ -1592,7 +1592,7 @@ function ensureAuth() {
       cabAuth = firebase.auth();
       cabAuth.languageCode = 'uk'; // листи (підтвердження, відновлення пароля) і вікно Google — українською
       cabState = 'ready';
-      cabAuth.onAuthStateChanged(u => { const first = !cabKnown; cabUser = u; cabKnown = true; cabConfirmDelete = false; if (!u) { cabMode = 'in'; cabEmailOpen = false; } cabAuthMark(!!u); cabAds = cabAdsBlank(); cabSup = cabSupBlank(); cabResetBanned(u); if (KB) kbAuthDone(u, first); renderAccount(); if (u) { cabLoadAds(); cabHello(document.documentElement.classList.contains('cabinet-open')); cabSupAuto(); if (cabAfter && !KB) cabRunAfter(); } });
+      cabAuth.onAuthStateChanged(u => { const first = !cabKnown; cabUser = u; cabKnown = true; cabConfirmDelete = false; if (!u) { cabMode = 'in'; cabEmailOpen = false; } cabAuthMark(!!u); cabAds = cabAdsBlank(); cabSup = cabSupBlank(); cabResetBanned(u); if (typeof kvOwner === 'function') kvOwner(); if (KB) kbAuthDone(u, first); renderAccount(); if (u) { cabLoadAds(); cabHello(document.documentElement.classList.contains('cabinet-open')); cabSupAuto(); if (cabAfter && !KB) cabRunAfter(); } });
     } catch (e) { cabState = 'error'; logSectionError('кабінет', e); renderAccount(); }
   };
   if (typeof firebase.auth === 'function') { start(); return; }
@@ -2490,6 +2490,7 @@ async function cabAdsAction(act, btn) {
 // Хто зареєструвався, картки людей і саме блокування — у застосунку «Адмінка ВО», розділ «Учасники сайту»
 // (до 15.12.2026 це була «Статистика» тут, у кабінеті адміністратора).
 let cabBanned = false;
+let cabAdmin = false; // адміністратор сайту (CABINET_ADMINS у скрипті): у «Квартплаті» йому видно «Докладніше» (kvartplata.js)
 const CAB_DAY = 864e5;
 const CAB_BANNED_NOTE = '<div class="cab-confirm cab-banned"><b>' + nxI('🚫', 'alert') + ' Акаунт заблоковано</b><span>Адміністратор заблокував цей акаунт: подавати з нього оголошення й поїздки не можна. Якщо це помилка — напишіть нам у Telegram <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a>.</span></div>';
 
@@ -2501,11 +2502,13 @@ function cabSaveBanned() {
   st.banned = cabBanned;
   try { localStorage.setItem('cab_hello', JSON.stringify(st)); } catch (e) {}
 }
-// Новий вхід або вихід: «заблоковано» — з останньої відповіді скрипта для цього акаунта
+// Новий вхід або вихід: «заблоковано» й «адміністратор» — з останньої відповіді скрипта для цього акаунта
 function cabResetBanned(u) {
-  const st = cabHelloState();
-  cabBanned = !!(u && st.uid === u.uid && st.banned);
+  const st = cabHelloState(), mine = !!(u && st.uid === u.uid);
+  cabBanned = mine && !!st.banned;
+  cabAdmin = mine && !!st.admin;
 }
+function cabIsAdmin() { return !!(cabUser && cabAdmin); }
 // Відмітка візиту для статистики: не частіше ніж раз на 3 години з цього пристрою.
 // force — людина сама відкрила кабінет: перепитуємо одразу (не частіше ніж раз на хвилину), щоб
 // щойно заблокований побачив свій стан без 3-годинного очікування.
@@ -2513,14 +2516,15 @@ let cabHelloAt = 0;
 async function cabHello(force) {
   const u = cabUser; if (!u) return;
   const st = cabHelloState();
-  if (force ? Date.now() - cabHelloAt < 60 * 1000 : (st.uid === u.uid && Date.now() - (st.t || 0) < 3 * 3600 * 1000)) return;
+  if (force ? Date.now() - cabHelloAt < 60 * 1000 : (st.uid === u.uid && st.admin !== undefined && Date.now() - (st.t || 0) < 3 * 3600 * 1000)) return;
   cabHelloAt = Date.now();
   try {
     const d = await cabScript({ formType: 'cabinet_hello', idToken: await u.getIdToken() });
     if (d.status !== 'ok' || cabUser !== u) return;
-    cabBanned = !!d.banned;
-    try { localStorage.setItem('cab_hello', JSON.stringify({ uid: u.uid, t: Date.now(), banned: cabBanned })); } catch (e) {}
+    cabBanned = !!d.banned; cabAdmin = !!d.admin;
+    try { localStorage.setItem('cab_hello', JSON.stringify({ uid: u.uid, t: Date.now(), banned: cabBanned, admin: cabAdmin })); } catch (e) {}
     renderAccount();
+    if (typeof kvOwner === 'function') kvOwner();
   } catch (e) { logSectionError('кабінет: відмітка візиту', e); }
 }
 // Перед видаленням акаунта: стерти e-mail та ім'я із записів статистики
