@@ -7232,7 +7232,7 @@ function showIOSInstructions() {
     </div>
   `;
   
-  if (NX) nxWin(modal, '56,189,248', 'mobile');
+  if (NX) nxWin(modal, NX_RGB['cab-push'], 'mobile');
   document.body.appendChild(modal);
   document.body.style.overflow = 'hidden';
 }

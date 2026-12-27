@@ -17,9 +17,8 @@ if (typeof OG_ICONS !== 'undefined') Object.assign(OG_ICONS, {
 
 // Екрани кабінету: заголовок у шапці й колір. «me» без входу — це «Вхід»
 const KB_TITLES = { push: 'Сповіщення', ads: 'Мої оголошення', new: 'Подати оголошення', mytrains: 'Мої електрички', fav: 'Мої номери', me: 'Профіль', support: 'Підтримка' };
-const KB_RGB = { home: '110,190,255', push: '255,204,0', ads: '0,255,156', new: '0,255,156', mytrains: '56,189,248', fav: '255,138,61', me: '180,140,255', support: '0,229,255' };
-const KB_SEC = typeof NX_RGB !== 'undefined' ? NX_RGB : {}; // кольори самих розділів: оголошення тут — того ж кольору, що й на сайті
-if (kbOn() && NX_OWN) Object.assign(KB_RGB, { home: KB_SEC.cabinet, push: KB_SEC['cab-push'], ads: KB_SEC['estate-tab'], new: KB_SEC['estate-tab'], fav: KB_SEC['cab-fav'], me: KB_SEC['cab-me'], support: KB_SEC.support });
+const KB_SEC = typeof NX_RGB !== 'undefined' ? NX_RGB : {}; // усі кольори — в js/rozdily.js: оголошення тут — того ж кольору, що й на сайті
+const KB_RGB = { home: KB_SEC.cabinet, push: KB_SEC['cab-push'], ads: KB_SEC['estate-tab'], new: KB_SEC['estate-tab'], mytrains: KB_SEC.trains, fav: KB_SEC['cab-fav'], me: KB_SEC['cab-me'], support: KB_SEC.support };
 
 let kbPick = false;     // відкрито вибір черги під будинком
 let kbNumOpen = false;  // відкрито форму «Додати номер»
@@ -372,11 +371,10 @@ function kbDrawMe(at) {
 }
 
 // ---- «Подати оголошення» ----
-const KB_PAX = typeof nxTone === 'function' ? nxTone('blablacar', '255,184,28') : '255,184,28'; // пасажир: у беті — колір «Попутників»
 const KB_NEW = [
   ['flea', 'box', 'Барахолка', 'продати чи віддати', KB_SEC['flea-market-tab']], ['estate', 'home', 'Нерухомість', 'продаж і оренда', KB_SEC['estate-tab']],
   ['lost', 'search', 'Знахідки', 'знайшли чи загубили', KB_SEC['lost-found-tab']], ['job', 'firm', 'Вакансія', 'шукаєте працівника', KB_SEC['jobs-tab']],
-  ['driver', 'car', 'Я водій', 'маю місця в авто', KB_SEC.blablacar], ['passenger', 'user', 'Я пасажир', 'шукаю поїздку', KB_PAX]
+  ['driver', 'car', 'Я водій', 'маю місця в авто', KB_SEC.blablacar], ['passenger', 'user', 'Я пасажир', 'шукаю поїздку', KB_SEC.blablacar]
 ];
 function kbDrawNew(at) {
   if (cabUser && cabBanned) { kbPut(at('list'), CAB_BANNED_NOTE); return; }
@@ -406,7 +404,7 @@ function kbDrawAds(at) {
 }
 function kbRide(x) {
   const on = cabRideActive(x), drv = x.type !== 'passenger', t = v => String(v == null ? '' : v);
-  return { on: on, id: t(x._id), act: 'ride', ico: drv ? 'car' : 'user', rgb: drv ? KB_SEC.blablacar : KB_PAX, kind: drv ? 'Поїздка · водій' : 'Поїздка · пасажир', st: on ? ['on', 'Опубліковано'] : ['off', 'Минула'],
+  return { on: on, id: t(x._id), act: 'ride', ico: drv ? 'car' : 'user', rgb: KB_SEC.blablacar, kind: drv ? 'Поїздка · водій' : 'Поїздка · пасажир', st: on ? ['on', 'Опубліковано'] : ['off', 'Минула'],
     title: `${t(x.from)} → ${t(x.to)}`, meta: [rideDateText(x.date), t(x.time), x.seats ? `${t(x.seats)} ${drv ? 'місц.' : 'потр. місц.'}` : '', drv ? (x.price > 0 ? `${t(x.price)} грн` : 'ціна договірна') : ''], note: t(x.comment),
     ask: ['Видалити поїздку?', 'Її більше не буде видно в «Попутниках».'] };
 }

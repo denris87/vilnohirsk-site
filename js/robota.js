@@ -11,7 +11,7 @@ function rbOn() { return typeof nxOn === 'function' && nxOn(); }
 
 const RB_TITLE = 'Вакансії та резюме'; // назва розділу: заголовок і плитка на головній (там вона ще й у index.html — щоб напис не мінявся під час завантаження)
 const RB_DAYS = 30; // скільки днів видно анкету
-const RB_RGB = (typeof NX_RGB !== 'undefined' && NX_RGB['seek-tab']) || '46,229,157'; // свій колір — лише в беті (js/rozdily.js)
+const RB_RGB = typeof NX_RGB !== 'undefined' ? NX_RGB['seek-tab'] : ''; // усі кольори — в js/rozdily.js; без нього вкладки немає
 const RB_WORK = { all: 'Всі', full: 'Повний день', part: 'Підробіток' };
 // Форма резюме. Графік — можна одразу декілька; останній варіант («будь-який») вибирають без решти
 const RB_PLANS = ['Повний день', 'Неповний день', 'Позмінно', 'Вахта', 'Підробіток', 'У вихідні', 'Віддалено', 'Будь-який графік'];
@@ -159,8 +159,9 @@ function rbFormSync(form, ev) {
 function rbStatic() {
   const $ = s => document.querySelector(s);
   OG_COLORS.seek = RB_RGB; OG_VIEWS.seek = rbSeekView;
-  NX_RGB['seek-tab'] = RB_RGB; NX_ICO['seek-tab'] = 'user'; NX_ICO['jobs-tab'] = 'firm';
-  KB_NEW.splice(4, 0, ['seek', 'user', 'Шукаю роботу', 'розповісти про себе', RB_RGB]);
+  NX_ICO['seek-tab'] = 'user'; NX_ICO['jobs-tab'] = 'firm';
+  // Не завантажився kabinet.js — кабінет старий, такої плитки там немає; без цієї перевірки не було б і вкладки «Шукаю роботу»
+  if (typeof KB_NEW !== 'undefined') KB_NEW.splice(4, 0, ['seek', 'user', 'Шукаю роботу', 'розповісти про себе', RB_RGB]);
   // «Подати оголошення» в кабінеті: тепер сім плиток — перша на всю ширину, решта парами (на комп'ютері — по три)
   document.head.insertAdjacentHTML('beforeend', '<style>html.kab .kb-news .kb-tile:first-child{grid-column:1/-1}html.kab .kb-news [data-kind="seek"] b{white-space:normal}'
     // Форма резюме: списки згорнуті, варіанти з галочками випадають поверх форми — вона не довшає; на картці — не більш як два рядки зайнятості

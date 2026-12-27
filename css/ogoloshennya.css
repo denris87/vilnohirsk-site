@@ -23,8 +23,9 @@
 .og-go .og-i{width:16px;height:16px;color:var(--c);stroke-width:3}
 .og-vb{position:absolute;top:-9px;right:14px;padding:4px 10px;border-radius:9px;background:linear-gradient(135deg,#ffd84a,#ff9a1f);box-shadow:0 0 14px rgba(255,184,28,0.75);font-size:11px;font-weight:900;line-height:1;letter-spacing:1px;color:#221400}
 .og-vip{border-color:var(--c);box-shadow:0 0 0 2px rgba(var(--rgb),0.25),0 0 28px rgba(var(--rgb),0.55),0 8px 18px rgba(0,0,0,0.24)}
-/* VIP мерехтить, як і раніше (рухи — в styles.css) */
-.og-vip{animation:vipNeonPulse 2.4s ease-in-out infinite,vipBorderShimmer 2.4s ease-in-out infinite}
+/* VIP: картка дихає кольором розділу, золота лише мітка (її рух — у styles.css) */
+.og-vip{animation:ogVip 2.4s ease-in-out infinite}
+@keyframes ogVip{0%,100%{border-color:rgba(var(--rgb),0.6);box-shadow:0 10px 30px rgba(var(--rgb),0.2),0 0 18px rgba(var(--rgb),0.4)} 50%{border-color:rgb(var(--rgb));box-shadow:0 12px 35px rgba(var(--rgb),0.3),0 0 35px rgba(var(--rgb),0.75),0 0 55px rgba(var(--rgb),0.4)}}
 .og-vb{animation:vipBadgePulse 1.8s ease-in-out infinite}
 /* Вакансія */
 .og-cj{padding:14px 15px 14px}
