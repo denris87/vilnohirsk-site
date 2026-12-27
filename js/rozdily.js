@@ -46,8 +46,17 @@ const NX_RGB = {
   trains: '56,189,248', 'long-trains': '180,140,255', buses: '255,204,0', blablacar: '0,255,156', 'problems-tab': '255,138,61', 'map-tab': '120,220,120',
   'alert-feed': '255,213,74', 'garbage-tab': '255,204,0', 'utilities-tab': '64,190,255', 'alert-volunteers': '56,189,248', 'alert-phoenix': '255,77,77', 'air-alarm': '46,229,157',
   'estate-tab': '255,77,121', 'flea-market-tab': '56,189,248', 'lost-found-tab': '0,255,234', 'jobs-tab': '224,86,253', 'shopping-tab': '0,255,156', 'alert-promos': '255,159,67',
-  'alert-events': '255,77,121', 'alert-gallery': '180,140,255', 'city-guide-tab': '255,159,67', cabinet: '110,190,255', 'cab-push': '255,204,0', 'cab-ads': '0,255,156', 'cab-fav': '255,213,74', 'cab-me': '180,140,255', 'cab-support': '0,229,255', 'cab-mytrains': '56,189,248'
+  'alert-events': '255,77,121', 'alert-gallery': '180,140,255', 'city-guide-tab': '255,159,67', cabinet: '110,190,255', 'cab-push': '255,204,0', 'cab-ads': '0,255,156', 'cab-fav': '255,213,74', 'cab-me': '180,140,255', 'cab-support': '0,229,255', 'cab-mytrains': '56,189,248', support: '46,229,157', donate: '255,77,121'
 };
+// Бета (27.12.2026: «для каждого раздела свой уникальный неоподсветку чтобы не повторялась»): кожен розділ і кожна його частина
+// світяться своїм кольором, жоден не повторюється. Плитки головної — ті самі кольори в css/neon.css (html.beta-mode).
+// Кольори стану (тривога, «світла немає», джерело вакансії, пасажир) — не розділи, вони лишаються
+const NX_OWN = document.documentElement.classList.contains('beta-mode');
+if (NX_OWN) Object.assign(NX_RGB, {
+  blablacar: '43,255,126', 'alert-feed': '255,243,80', 'utilities-tab': '255,191,160', 'alert-volunteers': '91,141,255', 'shopping-tab': '166,242,48', 'alert-events': '255,79,168', 'city-guide-tab': '233,221,176',
+  buses: '205,245,150', 'garbage-tab': '122,223,92', 'estate-tab': '0,255,234', 'flea-market-tab': '255,217,143', 'lost-found-tab': '240,165,255', 'seek-tab': '140,255,210', 'alert-promos': '255,138,122', 'alert-gallery': '168,228,255', 'map-tab': '63,205,180',
+  support: '201,190,255', donate: '255,176,208', cabinet: '232,240,255', 'cab-push': '255,212,0', 'cab-fav': '255,107,130', 'cab-me': '203,116,255'
+});
 // Значок частини розділу в перемикачі вгорі («Потяги | Автобуси»)
 const NX_ICO = {
   'long-trains': 'train', buses: 'bus', 'alert-feed': 'news', 'garbage-tab': 'bin', 'estate-tab': 'home', 'flea-market-tab': 'box', 'lost-found-tab': 'search',
@@ -108,7 +117,7 @@ function nxRouteHtml(html) {
 // ---- Попутники ----
 function nxRide(x, driver) {
   const time = ogClean(x.time).replace(/\s*[-–—]\s*/g, ' – '), n = ogClean(x.seats);
-  return `<article class="nb nb-ride" style="--rgb:${driver ? '0,255,156' : '255,184,28'}">
+  return `<article class="nb nb-ride" style="--rgb:${driver ? NX_RGB.blablacar : '255,184,28'}">
     <div class="nb-top"><h3><span>${nxSoft(escapeHTML(ogClean(x.from)))}</span> <span><i>→</i> ${nxSoft(escapeHTML(ogClean(x.to)))}${x.isNewItem ? NEW_BADGE_HTML : ''}</span></h3>${driver ? `<span class="og-price">${x.price > 0 ? ogMoney(x.price + ' грн') : 'Договірна'}</span>` : ''}</div>
     <div class="nb-when"><span>${ogIcon('week')}${escapeHTML(rideDateText(x.date))}</span><span>${ogIcon('time')}${escapeHTML(time)}</span></div>
     <div class="nb-who"><span>${ogIcon('user')}${escapeHTML(ogClean(x.name))}</span>${n ? `<span>${driver ? 'Місць' : 'Потрібно місць'}: <b>${escapeHTML(n)}</b></span>` : ''}</div>
@@ -141,7 +150,7 @@ function nxGalleryHtml(photos) {
 }
 
 // ---- «Знахідки»: картка й вікно для читання — як у барахолки ----
-if (typeof OG_VIEWS !== 'undefined') { OG_COLORS.found = '0,255,156'; OG_COLORS.lost = '255,107,107'; OG_VIEWS.lost = nxLostView; }
+if (typeof OG_VIEWS !== 'undefined') { OG_COLORS.found = '0,255,156'; OG_COLORS.lost = '255,107,107'; OG_VIEWS.lost = nxLostView; OG_COLORS.shop = NX_RGB['shopping-tab']; OG_COLORS.promo = NX_RGB['alert-promos']; }
 const nxLostKind = item => (/втрач|загуб/i.test(item.type) ? 'lost' : 'found');
 function nxLostCard(item, id) {
   const kind = nxLostKind(item), more = ogOwnText(item.description).replace(/\s+/g, ' ');
@@ -235,7 +244,7 @@ function nxStatic() {
   put('#jobs-tab>div:first-child', add('Додати вакансію', "openModalForm('custom-job-form', 'job-modal')"));
   put('#jobs-tab>div:nth-child(2)', '<div class="nb-note">Актуальні вакансії у Вільногірську</div>');
   const ride = (kind, icon, rgb, title, sub) => `<button type="button" class="nb-big" style="--rgb:${rgb}" onclick="openModalForm('custom-blabla-form', 'blabla-modal'); document.getElementById('input-type').value='${kind}';">${ogIcon(icon)}<span>${title}<small>${sub}</small></span></button>`;
-  put('#blablacar .blabla-actions', ride('driver', 'car', '0,255,156', 'Ти водій', 'Запропонувати') + ride('passenger', 'user', '255,184,28', 'Ти пасажир', 'Знайти місце'));
+  put('#blablacar .blabla-actions', ride('driver', 'car', NX_RGB.blablacar, 'Ти водій', 'Запропонувати') + ride('passenger', 'user', '255,184,28', 'Ти пасажир', 'Знайти місце'));
   put('#blablacar>div:last-child', `<div class="nb-note">Для видалення оголошення пишіть: ${NX_TG}</div>`);
   put('#alert-volunteers>div:first-child', `<div class="nb-note">Тут публікуються перевірені збори від місцевих волонтерів. Підтримуйте ЗСУ! ${NX_FLAG}</div>`);
   put('#alert-promos>div:first-child', `<div class="nb nb-tip">Бажаєте додати гарячу акцію вашого закладу?<br>Пишіть нам у Telegram: ${NX_TG}</div>`);
@@ -266,7 +275,7 @@ function nxStatic() {
       if (t && t.nodeType === 3) { t.textContent = words(t.textContent); box.insertAdjacentHTML('afterbegin', ogIcon(x[1])); }
     });
   });
-  nxWin($('#feedback-modal'), '46,229,157'); nxWin($('#donate-modal'), '255,77,121'); nxWin($('#daily-zsu-modal'), '56,189,248');
+  nxWin($('#feedback-modal'), NX_RGB.support); nxWin($('#donate-modal'), NX_RGB.donate); nxWin($('#daily-zsu-modal'), NX_RGB['alert-volunteers']);
   const chips = { bug: 'alert', question: 'help', idea: 'bulb', place: 'store', ads: 'horn', cabinet: 'user', telegram: 'send', none: 'mute' };
   document.querySelectorAll('#feedback-modal .sup-chip').forEach(c => {
     const i = c.querySelector('input'), t = c.querySelector('span');

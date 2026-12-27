@@ -18,6 +18,8 @@ if (typeof OG_ICONS !== 'undefined') Object.assign(OG_ICONS, {
 // Екрани кабінету: заголовок у шапці й колір. «me» без входу — це «Вхід»
 const KB_TITLES = { push: 'Сповіщення', ads: 'Мої оголошення', new: 'Подати оголошення', mytrains: 'Мої електрички', fav: 'Мої номери', me: 'Профіль', support: 'Підтримка' };
 const KB_RGB = { home: '110,190,255', push: '255,204,0', ads: '0,255,156', new: '0,255,156', mytrains: '56,189,248', fav: '255,138,61', me: '180,140,255', support: '0,229,255' };
+const KB_SEC = typeof NX_RGB !== 'undefined' ? NX_RGB : {}; // кольори самих розділів: оголошення тут — того ж кольору, що й на сайті
+if (kbOn() && NX_OWN) Object.assign(KB_RGB, { home: KB_SEC.cabinet, push: KB_SEC['cab-push'], ads: KB_SEC['estate-tab'], new: KB_SEC['estate-tab'], fav: KB_SEC['cab-fav'], me: KB_SEC['cab-me'], support: KB_SEC.support });
 
 let kbPick = false;     // відкрито вибір черги під будинком
 let kbNumOpen = false;  // відкрито форму «Додати номер»
@@ -259,7 +261,7 @@ function kbTilesHtml(t) {
     + tile('view-fav', 'phone', 'Мої номери', fav ? `${fav} ${pluralUk(fav, 'номер', 'номери', 'номерів')}` : 'екстрені й свої', KB_RGB.fav)
     + (u ? tile('view-me', 'user', 'Профіль', kbVerify(u) ? '<em>підтвердьте e‑mail</em>' : escapeHTML(cabName(u)), KB_RGB.me)
       : known ? tile('view-me', 'user', 'Увійти', cabState === 'error' ? 'немає зв’язку' : 'Google чи e‑mail', KB_RGB.me, '', 'kb-in') : tile('view-me', 'user', 'Профіль', '…', KB_RGB.me))
-    + (pr ? tile('view-problems', 'pin', 'Мої звернення', `${pr} ${pluralUk(pr, 'звернення', 'звернення', 'звернень')} про проблеми міста`, KB_RGB.fav, '', 'kb-wide') : '');
+    + (pr ? tile('view-problems', 'pin', 'Мої звернення', `${pr} ${pluralUk(pr, 'звернення', 'звернення', 'звернень')} про проблеми міста`, KB_SEC['problems-tab'], '', 'kb-wide') : '');
 }
 function kbAdsText() {
   if (cabAds.state !== 'ready' && cabAds.adsState !== 'ready') return cabAds.state === 'error' ? 'не завантажились' : '…';
@@ -371,9 +373,9 @@ function kbDrawMe(at) {
 
 // ---- «Подати оголошення» ----
 const KB_NEW = [
-  ['flea', 'box', 'Барахолка', 'продати чи віддати', '56,189,248'], ['estate', 'home', 'Нерухомість', 'продаж і оренда', '255,77,121'],
-  ['lost', 'search', 'Знахідки', 'знайшли чи загубили', '0,255,234'], ['job', 'firm', 'Вакансія', 'шукаєте працівника', '224,86,253'],
-  ['driver', 'car', 'Я водій', 'маю місця в авто', '0,255,156'], ['passenger', 'user', 'Я пасажир', 'шукаю поїздку', '255,184,28']
+  ['flea', 'box', 'Барахолка', 'продати чи віддати', KB_SEC['flea-market-tab']], ['estate', 'home', 'Нерухомість', 'продаж і оренда', KB_SEC['estate-tab']],
+  ['lost', 'search', 'Знахідки', 'знайшли чи загубили', KB_SEC['lost-found-tab']], ['job', 'firm', 'Вакансія', 'шукаєте працівника', KB_SEC['jobs-tab']],
+  ['driver', 'car', 'Я водій', 'маю місця в авто', KB_SEC.blablacar], ['passenger', 'user', 'Я пасажир', 'шукаю поїздку', '255,184,28']
 ];
 function kbDrawNew(at) {
   if (cabUser && cabBanned) { kbPut(at('list'), CAB_BANNED_NOTE); return; }
@@ -403,13 +405,13 @@ function kbDrawAds(at) {
 }
 function kbRide(x) {
   const on = cabRideActive(x), drv = x.type !== 'passenger', t = v => String(v == null ? '' : v);
-  return { on: on, id: t(x._id), act: 'ride', ico: drv ? 'car' : 'user', rgb: drv ? '0,255,156' : '255,184,28', kind: drv ? 'Поїздка · водій' : 'Поїздка · пасажир', st: on ? ['on', 'Опубліковано'] : ['off', 'Минула'],
+  return { on: on, id: t(x._id), act: 'ride', ico: drv ? 'car' : 'user', rgb: drv ? KB_SEC.blablacar : '255,184,28', kind: drv ? 'Поїздка · водій' : 'Поїздка · пасажир', st: on ? ['on', 'Опубліковано'] : ['off', 'Минула'],
     title: `${t(x.from)} → ${t(x.to)}`, meta: [rideDateText(x.date), t(x.time), x.seats ? `${t(x.seats)} ${drv ? 'місц.' : 'потр. місц.'}` : '', drv ? (x.price > 0 ? `${t(x.price)} грн` : 'ціна договірна') : ''], note: t(x.comment),
     ask: ['Видалити поїздку?', 'Її більше не буде видно в «Попутниках».'] };
 }
 function kbSheetAd(a) {
   const k = CAB_AD_KINDS[a.kind] || { name: 'Оголошення', i: 'box' }, st = CAB_AD_ST[a.state] || CAB_AD_ST.other, d = a.date ? new Date(a.date) : null;
-  return { on: cabSheetAdActive(a), id: String(a.id || ''), act: 'ad', gone: a.state === 'removed', ico: k.i, rgb: { flea: '56,189,248', estate: '255,77,121', lost: '0,255,234', job: '224,86,253', promo: '255,159,67' }[a.kind] || '0,255,156',
+  return { on: cabSheetAdActive(a), id: String(a.id || ''), act: 'ad', gone: a.state === 'removed', ico: k.i, rgb: KB_SEC[{ flea: 'flea-market-tab', estate: 'estate-tab', lost: 'lost-found-tab', job: 'jobs-tab', promo: 'alert-promos' }[a.kind]] || '0,255,156',
     kind: k.name + (a.kind === 'lost' && a.sub ? ' · ' + String(a.sub).toLowerCase() : ''), st: [st[0].replace('cab-ad-st-', ''), st[1] || String(a.statusText || '').slice(0, 24) || 'Невідомо'], title: String(a.title || '').trim() || 'Без назви', photo: a.photo,
     meta: [d && !isNaN(d) ? 'подано ' + d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', timeZone: 'Europe/Kyiv' }) : '', cabAdPrice(a), a.kind === 'job' || a.kind === 'promo' ? String(a.sub || '') : ''], note: st[2],
     ask: ['Видалити оголошення?', a.state === 'published' ? `Його більше не буде видно в розділі «${k.name}».` : 'Воно зникне з цього списку.'] };

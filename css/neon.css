@@ -96,6 +96,23 @@ html.neon .cab-tiles [data-act="view-support"]{--ci:url("data:image/svg+xml,%3Cs
 html.neon .cab-tiles [data-act="view-push"]::before,html.neon .cab-tiles [data-act="view-ads"]::before,html.neon .cab-tiles [data-act="view-fav"]::before,html.neon .cab-tiles [data-act="view-me"]::before,html.neon .cab-tiles [data-act="view-support"]::before{content:'';flex:0 0 auto;width:28px;height:28px;background:var(--ci) center/contain no-repeat}
 html.neon .cab-tiles [data-act="view-push"]>svg,html.neon .cab-tiles [data-act="view-ads"]>svg,html.neon .cab-tiles [data-act="view-fav"]>svg,html.neon .cab-tiles [data-act="view-me"]>svg,html.neon .cab-tiles [data-act="view-support"]>svg{display:none}
 
+/* ===== Бета (27.12.2026: «для каждого раздела свой уникальный неоподсветку чтобы не повторялась») =====
+   Кожна плитка світиться своїм кольором, жоден не повторюється; решта плиток свій колір і так мала. Самі розділи — ті самі
+   кольори в js/rozdily.js (NX_RGB). Під час екстрених відключень «Графік світла» лишається червоним */
+html.neon.beta-mode .tile-home #th-svitlo:not(.th-svitlo-em){--c:#FFC02E!important;--rgb:255,192,46!important}
+html.neon.beta-mode .tile-home [data-tab="blablacar"]{--c:#2BFF7E!important;--rgb:43,255,126!important}
+html.neon.beta-mode .tile-home [data-merge="news"]{--c:#FFF350!important;--rgb:255,243,80!important}
+html.neon.beta-mode .tile-home [data-tab="utilities-tab"]{--c:#FFBFA0!important;--rgb:255,191,160!important}
+html.neon.beta-mode .tile-home [data-tab="alert-volunteers"]{--c:#5B8DFF!important;--rgb:91,141,255!important}
+html.neon.beta-mode .tile-home [data-merge="shop"]{--c:#A6F230!important;--rgb:166,242,48!important}
+html.neon.beta-mode .tile-home [data-merge="afisha"]{--c:#FF4FA8!important;--rgb:255,79,168!important}
+html.neon.beta-mode .tile-home [data-merge="guide"]{--c:#E9DDB0!important;--rgb:233,221,176!important}
+html.neon.beta-mode .tile-home .th-mini-b:first-child{--c:#C9BEFF!important;--rgb:201,190,255!important}
+html.neon.beta-mode .tile-home .th-mini-b:last-child{--c:#FFB0D0!important;--rgb:255,176,208!important}
+html.neon.beta-mode .tile-home [data-merge="ads"] .th-ico3.nx svg:nth-child(1){color:#00FFEA!important;--rgb:0,255,234!important}
+html.neon.beta-mode .tile-home [data-merge="ads"] .th-ico3.nx svg:nth-child(2){color:#FFD98F!important;--rgb:255,217,143!important}
+html.neon.beta-mode .tile-home [data-merge="ads"] .th-ico3.nx svg:nth-child(3){color:#F0A5FF!important;--rgb:240,165,255!important}
+
 /* Вужчі телефони: рамка й проміжки з'їли б 2–3 px, і «Потяги • Автобуси» переносились би — повертаємо їх полями.
    Значки й назви в усіх рядах — на одних лініях */
 @media (max-width:411px){html.neon .tile-home .th-w2,html.neon .tile-home .th-w4{padding-left:12px;padding-right:12px}}
