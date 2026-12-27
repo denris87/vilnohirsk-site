@@ -893,6 +893,10 @@ html.tiles-mode .wrapper{padding-top:calc(15px + env(safe-area-inset-top,0px))}
 .th-bd-off{color:#ff9aa2} .th-bd-on{color:#8ff0b5} .th-bd-amb{color:#ffcc66} .th-bd-del{color:#ff9aa2;font-weight:900}
 /* Графік світла оновили, а людина ще не дивилась: рамка жовта, а рядок під цифрами починається з «оновлено» */
 .th-bd-upd{color:#ffcc00;font-weight:900}
+/* Додаткове відключення (понад графік) */
+.th-bd-ex{color:#ffb469;font-weight:900}
+.th-bd-w{display:none} /* слова, яким на телефоні й планшеті місця немає */
+@media (min-width: 1000px){.th-bd-w{display:inline}}
 /* «оновлено ·» стоїть перед часом, але в розмітці — після нього: рядок справа наліво з переносом, тож коли разом
    не влазять, на другий (схований) рядок іде «оновлено ·», а «через 2 год 17 хв» лишається. Жовта рамка — однаково */
 .th-svitlo-new .th-bd-ft{display:flex;flex-flow:row-reverse wrap;justify-content:flex-end;height:1.3em}
@@ -1411,6 +1415,25 @@ button.sup-ph-add:disabled{opacity:0.6;cursor:default}
 .svb-list b{flex:1;min-width:0;font-size:16px;font-weight:800}
 .svb-list small{font-size:12px;font-weight:700;color:#aab6cc}
 .svb-list span{white-space:nowrap}
+/* Додаткове відключення — окремо від графіка: оранжева плашка під лампочкою; коли вже вимкнули — «зараз» */
+.svb-ex{position:relative;display:flex;align-items:center;margin:14px 0 0;padding:10px 13px 10px 11px;border:1.5px solid rgba(255,159,67,0.9);border-radius:14px;background:#2a2019;box-shadow:0 0 5px rgba(255,140,40,0.55),0 0 18px rgba(255,140,40,0.32)}
+.svb-ex svg{flex:none;width:30px;height:30px;margin-right:11px;color:#ff9f43;filter:drop-shadow(0 0 2px rgba(255,140,40,0.9)) drop-shadow(0 0 8px rgba(255,140,40,0.7))}
+.svb-ex div{flex:1;min-width:0}
+.svb-ex small{display:block;font-size:12.5px;font-weight:800;line-height:1.3;color:#ffb469}
+.svb-ex b{display:block;font-size:20px;font-weight:800;line-height:1.2;color:#fff;white-space:nowrap}
+.svb-ex span{flex:none;margin-left:11px;text-align:right;font-size:12.5px;font-weight:700;line-height:1.3;color:#ffd6ab}
+.svb-ex.svb-ex-now span{padding:4px 10px;border-radius:9px;background:#ff9f43;font-size:13px;font-weight:800;color:#20160c}
+.svb-ex+.svb-ex{margin-top:7px}
+.svb-ex+.svb-list{margin-top:6px}
+@media (max-width: 374px){
+  .svb-ex{padding:9px 10px 9px 9px}
+  .svb-ex svg{width:24px;height:24px;margin-right:8px}
+  .svb-ex small{font-size:11.5px}
+  .svb-ex b{font-size:17px}
+  .svb-ex span{margin-left:8px;font-size:11.5px}
+  .svb-ex.svb-ex-now span{padding:3px 8px;font-size:12px}
+  .svb-sum.svb-sum-plan{font-size:12px}
+}
 .svb-was{margin-top:8px;text-align:center;font-size:12px;font-weight:700;color:rgba(255,255,255,0.65)}
 /* Шкала доби — у такій самій плашці, як рядки над нею. Підписи однакової ширини (--t), смуга з боків коротша на пів підпису:
    так кожен підпис і рисочка над ним стоять рівно під своєю годиною, а проміжки однакові. Крайні підписи й рядок

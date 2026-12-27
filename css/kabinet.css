@@ -82,6 +82,7 @@ html.kab .kb-more{display:flex;align-items:center;margin-top:7px;font-size:13.5p
 html.kab .kb-more>span{flex:1;min-width:0}
 html.kab .kb-more>span>span{display:block}
 html.kab .kb-more b{font-weight:800;color:#fff}
+html.kab .kb-more .kb-ex{font-weight:700;color:#ffb469} /* додаткове відключення — понад графік */
 html.kab .kb-more .og-i{flex:0 0 auto;width:20px;height:20px;margin-left:8px;color:#8fc4ff}
 html.kab .kb-pick{padding:13px 15px 13px}
 html.kab .kb-pick-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}

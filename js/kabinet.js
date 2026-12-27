@@ -58,27 +58,35 @@ function kbLight() {
   const em = svitloEmergencyNow();
   if (em) return kbEmergency(say, em, { q: q });
   const live = svitloTodayData() || svitloTileState, off = svitloDayOffset(live.updated), my = svitloMyQueue(live);
-  if (off != null && off < 0) return say('Новий графік ще не вийшов', `останній — на ${svitloDdMm(live.updated)}`, { q: q });
-  if (!my) return say(`Графіка черги ${q} ще немає`, '', { q: q });
-  const cur = svitloQueueState(my.slots, off);
+  const blind = kbExtra(svitloExtraBlind(id)); // графіка на сьогодні немає, а додаткове є
+  if (off != null && off < 0) return say('Новий графік ще не вийшов', `останній — на ${svitloDdMm(live.updated)}`, { q: q, more: blind });
+  // Додаткові відключення — окремо від графіка: напис над будинком їх рахує, смуга доби лишається за графіком
+  const nd = svitloNextData(), nm = nd ? svitloMyQueue(nd) : null, ns = nm ? nm.slots : null, ex = svitloExtraOn(id, my ? my.slots : [], off, ns).filter(e => !e.over), exRows = blind.concat(kbExtra(ex, off, live));
+  if (!my) return say(`Графіка черги ${q} ще немає`, '', { q: q, more: exRows });
+  const cur = svitloQueueState(my.slots, off), full = ex.length ? svitloQueueState(svitloWithExtra(id, my.slots, off, ns), off) : cur;
   if (cur.kind === 'unknown') return say('Сьогодні є відключення', my.slots.join(', '), { q: q });
   if (off > 0) { // сьогоднішнього немає, є лише на завтра (чи пізніше)
     const day = off === 1 ? 'Завтра' : svitloDdMm(live.updated);
-    return say(cur.merged.length ? `${day} вимкнуть о ${svitloClock(cur.first)}` : `${day} без відключень`, '', { q: q, bar: { off: cur.merged, now: null, day: day }, more: kbRest(cur.merged, `${day} без світла`) });
+    return say(full.merged.length ? `${day} вимкнуть о ${svitloClock(full.first)}` : `${day} без відключень`, '', { q: q, bar: { off: cur.merged, now: null, day: day }, more: exRows.concat(kbRest(cur.merged, `${day} без світла`)) });
   }
-  const nd = svitloNextData(), nm = nd ? svitloMyQueue(nd) : null, nst = nm ? svitloQueueState(nm.slots, 1) : null, known = !!nst && nst.kind !== 'unknown';
-  const all = kbTape(cur, nst);
+  const nst = nm ? svitloQueueState(nm.slots, 1) : null, known = !!nst && nst.kind !== 'unknown';
+  const all = kbTape(full, nm ? svitloQueueState(svitloWithExtra(id, ns, 1), 1) : null), plan = ex.length ? kbTape(cur, nst) : all;
   const now = svitloNowMin(), hit = all.find(r => now < r[1]), dark = !!hit && now >= hit[0];
   const at = m => (m > 1440 ? 'завтра о ' : 'о ') + svitloClock(m > 1440 ? m - 1440 : m);
-  const later = all.filter(r => r[0] > now), today = later.filter(r => r[0] < 1440), tmr = later.filter(r => r[0] >= 1440), over = all.some(r => r[0] < 1440 && r[1] > 1440);
-  const more = kbRest(today, 'Далі без світла');
-  if (dark && !today.length && hit[1] < 1440) more.push(['Далі сьогодні без відключень', '']);
-  if (known) { if (tmr.length) more.push(...kbRest(tmr, 'Завтра без світла')); else if (!over) more.push(['Завтра без відключень', '']); }
+  const later = plan.filter(r => r[0] > now), today = later.filter(r => r[0] < 1440), tmr = later.filter(r => r[0] >= 1440), over = all.some(r => r[0] < 1440 && r[1] > 1440);
+  const more = exRows.concat(kbRest(today, ex.length ? 'За графіком без світла' : 'Далі без світла'));
+  if (dark && !today.length && hit[1] < 1440 && !ex.some(e => e.a > now)) more.push(['Далі сьогодні без відключень', '']);
+  if (known) { if (tmr.length) more.push(...kbRest(tmr, 'Завтра без світла')); else if (!over && !ex.some(e => e.a >= 1440)) more.push(['Завтра без відключень', '']); }
   const v = { st: dark ? 'off' : 'on', q: q, big: dark ? 'Світла немає' : 'Світло є', l1: '', l2: '', bar: { off: cur.merged, now: now, day: 'Сьогодні' }, more: more };
   if (dark) { v.l1 = 'увімкнуть ' + at(hit[1]); v.l2 = 'через ' + svitloDur(hit[1] - now); }
   else if (hit) { v.l1 = 'вимкнуть ' + at(hit[0]); v.l2 = 'через ' + svitloDur(hit[0] - now); }
   else v.l1 = cur.merged.length ? 'сьогодні більше не вимкнуть' : 'сьогодні без відключень';
   return v;
+}
+// Додаткові відключення — рядки під смугою доби: [напис, години, оранжевим]
+function kbExtra(ex, off, live) {
+  const day = off > 0 ? (off === 1 ? ' завтра' : ' ' + svitloDdMm(live.updated)) : '';
+  return ex.map(e => { const w = e.word || day || (e.a >= 1440 ? ' завтра' : ''); return [e.longer ? 'Відключення подовжено' + w : `Додатково${w} без світла${e.open ? '' : ':'}`, svitloExtraTime(e, '–\u2060'), true]; });
 }
 // Екстрені відключення: графік не діє — смуги доби немає
 function kbEmergency(say, em, x) {
@@ -99,19 +107,25 @@ function kbLightAll(say) {
   const live = svitloTodayData() || svitloTileState, off = svitloDayOffset(live.updated), ahead = off > 0;
   const em = svitloEmergencyNow('');
   if (em && (ahead || off < 0 || kbQueues().every(x => svitloEmergencyNow(x.id)))) return kbEmergency(say, em, { all: true });
-  if (off != null && off < 0) return say('Новий графік ще не вийшов', `останній — на ${svitloDdMm(live.updated)}`, { all: true });
+  const more = [], note = (q, ex) => ex.forEach(r => { const same = more.find(m => m[0] === r[0] && m[1] === r[1]); if (same) same[3].push(q); else more.push(r.concat([[q]])); });
+  const notes = () => more.map(m => [`${m[3].join(', ')} — ${m[0].charAt(0).toLowerCase()}${m[0].slice(1)}`, m[1], true]);
+  kbQueues().forEach(x => note(x.q, kbExtra(svitloExtraBlind(x.id)))); // графіка на сьогодні немає, а додаткове є
+  if (off != null && off < 0) return say('Новий графік ще не вийшов', `останній — на ${svitloDdMm(live.updated)}`, { all: true, more: notes() });
   const now = ahead ? null : svitloNowMin(), nd = ahead ? null : svitloNextData();
   const rows = kbQueues().map(x => {
     const my = svitloMyQueue(live, x.id), cur = my && svitloQueueState(my.slots, off), nm = nd && svitloMyQueue(nd, x.id), row = { q: x.q, st: '', off: null, now: now, till: '' };
     if (em && svitloEmergencyNow(x.id)) return Object.assign(row, { till: 'графік не діє' });
+    const ns = nm ? nm.slots : null, ex = svitloExtraOn(x.id, my ? my.slots : [], off, ns).filter(e => !e.over);
+    note(x.q, kbExtra(ex, off, live));
     if (!cur || cur.kind === 'unknown') return Object.assign(row, { till: cur ? my.slots.join(', ') : 'графіка ще немає' });
     row.off = cur.merged;
-    if (ahead) return Object.assign(row, { till: cur.merged.length ? 'з ' + svitloClock(cur.first) : 'світло є' });
-    const hit = kbTape(cur, nm && svitloQueueState(nm.slots, 1)).find(r => now < r[1]), dark = !!hit && now >= hit[0], end = hit ? hit[dark ? 1 : 0] : Infinity;
+    const full = ex.length ? svitloQueueState(svitloWithExtra(x.id, my.slots, off, ns), off) : cur; // смуга — за графіком, а стан — уже з додатковим
+    if (ahead) return Object.assign(row, { till: full.merged.length ? 'з ' + svitloClock(full.first) : 'світло є' });
+    const hit = kbTape(full, nm && svitloQueueState(svitloWithExtra(x.id, ns, 1), 1)).find(r => now < r[1]), dark = !!hit && now >= hit[0], end = hit ? hit[dark ? 1 : 0] : Infinity;
     // Завтрашню годину пишемо, лише коли її не сплутати із сьогоднішньою
     return Object.assign(row, { st: dark ? 'off' : 'on', till: end - now < 1440 ? 'до ' + svitloClock(end > 1440 ? end - 1440 : end) : dark ? 'весь день' : 'світло є' });
   });
-  const x = { all: true, rows: rows, day: !ahead ? 'Сьогодні' : off === 1 ? 'Завтра' : svitloDdMm(live.updated) };
+  const x = { all: true, rows: rows, more: notes(), day: !ahead ? 'Сьогодні' : off === 1 ? 'Завтра' : svitloDdMm(live.updated) };
   if (ahead) {
     const have = rows.filter(r => r.off), n = have.filter(r => r.off.length).length;
     return say(n ? `${x.day} відключення` : `${x.day} без відключень`, n ? (n === have.length ? 'в усіх чергах' : `в ${n} з ${have.length} черг`) : '', x);
@@ -221,10 +235,13 @@ function kbPanelHtml(v, qs) {
     const find = [...new Map(qs.map(x => [String(x.p.name), x.p])).values()].map(p => { const url = svitloDocUrl(p); return url ? `<a ${svitloDocAttrs(url)}>${escapeHTML(String(p.name))}</a>` : ''; }).filter(Boolean).join(' · ');
     return `<div class="kb-pick"><div class="kb-pick-h"><b>Ваша черга</b>${none ? '' : '<button type="button" class="kb-link" data-act="kb-q">Закрити</button>'}</div>${kbQueueBtns(kbAllQ())}${kbPushLine()}${find ? `<p>Знайти свою чергу: ${find}</p>` : ''}</div>`;
   }
-  if (v.rows) return `<button type="button" class="kb-day kb-rows" data-act="kb-light">${v.rows.map(r => `<span class="kb-row${r.st ? ' kb-r-' + r.st : ''}"><b>${escapeHTML(r.q)}</b>${r.off ? kbBarHtml(r.off, r.now, `Черга ${escapeHTML(r.q)}, ${v.day.toLowerCase()}`) : ''}<small>${escapeHTML(r.till)}</small></span>`).join('')}${KB_AX}</button>`;
-  if (!v.bar) return '';
+  if (v.rows) return `<button type="button" class="kb-day kb-rows" data-act="kb-light">${v.rows.map(r => `<span class="kb-row${r.st ? ' kb-r-' + r.st : ''}"><b>${escapeHTML(r.q)}</b>${r.off ? kbBarHtml(r.off, r.now, `Черга ${escapeHTML(r.q)}, ${v.day.toLowerCase()}`) : ''}<small>${escapeHTML(r.till)}</small></span>`).join('')}${KB_AX}${kbMore(v.more)}</button>`;
+  if (!v.bar) return v.more.length ? `<button type="button" class="kb-day" data-act="kb-light">${kbMore(v.more)}</button>` : '';
   return `<button type="button" class="kb-day" data-act="kb-light">${kbBarHtml(v.bar.off, v.bar.now, v.bar.day)}${KB_AX}`
-    + (v.more.length ? `<span class="kb-more"><span>${v.more.map(m => `<span>${m[0]}${m[1] ? ` <b>${m[1]}</b>` : ''}</span>`).join('')}</span>${ogIcon('next')}</span>` : '') + '</button>';
+    + kbMore(v.more) + '</button>';
+}
+function kbMore(more) {
+  return more.length ? `<span class="kb-more"><span>${more.map(m => `<span${m[2] ? ' class="kb-ex"' : ''}>${m[0]}${m[1] ? ` <b>${m[1]}</b>` : ''}</span>`).join('')}</span>${ogIcon('next')}</span>` : '';
 }
 
 // ---- Плитки ----

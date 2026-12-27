@@ -1330,9 +1330,14 @@ function svitloBoard(state, unseen) {
   // «оновлено · …» на початку рядка під цифрами, поки людина не відкрила змінений (чи новий) графік.
   // Не влазить рядок («оновлено · через 2 год 17 хв» на 360 px) — ховається «оновлено ·», а не час (див. .th-bd-ftm у стилях)
   const upd = (txt) => unseen ? `<span class="th-bd-ftm">${txt}</span><span class="th-bd-updw"><b class="th-bd-upd">оновлено</b>&nbsp;·&nbsp;</span>` : txt;
+  const exText = (e, w) => `${w}${e.word || (e.a >= 1440 ? ' завтра' : '')} ${svitloExtraTime(e, '–\u2060')}`;
+  const exSide = (ex) => ex.length ? `<b class="th-bd-ex">${ex.map((e, i) => exText(e, i ? '' : e.longer ? 'Відключення подовжено' : 'Додаткове відключення').trim()).join(', ')}</b>` : '';
+  // Графіка на сьогодні немає, а додаткове є: у своїй черзі чи, коли її не обрано, — у яких
+  const blind = svitloExtraBlind(getSvitloChoice()), be = blind[0];
+  const blindFoot = be ? `<b class="th-bd-ex">додатково ${be.open || be.longer || be.since ? svitloExtraTime(be, '') : svitloNowMin() < be.a ? `о ${svitloClock(be.a)}` : `до ${svitloClock(be.b)}`}</b>` : '';
   if (off != null && off < 0) { // графік на минулий день: нового ще не опублікували
-    return { cap: cap(`графік на ${ddmm}`, 'th-bd-amb'), num: '--:--', foot: upd('новий ще не вийшов'),
-      side: `<span class="th-side-h">Графік на ${ddmm}</span><span class="th-side-f">⏳ Новий графік ще не опублікували</span>` };
+    return { cap: cap(`графік на ${ddmm}`, 'th-bd-amb'), num: '--:--', foot: blindFoot || (getSvitloChoice() ? '' : svitloExtraNames(live, off)) || upd('новий ще не вийшов'),
+      side: `<span class="th-side-h">Графік на ${ddmm}</span><span class="th-side-f">${exSide(blind) || '⏳ Новий графік ще не опублікували'}</span>` };
   }
   // Завтрашній графік — одним рядком, з дієсловом: «Завтра з 08:00» люди не розуміли («з 08:00 — що?»)
   const nst = nextDay ? svitloNextState(nextDay) : null;
@@ -1340,7 +1345,10 @@ function svitloBoard(state, unseen) {
   const tmrL = tmr ? tmr.charAt(0).toLowerCase() + tmr.slice(1) : '';
   const my = svitloMyQueue(live);
   if (my) {
-    const qs = svitloQueueState(my.slots, off), q = escapeHTML(my.queue), ql = `черга<b>${q}</b>`;
+    const nq = nextDay ? svitloMyQueue(nextDay) : null, ns = nq ? nq.slots : null, plan = svitloQueueState(my.slots, off);
+    // Додаткові відключення (ex): години й «через …» — уже з ними, а шкала праворуч — за графіком
+    const ex = svitloExtraOn(my.id, my.slots, off, ns).filter(e => !e.over), qs = ex.length ? svitloQueueState(svitloWithExtra(my.id, my.slots, off, ns), off) : plan;
+    const q = escapeHTML(my.queue), ql = `черга<b>${q}</b>`, exF = exSide(blind.length ? blind : ex);
     const day = off > 0 ? (off === 1 ? 'завтра' : `на ${ddmm}`) : 'сьогодні';
     // Праворуч (широкий екран): шкала доби своєї черги й наступні відключення
     // «21:00–24:00» не рветься між рядками (знак-«склейка» U+2060 після тире)
@@ -1352,18 +1360,21 @@ function svitloBoard(state, unseen) {
     const sideF = qs.kind === 'unknown' ? 'Час відключень — у вікні графіка'
       : later.length ? (qs.kind === 'ahead' ? 'Відключення: ' : 'Далі відключення: ') + later.join(', ')
       : tmrFirst ? restF : tmr || restF;
-    const side = `<span class="th-side-h">Черга ${q} · ${day}</span>${qs.kind === 'unknown' ? '' : svitloMiniBar(qs.merged, now)}<span class="th-side-f">${escapeHTML(sideF)}</span>`;
+    const side = `<span class="th-side-h">Черга ${q} · ${day}</span>${qs.kind === 'unknown' ? '' : svitloMiniBar(plan.merged, now)}<span class="th-side-f">${exF || escapeHTML(sideF)}</span>`;
+    // Кінця ЦЕК не назвав і з графіка не видно (цифри — за графіком) чи додаткове вже завтрашнє — рядком під цифрами
+    const exFoot = ex.filter(e => e.b == null || (e.a >= 1440 && !nextDay)).map(e => `<b class="th-bd-ex">додатково ${e.a >= 1440 ? 'завтра' : svitloExtraTime(e, '')}</b>`)[0];
+    const foot = (txt) => blindFoot || exFoot || upd(txt);
     // Над цифрами — що станеться о цій порі («світло вимкнуть о» / «увімкнуть о»; колір — чи є світло зараз),
     // під ними — через скільки: «світло є до 21:00 · ще 5 хв» на телефоні питали, що це за час
     switch (qs.kind) {
       case 'off': return { cap: cap('світло увімкнуть о', 'th-bd-off'), num: svitloClock(qs.until), ql, foot: upd(`через ${svitloDur(qs.left)}`), side };
-      case 'on': return { cap: cap('світло вимкнуть о', 'th-bd-on'), num: svitloClock(qs.next), ql, foot: upd(`через ${svitloDur(qs.left)}`), side };
-      case 'ahead': return { cap: cap(`${off === 1 ? 'завтра' : ddmm} вимкнуть о`, 'th-bd-amb'), num: svitloClock(qs.first), ql, foot: upd('перше відключення'), side };
+      case 'on': return { cap: ex.some(e => e.a === qs.next) ? cap('додатково<span class="th-bd-w"> вимкнуть</span> о', 'th-bd-ex') : cap('світло вимкнуть о', 'th-bd-on'), num: svitloClock(qs.next), ql, foot: foot(`через ${svitloDur(qs.left)}`), side };
+      case 'ahead': return { cap: cap(`${off === 1 ? 'завтра' : ddmm} вимкнуть о`, 'th-bd-amb'), num: svitloClock(qs.first), ql, foot: foot('перше відключення'), side };
       case 'unknown': return { cap: cap('є відключення', 'th-bd-amb'), num: '--:--', ql, foot: upd('час — у вікні графіка'), side };
       default: // done, clear: до кінця доби світло має бути
-        if (off > 0) return { cap: cap(`${day} · черга ${q}`, 'th-bd-on'), num: 'Світло є', word: true, foot: upd('без відключень'), side };
+        if (off > 0) return { cap: cap(`${day} · черга ${q}`, 'th-bd-on'), num: 'Світло є', word: true, foot: foot('без відключень'), side };
         if (tmrFirst) return { cap: cap('завтра вимкнуть о', 'th-bd-on'), num: svitloClock(nst.first), ql, foot: upd('до того світло є'), side };
-        return { cap: cap('світло є до', 'th-bd-on'), num: '24:00', ql, foot: upd(escapeHTML(tmrL || (qs.kind === 'done' ? 'більше не вимкнуть' : 'без відключень'))), side };
+        return { cap: cap('світло є до', 'th-bd-on'), num: '24:00', ql, foot: foot(escapeHTML(tmrL || (qs.kind === 'done' ? 'більше не вимкнуть' : 'без відключень'))), side };
     }
   }
   // Черга не обрана: скільки черг із відключеннями; праворуч (широкий екран) — шкала доби кожної (зелене — є світло)
@@ -1373,7 +1384,7 @@ function svitloBoard(state, unseen) {
     return `<span class="th-qc"><b style="color:${svitloColor(x.p)}">${escapeHTML(String(x.q.queue))}</b>${s.kind === 'unknown' ? '<span class="th-q-na">час — у вікні</span>' : svitloMiniBar(s.merged, now)}</span>`;
   });
   const head = `<span class="th-side-h">Черги ${off === 1 ? 'на завтра' : off > 1 ? 'на ' + ddmm : 'сьогодні'}</span>`;
-  const pick = unseen ? '<b class="th-bd-upd">графік оновлено</b>' : typeof kbAllQ === 'function' && kbAllQ() ? 'графік усіх черг ›' : 'оберіть свою чергу ›';
+  const pick = svitloExtraNames(live, off) || (unseen ? '<b class="th-bd-upd">графік оновлено</b>' : typeof kbAllQ === 'function' && kbAllQ() ? 'графік усіх черг ›' : 'оберіть свою чергу ›');
   if (live.noOutages) return { cap: cap('відключень немає', 'th-bd-on'), num: ddmm || '--', foot: pick, side: head + '<span class="th-side-f">Усі черги без відключень</span>' };
   const n = queues.filter(x => x.slots.length).length;
   return { cap: cap(`відключення ${ddmm}`, 'th-bd-amb'), num: `${n} <small>${pluralUk(n, 'черга', 'черги', 'черг')}</small>`, foot: pick,
@@ -1917,7 +1928,7 @@ function cabDayLight() {
   if (!getSvitloChoice()) return row('Оберіть свою чергу', 'Покажемо, коли світло є і коли вимкнуть', 'cta');
   const live = svitloTodayData() || state, my = svitloMyQueue(live);
   if (!my) return row('Вашої черги немає в цьому графіку', 'Торкніться, щоб обрати іншу', 'cta');
-  const qs = svitloQueueState(my.slots, svitloDayOffset(live.updated)), t = svitloStateText(qs, live.updated);
+  const qs = svitloQueueState(svitloWithExtra(my.id, my.slots, svitloDayOffset(live.updated)), svitloDayOffset(live.updated)), t = svitloStateText(qs, live.updated);
   const next = svitloNextData(), tmr = next ? svitloNextText(svitloNextState(next)) : '';
   const sub = qs.kind === 'off' ? `Увімкнуть ${t.left}` : qs.kind === 'on' ? `Вимкнуть ${t.left}` : (tmr && (qs.kind === 'done' || qs.kind === 'clear')) ? tmr : t.when;
   const cls = t.cls === 'off' ? 'bad' : (t.cls === 'on' || t.cls === 'ok') ? 'ok' : '';
@@ -2965,7 +2976,7 @@ function svitloNextData() { const t = svitloTodayData(); return t && t !== curre
 // Стан черги на завтра (для рядка «Завтра з 10:00»)
 function svitloNextState(next) {
   const nm = next ? svitloMyQueue(next) : null;
-  return nm ? svitloQueueState(nm.slots, svitloDayOffset(next.updated)) : null;
+  return nm ? svitloQueueState(svitloWithExtra(nm.id, nm.slots, svitloDayOffset(next.updated)), svitloDayOffset(next.updated)) : null;
 }
 function svitloNextText(nst) {
   if (!nst) return 'Є графік на завтра';
@@ -3096,6 +3107,108 @@ function svitloEmergencyNow(id = getSvitloChoice()) {
   const at = new Date(new Date(first).toLocaleString('en-US', { timeZone: 'Europe/Kyiv' })), today = getKyivNow();
   const two = v => String(v).padStart(2, '0');
   return { who: on.join(' і '), since: `з ${at.toDateString() === today.toDateString() ? '' : `${two(at.getDate())}.${two(at.getMonth() + 1)}, `}${two(at.getHours())}:${two(at.getMinutes())}` };
+}
+
+// === Додаткові відключення ===
+// ЦЕК додає їх понад графік. На сайті вони окремо — оранжевою плашкою під лампочкою, а графік, список і шкала доби лишаються,
+// як опубліковано. Лампочка ж, лінії під чергами, плитка й кабінет знають і про них: інакше о 20:40 горіло б «Світло є».
+// Каже сервер «Адмінки ВО» (після допису «Додаткові» в каналі) — у тій самій відповіді, що й екстрені:
+// [{ queue: '2.2', day: 'ДД.ММ.РРРР', from, to — хвилини того дня, at — коли вийшло, longer — «подовжена до», over — уже минуло }].
+// Вийшов новий графік ЦЕК чи допис видалили — їх уже немає.
+let svitloExtra = [];
+function svitloExtraSet(list) {
+  list = Array.isArray(list) ? list.filter(x => x && x.queue && x.day) : [];
+  if (JSON.stringify(list) === JSON.stringify(svitloExtra)) return;
+  svitloExtra = list; renderSvitloAll();
+}
+// Додаткове для черги id на добу off (0 — сьогодні), у хвилинах цієї доби (понад 1440 — уже наступна); slots — її графік,
+// nextSlots — на наступну добу, якщо він є: [{ a, b, open, longer, since, sure, over }]
+//   open   — «з 07:15», а до котрої — не сказано. Майже завжди це означає, що планове відключення почнеться раніше (8.12.2026:
+//            «з 07:15», а за графіком — з 08:00), тож b — його початок; планового найближчі 4 години немає — b невідомо (null);
+//   longer — «подовжена до 22:00»: від кінця того відключення, яке подовжили (sure), а такого не видно — відколи написали;
+//   since  — сказано лише, до котрої; over — уже минуло (для підпису під шкалою).
+// Те, що вже є в самому графіку, — не додаткове
+function svitloExtraOn(id, slots, off, nextSlots) {
+  const own = String(id || '').split('|'), day = off > 0 ? off : 0;
+  if (!svitloExtra.length || off < 0 || !own[0].toUpperCase().includes('ЦЕК')) return [];
+  const plan = svitloQueueState(slots || [], 1).merged.slice();
+  if (nextSlots) svitloQueueState(nextSlots, 1).merged.forEach(r => plan.push([r[0] + 1440, r[1] + 1440]));
+  const start = getKyivNow(), now = svitloNowMin(), longer = [];
+  start.setHours(0, 0, 0, 0);
+  let out = [];
+  svitloExtra.forEach(x => {
+    const n = svitloDayOffset(x.day), k = (n - day) * 1440;
+    if (n == null || String(x.queue) !== own[1]) return;
+    const said = Math.max(k, Math.round((new Date(new Date(x.at).toLocaleString('en-US', { timeZone: 'Europe/Kyiv' })) - start) / 60000) - day * 1440);
+    const e = { a: x.from == null ? said : x.from + k, b: x.to == null ? null : x.to + k, over: !!x.over };
+    if (x.longer) { e.longer = true; longer.push(e); } else { if (x.from == null) e.since = true; out.push(e); }
+  });
+  longer.forEach(e => {
+    const open = out.find(o => o.b == null && o.a < e.b);
+    if (open) { open.b = e.b; open.over = e.over; return; }
+    if (plan.some(r => r[0] < e.b && e.b <= r[1])) return;
+    const ends = plan.map(r => r[1]).concat(out.map(o => o.b)).filter(v => v != null && v <= e.b && v > e.a - 60);
+    if (ends.length) { e.a = Math.max.apply(null, ends); e.sure = true; }
+    const same = out.find(o => o.b === e.a); // подовжили саме додаткове — одна плашка на обидва
+    if (same) { same.b = e.b; same.over = e.over; } else out.push(e);
+  });
+  out.forEach(e => {
+    if (e.b != null) return;
+    const r = plan.find(r => r[0] >= e.a && r[0] - e.a <= 240);
+    e.open = true; if (r) e.b = r[0];
+  });
+  out = out.filter(e => e.a < (day ? 1440 : 2880) && (e.b == null ? e.a >= 0 : e.b > 0)
+    && !plan.some(r => r[0] <= e.a && (e.b == null ? e.a < r[1] : e.b <= r[1]))).sort((x, y) => x.a - y.a);
+  out.forEach(e => { if (!day && e.b != null && now >= e.b) e.over = true; });
+  return out.reduce((list, e) => {
+    const p = list[list.length - 1];
+    if (p && p.b != null && e.b != null && e.a <= p.b && p.over === e.over && !p.open && !e.open && !p.longer && !e.longer) p.b = Math.max(p.b, e.b); else list.push(e);
+    return list;
+  }, []);
+}
+// Графіка на сьогодні на сайті немає (ще вчорашній чи вже лише завтрашній), а додаткове на сьогодні є — теж показуємо, зі словом «сьогодні»
+function svitloExtraBlind(id) {
+  if (!currentSvitloData || !svitloDayOffset(currentSvitloData.updated) || svitloTodayData()) return [];
+  return svitloExtraOn(id, [], 0).filter(e => e.a < 1440 && !e.over).map(e => Object.assign(e, { word: ' сьогодні' }));
+}
+// Плитка, коли своєї черги не обрано: у яких чергах є додаткове
+function svitloExtraNames(d, off) {
+  const out = [];
+  (d.providers || []).forEach(p => (Array.isArray(p.queues) ? p.queues : []).forEach(q => {
+    if (!q || q.queue == null) return;
+    const id = svitloQueueId(p, q), slots = (Array.isArray(q.slots) ? q.slots : []).filter(Boolean);
+    if (svitloExtraBlind(id).concat(svitloExtraOn(id, slots, off)).some(e => !e.over)) out.push(escapeHTML(String(q.queue)));
+  }));
+  return out.length ? `<b class="th-bd-ex">додатково — ${out.length > 2 ? `${out.length} ${pluralUk(out.length, 'черга', 'черги', 'черг')}` : out.join(', ')}</b>` : '';
+}
+// Години черги на добу off разом із додатковими — для лампочки, плитки й кабінету. Графік не розібрати чи він учорашній — як є
+function svitloWithExtra(id, slots, off, nextSlots) {
+  if (off < 0 || (slots.length && !slots.some(svitloSlotRange))) return slots;
+  return slots.concat(svitloExtraOn(id, slots, off, nextSlots).filter(e => e.b > 0 && e.a < 1440)
+    .map(e => svitloClock(Math.max(0, e.a)) + '-' + svitloClock(Math.min(1440, e.b))));
+}
+// Години «20:00 – 23:00», «з 07:15», «до 22:00»; dash — що між годинами
+function svitloExtraTime(e, dash) {
+  const a = svitloClock((e.a + 1440) % 1440), b = e.b == null ? '' : svitloClock((e.b - 1) % 1440 + 1);
+  return e.open ? `з\u00a0${a}` : e.longer || e.since || e.a < 0 ? `до\u00a0${b}` : a + dash + b;
+}
+// «Буде світло» зі списку «що далі» — без годин додаткового: про нього вже каже плашка, а світла тоді не буде
+function svitloExtraCut(list, ex) {
+  return ex.reduce((ps, e) => ps.reduce((out, p) => {
+    const b = e.b != null ? e.b : e.a >= p.a && e.a < p.b ? p.b : e.a; // до котрої, невідомо — до наступного планового
+    if (!p.on || b <= p.a || e.a >= p.b) return out.concat(p);
+    if (e.a > p.a) out.push({ a: p.a, b: e.a, on: true });
+    if (b < p.b) out.push({ a: b, b: p.b, on: true });
+    return out;
+  }, []), list);
+}
+// Плашка. who — чия вона («черга 2.2»), коли своєї черги не обрано; інакше праворуч — скільки ще без світла, а вимкнули — «зараз»
+function svitloExtraHtml(e, now, who) {
+  const on = !who && now != null && e.b != null && now >= e.a && now < e.b;
+  const dur = e.b == null || e.open || e.since || e.a < 0 || (e.longer && !e.sure) ? '' : `${e.longer ? '+' : ''}${svitloDur(e.b - e.a)}<br>без світла`;
+  const side = who || (on ? 'зараз' : dur);
+  return `<div class="svb-ex${on ? ' svb-ex-now' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M13.2 2.8 5 13.6h5.6L9.4 21.2l8.6-11.4h-5.8z"/></svg>`
+    + `<div><small>${e.longer ? 'Відключення подовжено' : 'Додаткове відключення'}${e.word || (e.a >= 1440 ? ' завтра' : '')}</small><b>${svitloExtraTime(e, '&nbsp;–&nbsp;')}</b></div>${side ? `<span>${side}</span>` : ''}</div>`;
 }
 
 // Стан черги зараз:
@@ -3246,7 +3359,7 @@ function renderSvitloStrip() {
   // Вийшов графік на завтра — третій рядок про завтра замість «Оновлено о…»
   const extraLine = next ? `<span class="svitlo-rev">🗓️ ${svitloNextText(svitloNextState(next))}</span>` : revLine;
   const my = svitloMyQueue(d), myMain = svitloMyQueue(main);
-  const st = my ? svitloQueueState(my.slots, svitloDayOffset(d.updated)) : null;
+  const st = my ? svitloQueueState(svitloWithExtra(my.id, my.slots, svitloDayOffset(d.updated)), svitloDayOffset(d.updated)) : null;
   const unseen = svitloUnseen(main, getSvitloSeen());
   host.classList.toggle('svitlo-strip-new', !!unseen);
   let html;
@@ -3439,14 +3552,28 @@ function svitloLampHtml(d, my, diff, dayTabs, nextD) {
   const place = (q) => near.findIndex(x => x.id === q.id) + 1 || 99;
   const queues = none.length ? own.concat(none).sort((a, b) => place(a) - place(b)) : own;
   const myNone = my ? null : none.find(q => q.id === getSvitloChoice());
-  const view = (q) => { const n = later.find(x => x.id === q.id); return svitloLampView(q.slots, n ? n.slots : null, d.updated, off); };
+  // Додаткові відключення — окремою плашкою: лампочка їх рахує, а графік (plan) лишається, як опубліковано.
+  // На «Завтра» лампочка каже, скільки без світла за графіком, тож і вона — за ним, якщо відключення в ньому є
+  const nextOf = (q) => { const n = later.find(x => x.id === q.id); return n ? n.slots : null; };
+  const extraOf = (q) => svitloExtraBlind(q.id).concat(svitloExtraOn(q.id, q.none ? [] : q.slots, off, nextOf(q)));
+  const view = (q, plan) => {
+    const n = nextOf(q);
+    return svitloLampView(plan || (off > 0 && q.slots.length) ? q.slots : svitloWithExtra(q.id, q.slots, off, n), n && !plan ? svitloWithExtra(q.id, n, 1) : n, d.updated, off);
+  };
   // Екстрені відключення — про зараз: на вкладці «Завтра» графік, як завжди. em — у своєї черги (чи в усіх, коли своєї не обрано)
   const emOf = (id) => off == null || off <= 0 ? svitloEmergencyNow(id) : null;
   const em = my || myNone ? emOf() : queues.every(q => emOf(q.id)) ? emOf('') : null;
 
   // Черги: обрана — у білій рамці, знизу в кожної — неонова лінія її кольору (зелена — світло є, червона — немає);
   // не обрана жодна — картки з маленькими лампочками, щоб і так було видно всі
-  const cards = !my && !myNone && !em && (!d.noOutages || none.length > 0 || queues.some(q => emOf(q.id)));
+  // ex — додаткові своєї черги; не обрано — плашки під картками, однакові години кількох черг — разом
+  const ex = !em && (my || myNone) ? extraOf(my || myNone) : [], exs = ex.filter(e => !e.over), exCards = [];
+  if (!em && !my && !myNone) queues.forEach(q => { if (!emOf(q.id)) extraOf(q).forEach(e => {
+    if (e.over) return;
+    const key = svitloExtraTime(e, '-') + (e.word || '') + (e.a >= 1440) + !!e.longer, same = exCards.find(x => x.key === key);
+    if (same) same.names.push(q.name); else exCards.push({ key: key, e: e, names: [q.name] });
+  }); });
+  const cards = !my && !myNone && !em && (!d.noOutages || none.length > 0 || exCards.length > 0 || queues.some(q => emOf(q.id)));
   const btns = queues.map(q => {
     const on = (my || myNone || {}).id === q.id, ch = q.id in chg;
     const emq = emOf(q.id), v = q.none || emq ? { ico: 'day' } : view(q), lit = q.none || emq ? 'none' : v.ico === 'on' ? 'on' : 'off';
@@ -3466,24 +3593,28 @@ function svitloLampHtml(d, my, diff, dayTabs, nextD) {
     body = `<div class="svb svb-em">${svitloLampIco('em', true)}<b>Екстрені відключення</b><strong>Графік не діє</strong><span>${em.who} · ${em.since}</span></div>`;
   } else if (myNone) {
     const day = svitloDayWord(d.updated).toLowerCase();
-    body = `<div class="svb svb-day">${svitloLampIco('day')}<b>Графіка ${day ? `на ${day} ` : ''}ще немає</b></div>`;
-  } else if (!cards) {
+    body = `<div class="svb svb-day">${svitloLampIco('day')}<b>Графіка ${day ? `на ${day} ` : ''}ще немає</b></div>${exs.map(e => svitloExtraHtml(e, null)).join('')}`;
+  } else if (cards) {
+    body = exCards.map(x => svitloExtraHtml(x.e, null, `${x.names.length > 1 ? 'черги' : 'черга'}<br>${x.names.map(escapeHTML).join(', ')}`)).join('');
+  } else {
     const v = my ? view(my) : { ico: 'on', title: svitloOkTitle(d.updated).replace('✅ ', ''), big: '', sub: 'світло має бути цілий день', next: [] };
     const lamp = `<div class="svb svb-${v.ico}">${svitloLampIco(v.ico, v.ico !== 'day')}<b>${v.title}</b>${v.big ? `<strong>${v.big}</strong>` : ''}${v.sub ? `<span>${v.sub}</span>` : ''}</div>`;
-    const rows = v.next.map(p => `<li>${svitloLampIco(p.on ? 'on' : 'off')}<b>${svitloClock(p.a % 1440)}&nbsp;–&nbsp;${svitloClock(p.b > 1440 ? p.b - 1440 : p.b)}${p.b > 1440 ? ' <small>завтра</small>' : ''}</b><span>${p.on ? 'буде світло' : 'без світла'}</span></li>`);
+    const plan = ex.length ? view(my, true) : v, plaques = exs.map(e => svitloExtraHtml(e, off > 0 && !e.word ? null : svitloNowMin())).join('');
+    const rows = svitloExtraCut(plan.next, exs.filter(e => !e.word)).map(p => `<li>${svitloLampIco(p.on ? 'on' : 'off')}<b>${svitloClock(p.a % 1440)}&nbsp;–&nbsp;${svitloClock(p.b > 1440 ? p.b - 1440 : p.b)}${p.b > 1440 ? ' <small>завтра</small>' : ''}</b><span>${p.on ? 'буде світло' : 'без світла'}</span></li>`);
     let was = '', bar = '';
     if (my) {
       // Час, записаний так, що його не розібрати, — показуємо як є
       my.slots.filter(s => !svitloSlotRange(s)).forEach(s => rows.push(`<li>${svitloLampIco('off')}<b>${escapeHTML(String(s))}</b><span>без світла</span></li>`));
-      if (!rows.length && off === 0 && !v.tomorrow) rows.push(`<li>${svitloLampIco('day')}<b>Завтра</b><span>графіка ще немає</span></li>`);
+      if (!rows.length && off === 0 && !plan.tomorrow) rows.push(`<li>${svitloLampIco('day')}<b>Завтра</b><span>графіка ще немає</span></li>`);
       if (typeof chg[my.id] === 'string') was = `<div class="svb-was">Було: <s>${chg[my.id] ? escapeHTML(chg[my.id]).replace(/-/g, '–') : 'без відключень'}</s></div>`;
       const st = svitloQueueState(my.slots, off), now = off == null || off === 0 ? Math.floor(svitloNowMin()) : null;
       const pc = (min) => (min / 14.4).toFixed(2) + '%';
       // Скільки всього без світла за сьогодні; на «Завтра» це вже написано великим. Є час, який не розібрати, — мовчимо, щоб не применшити
-      const sum = now != null && st.total && my.slots.every(s => svitloSlotRange(s)) ? `<div class="svb-sum">Усього без світла<b>${svitloDur(st.total)}</b></div>` : '';
-      if (st.kind !== 'unknown') bar = `<div class="svb-scale"><div class="svb-bar svb-${v.ico}" role="img" aria-label="Немає світла: ${st.merged.map(r => svitloClock(r[0]) + '–' + svitloClock(r[1])).join(', ') || 'відключень немає'}">${st.merged.map(r => `<i style="left:${pc(r[0])};width:${pc(r[1] - r[0])}"></i>`).join('')}${now == null ? '' : `<u style="width:${pc(now)}"></u><s style="left:${pc(now)}"></s>`}</div><div class="svb-ax" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>${sum}</div>`;
+      const byPlan = ex.some(e => !e.word && e.a < 1440); // є додаткове — під шкалою лише те, що за графіком
+      const sum = now != null && st.total && my.slots.every(s => svitloSlotRange(s)) ? `<div class="svb-sum${byPlan ? ' svb-sum-plan' : ''}">${byPlan ? 'За графіком' : 'Усього'} без світла<b>${svitloDur(st.total)}</b></div>` : '';
+      if (st.kind !== 'unknown') bar = `<div class="svb-scale"><div class="svb-bar svb-${plan.ico}" role="img" aria-label="Немає світла: ${st.merged.map(r => svitloClock(r[0]) + '–' + svitloClock(r[1])).join(', ') || 'відключень немає'}">${st.merged.map(r => `<i style="left:${pc(r[0])};width:${pc(r[1] - r[0])}"></i>`).join('')}${now == null ? '' : `<u style="width:${pc(now)}"></u><s style="left:${pc(now)}"></s>`}</div><div class="svb-ax" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>${sum}</div>`;
     }
-    body = `${lamp}${rows.length ? `<ul class="svb-list${rows.length > 2 ? ' svb-many' : ''}">${rows.join('')}</ul>` : ''}${was}${bar}`;
+    body = `${lamp}${plaques}${rows.length ? `<ul class="svb-list${rows.length > 2 ? ' svb-many' : ''}">${rows.join('')}</ul>` : ''}${was}${bar}`;
   }
 
   const find = [...new Map(queues.map(q => q.p).concat(d.providers).map(p => [String(p.name), p])).values()].map(p => {
@@ -3611,7 +3742,7 @@ async function loadDelaysData() {
       catch (e) { logSectionError('затримки електричок (data/delays.yaml)', e); }
     }
     delaysSrc = { yamlOk, data, server };
-    if (server) svitloEmergencySet(server.emergency);
+    if (server) { svitloEmergencySet(server.emergency); svitloExtraSet(server.extra); }
     renderDelaysBanner();
     // Сервер щойно «прокинувся» й віддав давні дані УЗ — за кілька секунд перепитаємо: він уже оновлює
     const d = ltdData, sub = d && d.pages && d.pages.suburban;
