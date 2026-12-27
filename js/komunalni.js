@@ -19,6 +19,8 @@ const KU_ICONS = {
   cabinet: ['88,226,214', 'M12 4a3.9 3.9 0 1 0 0 7.8A3.9 3.9 0 0 0 12 4zM4.6 20.2c.4-3.5 3.5-5.6 7.4-5.6s7 2.1 7.4 5.6'],
   other: ['46,229,157', 'M12 3.2a8.8 8.8 0 1 0 0 17.6 8.8 8.8 0 0 0 0-17.6zM12 8v4.4l3 1.8']
 };
+// Бета: увесь розділ — одного кольору, послугу видно з малюнка й назви (js/rozdily.js)
+if (typeof NX_OWN !== 'undefined' && NX_OWN) Object.keys(KU_ICONS).forEach(k => { KU_ICONS[k][0] = NX_RGB['utilities-tab']; });
 let kuData = null;   // { services, tariffs, note } з файлу
 let kuDrawn = 0;     // за який день намальовано розділ
 let kuCostOpen = false; // чи розгорнуто тарифи («Скільки коштує»)

@@ -372,10 +372,11 @@ function kbDrawMe(at) {
 }
 
 // ---- «Подати оголошення» ----
+const KB_PAX = typeof nxTone === 'function' ? nxTone('blablacar', '255,184,28') : '255,184,28'; // пасажир: у беті — колір «Попутників»
 const KB_NEW = [
   ['flea', 'box', 'Барахолка', 'продати чи віддати', KB_SEC['flea-market-tab']], ['estate', 'home', 'Нерухомість', 'продаж і оренда', KB_SEC['estate-tab']],
   ['lost', 'search', 'Знахідки', 'знайшли чи загубили', KB_SEC['lost-found-tab']], ['job', 'firm', 'Вакансія', 'шукаєте працівника', KB_SEC['jobs-tab']],
-  ['driver', 'car', 'Я водій', 'маю місця в авто', KB_SEC.blablacar], ['passenger', 'user', 'Я пасажир', 'шукаю поїздку', '255,184,28']
+  ['driver', 'car', 'Я водій', 'маю місця в авто', KB_SEC.blablacar], ['passenger', 'user', 'Я пасажир', 'шукаю поїздку', KB_PAX]
 ];
 function kbDrawNew(at) {
   if (cabUser && cabBanned) { kbPut(at('list'), CAB_BANNED_NOTE); return; }
@@ -405,7 +406,7 @@ function kbDrawAds(at) {
 }
 function kbRide(x) {
   const on = cabRideActive(x), drv = x.type !== 'passenger', t = v => String(v == null ? '' : v);
-  return { on: on, id: t(x._id), act: 'ride', ico: drv ? 'car' : 'user', rgb: drv ? KB_SEC.blablacar : '255,184,28', kind: drv ? 'Поїздка · водій' : 'Поїздка · пасажир', st: on ? ['on', 'Опубліковано'] : ['off', 'Минула'],
+  return { on: on, id: t(x._id), act: 'ride', ico: drv ? 'car' : 'user', rgb: drv ? KB_SEC.blablacar : KB_PAX, kind: drv ? 'Поїздка · водій' : 'Поїздка · пасажир', st: on ? ['on', 'Опубліковано'] : ['off', 'Минула'],
     title: `${t(x.from)} → ${t(x.to)}`, meta: [rideDateText(x.date), t(x.time), x.seats ? `${t(x.seats)} ${drv ? 'місц.' : 'потр. місц.'}` : '', drv ? (x.price > 0 ? `${t(x.price)} грн` : 'ціна договірна') : ''], note: t(x.comment),
     ask: ['Видалити поїздку?', 'Її більше не буде видно в «Попутниках».'] };
 }

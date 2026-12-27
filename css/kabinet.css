@@ -348,3 +348,8 @@ html.kab .kb-p-bar{position:-webkit-sticky;position:sticky;bottom:0;z-index:3;ma
   html.kab.cabinet-open .section-bar{padding-left:20px;padding-left:max(20px,calc((100vw - 1020px) / 2));padding-right:20px}
   html.kab.cabinet-open[data-kb="support"] .section-bar{padding-left:max(20px,calc((100vw - 760px) / 2))}
 }
+
+/* Бета (27.12.2026): черги, рамка будинку й обідок фото — кольору свого екрана, а не блакитні, як «Електрички» (js/rozdily.js) */
+html.kab.beta-mode .kb-qb:not(.on){border-color:rgba(var(--sec),0.55);background:radial-gradient(90px 60px at 50% 0,rgba(var(--sec),0.17),transparent),#13244a;box-shadow:0 0 12px rgba(var(--sec),0.2)}
+html.kab.beta-mode .kb-who .cab-ava-txt,html.kab.beta-mode .kb-who .cab-ava-img{box-shadow:0 0 0 2px #0f1c33,0 0 0 4px rgba(var(--sec),0.85),0 0 18px rgba(var(--sec),0.6)}
+@media (min-width:900px){html.kab.beta-mode .kb-scene,html.kab.beta-mode .kb-panel{border-color:rgba(var(--sec),0.55)}}

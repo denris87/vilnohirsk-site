@@ -160,7 +160,9 @@ function ogCallsHtml(phone, link, text) {
 }
 
 // ---- Картки ----
-function ogJobColor(job) { return job.isVip || job.vip ? 'vip' : jobSourceKey(job); }
+// VIP — золотий; у беті картка лишається кольору свого розділу, VIP видно з мітки (NX_OWN — js/rozdily.js)
+function ogTone(kind, vip) { return vip && !(typeof NX_OWN !== 'undefined' && NX_OWN) ? 'vip' : kind; }
+function ogJobColor(job) { return ogTone(jobSourceKey(job), job.isVip || job.vip); }
 // Сервер вакансій ріже назву роботодавця на сотому знаку — показуємо, що це не кінець
 function ogFirm(job) { const s = ogClean(job.company); return ogEmpty(s) ? '' : s.length === 100 ? s.trimEnd() + '…' : s; }
 function ogSalary(job) { const s = ogClean(job.salary); return !s || s === '-' ? '' : ogMoney(/^\d+$/.test(s) ? s + ' грн' : s); }
@@ -182,7 +184,7 @@ function ogJobsHtml(jobs, key) { return `<div class="og-g og-gj">${jobs.map((job
 // Картка з фото: барахолка, нерухомість, магазини й акції
 function ogPicCard(id, o) {
   const n = o.photos.length, url = n ? getDriveImageUrl(o.photos[0]) : '';
-  return `<button type="button" class="og-c og-cf${o.cls ? ' ' + o.cls : ''}${o.vip ? ' og-vip' : ''}" style="--rgb:${OG_COLORS[o.vip ? 'vip' : o.kind]}" data-og="${escapeHTML(id)}" aria-haspopup="dialog">
+  return `<button type="button" class="og-c og-cf${o.cls ? ' ' + o.cls : ''}${o.vip ? ' og-vip' : ''}" style="--rgb:${OG_COLORS[ogTone(o.kind, o.vip)]}" data-og="${escapeHTML(id)}" aria-haspopup="dialog">
     <span class="og-pic">${ogIcon(o.icon)}${url && o.fit ? `<img class="og-bg" alt="" src="${escapeHTML(url)}" loading="lazy" decoding="async">` : ''}${url ? `<img alt="" src="${escapeHTML(url)}" loading="lazy" decoding="async">` : ''}${url && o.mark ? `<span class="og-mark">${ogIcon(o.icon)}</span>` : ''}${n > 1 ? `<span class="og-count">${ogIcon('photo')}${n}</span>` : ''}</span>
     <span class="og-in">
       <span class="og-src">${escapeHTML(o.src)}${o.by ? `<i>${escapeHTML(o.by)}</i>` : ''}</span>
@@ -253,7 +255,7 @@ function ogJobView(job) {
 function ogFleaView(item) {
   const kind = ogFleaKind(item);
   return {
-    color: isVipFlag(item.vip) ? 'vip' : kind, photos: item.photos.map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
+    color: ogTone(kind, isVipFlag(item.vip)), photos: item.photos.map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
     top: `<span class="og-src">${ogIcon(kind)}${escapeHTML(ogClean(item.category))}</span>`,
     title: ogCap(item.title), under: '', price: ogFleaPrice(item), text: ogPlainHtml(ogOwnText(item.description)),
     facts: ogFactsHtml([['Стан', ogClean(item.condition), 'spark'], ['Локація', ogClean(item.location), 'pin']]), foot: '',
@@ -263,7 +265,7 @@ function ogFleaView(item) {
 function ogEstateView(item) {
   const kind = ogEstateKind(item);
   return {
-    color: item.isVip ? 'vip' : kind, photos: item.photos.map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
+    color: ogTone(kind, item.isVip), photos: item.photos.map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
     top: `<span class="og-src">${ogIcon(kind === 'rent' ? 'key' : 'home')}${escapeHTML(ogClean(item.dealType))}</span>`,
     title: ogEstateName(item), under: '', price: ogEstatePrice(item), text: ogPlainHtml(ogOwnText(item.description)),
     facts: ogFactsHtml([["Тип об'єкта", ogClean(item.propertyType), 'home'], ['Кімнат', ogClean(item.rooms), 'rooms'], ['Локація', ogClean(item.location) || 'Вільногірськ', 'pin']]), foot: '',
@@ -294,7 +296,7 @@ function ogShopView(shop) {
   const tg = ad && ogClean(shop.name).match(/@([a-z]\w{4,31})/i);
   const facts = (hours ? ogTile('Графік роботи', 'time', `<span class="og-hours">${hours}</span>`, true) : '') + (ad ? '' : ogTile('Термінал', 'card', card ? 'Є' : 'Немає', true, 'og-line'));
   return {
-    color: isVipFlag(shop.vip) ? 'vip' : 'shop', photos: ogShopPhotos(shop).map(getDriveImageUrl).filter(Boolean), cls: 'og-wf og-ws',
+    color: ogTone('shop', isVipFlag(shop.vip)), photos: ogShopPhotos(shop).map(getDriveImageUrl).filter(Boolean), cls: 'og-wf og-ws',
     top: `<span class="og-src">${ogIcon(ad ? 'star' : ogShopIcon(shop))}${escapeHTML(ad ? 'VIP' : cat || 'Магазин')}</span>`,
     title: ad ? cat : ogClean(shop.name), under: addr ? `${ogIcon('pin')}<span>${escapeHTML(addr)}</span>` : '', price: '', text: ad ? ogPlainHtml(shop.name) : '',
     facts: facts ? `<dl class="og-facts">${facts}</dl>` : '', foot: '',
@@ -306,7 +308,7 @@ function ogPromoView(item) {
   const text = ogClean(item.description), url = (text.match(/https?:\/\/[^\s<]+/) || [''])[0].replace(/[.,;:!?)»]+$/, '');
   const lines = text.split('\n').map(l => { if (!url || !l.includes(url)) return l; const rest = l.replace(url, '').trimEnd(); return /^[^\p{L}]*[\p{L}\s]{0,16}:?$/u.test(rest) ? null : rest; }).filter(l => l !== null);
   return {
-    color: isVipFlag(item.vip) ? 'vip' : 'promo', photos: (item.photos || []).map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
+    color: ogTone('promo', isVipFlag(item.vip)), photos: (item.photos || []).map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
     top: `<span class="og-src">${ogIcon('tag')}Акція</span>`,
     title: ogClean(item.title), under: ogEmpty(item.shop) ? '' : `${ogIcon('bag')}<span>${escapeHTML(ogClean(item.shop))}</span>`, price: ogMoney(item.discount), text: ogPlainHtml(lines.join('\n')),
     facts: ogFactsHtml([['Діє', ogClean(item.validUntil), 'time']]), foot: '',

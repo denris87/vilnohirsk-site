@@ -50,13 +50,16 @@ const NX_RGB = {
 };
 // Бета (27.12.2026: «для каждого раздела свой уникальный неоподсветку чтобы не повторялась»): кожен розділ і кожна його частина
 // світяться своїм кольором, жоден не повторюється. Плитки головної — ті самі кольори в css/neon.css (html.beta-mode).
-// Кольори стану (тривога, «світла немає», джерело вакансії, пасажир) — не розділи, вони лишаються
+// Кольори стану (тривога, «світла немає», затримки, помилки) — не розділи, вони лишаються
 const NX_OWN = document.documentElement.classList.contains('beta-mode');
 if (NX_OWN) Object.assign(NX_RGB, {
   blablacar: '43,255,126', 'alert-feed': '255,243,80', 'utilities-tab': '255,191,160', 'alert-volunteers': '91,141,255', 'shopping-tab': '166,242,48', 'alert-events': '255,79,168', 'city-guide-tab': '233,221,176',
   buses: '205,245,150', 'garbage-tab': '122,223,92', 'estate-tab': '0,255,234', 'flea-market-tab': '255,217,143', 'lost-found-tab': '240,165,255', 'seek-tab': '140,255,210', 'alert-promos': '255,138,122', 'alert-gallery': '168,228,255', 'map-tab': '63,205,180',
   support: '201,190,255', donate: '255,176,208', cabinet: '232,240,255', 'cab-push': '255,212,0', 'cab-fav': '255,107,130', 'cab-me': '203,116,255'
 });
+// Картка всередині розділу: у беті — кольору розділу (тип видно з підпису: «Продаж», «VIP», «Ти пасажир»), у звичайній версії — кольору типу.
+// Зелені й червоні повідомлення («Затримок немає», «Що заборонено публікувати?», помилки) — не картки, вони лишаються
+const nxTone = (tab, was) => (NX_OWN ? NX_RGB[tab] : was);
 // Значок частини розділу в перемикачі вгорі («Потяги | Автобуси»)
 const NX_ICO = {
   'long-trains': 'train', buses: 'bus', 'alert-feed': 'news', 'garbage-tab': 'bin', 'estate-tab': 'home', 'flea-market-tab': 'box', 'lost-found-tab': 'search',
@@ -117,7 +120,7 @@ function nxRouteHtml(html) {
 // ---- Попутники ----
 function nxRide(x, driver) {
   const time = ogClean(x.time).replace(/\s*[-–—]\s*/g, ' – '), n = ogClean(x.seats);
-  return `<article class="nb nb-ride" style="--rgb:${driver ? NX_RGB.blablacar : '255,184,28'}">
+  return `<article class="nb nb-ride" style="--rgb:${driver ? NX_RGB.blablacar : nxTone('blablacar', '255,184,28')}">
     <div class="nb-top"><h3><span>${nxSoft(escapeHTML(ogClean(x.from)))}</span> <span><i>→</i> ${nxSoft(escapeHTML(ogClean(x.to)))}${x.isNewItem ? NEW_BADGE_HTML : ''}</span></h3>${driver ? `<span class="og-price">${x.price > 0 ? ogMoney(x.price + ' грн') : 'Договірна'}</span>` : ''}</div>
     <div class="nb-when"><span>${ogIcon('week')}${escapeHTML(rideDateText(x.date))}</span><span>${ogIcon('time')}${escapeHTML(time)}</span></div>
     <div class="nb-who"><span>${ogIcon('user')}${escapeHTML(ogClean(x.name))}</span>${n ? `<span>${driver ? 'Місць' : 'Потрібно місць'}: <b>${escapeHTML(n)}</b></span>` : ''}</div>
@@ -134,7 +137,7 @@ function nxFeedHtml(items) {
   if (!items.length) return nxEmpty('news', 'Актуальних повідомлень немає');
   return `<div class="nb-list">${items.map(i => {
     const com = i._kind === 'communal';
-    return `<article class="nb nb-news" style="--rgb:${com ? '255,204,0' : '0,255,156'}"><span class="og-src">${ogIcon(com ? 'wrench' : 'news')}${com ? 'Комунальне' : 'Новина'}</span>${i.title ? `<h3>${escapeHTML(i.title)}${i.isNewItem ? NEW_BADGE_HTML : ''}</h3>` : ''}${i.text ? `<div class="og-text">${nl2brWithBold(String(i.text).trim())}</div>` : ''}</article>`;
+    return `<article class="nb nb-news" style="--rgb:${nxTone('alert-feed', com ? '255,204,0' : '0,255,156')}"><span class="og-src">${ogIcon(com ? 'wrench' : 'news')}${com ? 'Комунальне' : 'Новина'}</span>${i.title ? `<h3>${escapeHTML(i.title)}${i.isNewItem ? NEW_BADGE_HTML : ''}</h3>` : ''}${i.text ? `<div class="og-text">${nl2brWithBold(String(i.text).trim())}</div>` : ''}</article>`;
   }).join('')}</div>`;
 }
 function nxEventsHtml(items) {
@@ -151,6 +154,8 @@ function nxGalleryHtml(photos) {
 
 // ---- «Знахідки»: картка й вікно для читання — як у барахолки ----
 if (typeof OG_VIEWS !== 'undefined') { OG_COLORS.found = '0,255,156'; OG_COLORS.lost = '255,107,107'; OG_VIEWS.lost = nxLostView; OG_COLORS.shop = NX_RGB['shopping-tab']; OG_COLORS.promo = NX_RGB['alert-promos']; }
+if (NX_OWN && typeof OG_COLORS !== 'undefined') [['jobs-tab', 'dcz', 'workua', 'local'], ['flea-market-tab', 'device', 'wear', 'box'], ['estate-tab', 'rent', 'sale'], ['lost-found-tab', 'found', 'lost']]
+  .forEach(x => x.slice(1).forEach(k => { OG_COLORS[k] = NX_RGB[x[0]]; }));
 const nxLostKind = item => (/втрач|загуб/i.test(item.type) ? 'lost' : 'found');
 function nxLostCard(item, id) {
   const kind = nxLostKind(item), more = ogOwnText(item.description).replace(/\s+/g, ' ');
@@ -196,7 +201,7 @@ function phoenixDate(x, view) {
 }
 function nxPhoenixGroup(items, view, withHead) {
   if (!items || !items.length) return '';
-  const rgb = view === PHOENIX_VIEWS.captive ? '96,165,250' : '255,77,77';
+  const rgb = nxTone('alert-phoenix', view === PHOENIX_VIEWS.captive ? '96,165,250' : '255,77,77');
   const head = withHead ? `<div class="nb-head" style="--rgb:${rgb}"><b>${escapeHTML(view.groupTitle)} · ${items.length}</b>${view.groupSub ? `<span>${escapeHTML(view.groupSub)}</span>` : ''}</div>` : '';
   return head + `<div class="nb-people">${items.filter(Boolean).map(x => {
     const photos = Array.isArray(x.photos) ? x.photos.filter(Boolean).map(getDriveImageUrl) : [], n = photos.length, date = phoenixDate(x, view);
@@ -213,6 +218,7 @@ const nxWords = t => String(t).replace(/^[^\p{L}]+/u, '');
 function nxWin(el, rgb, icon) {
   const box = el && el.querySelector('.custom-modal-box'), h = box && box.querySelector('.form-title');
   if (!box) return;
+  if (icon === 'mobile') rgb = nxTone('cab-push', rgb); // «Інструкція для iPhone» — про сповіщення
   el.classList.add('nb-form', 'nb-win'); el.style.setProperty('--rgb', rgb); box.removeAttribute('style');
   Array.from(box.children).forEach(c => { if (/^\p{Extended_Pictographic}\uFE0F?$/u.test(c.textContent.trim())) c.remove(); });
   if (h && icon) { const name = nxWords(h.textContent); h.removeAttribute('style'); h.innerHTML = ogIcon(icon) + '<span></span>'; h.lastChild.textContent = name; }
@@ -244,7 +250,7 @@ function nxStatic() {
   put('#jobs-tab>div:first-child', add('Додати вакансію', "openModalForm('custom-job-form', 'job-modal')"));
   put('#jobs-tab>div:nth-child(2)', '<div class="nb-note">Актуальні вакансії у Вільногірську</div>');
   const ride = (kind, icon, rgb, title, sub) => `<button type="button" class="nb-big" style="--rgb:${rgb}" onclick="openModalForm('custom-blabla-form', 'blabla-modal'); document.getElementById('input-type').value='${kind}';">${ogIcon(icon)}<span>${title}<small>${sub}</small></span></button>`;
-  put('#blablacar .blabla-actions', ride('driver', 'car', NX_RGB.blablacar, 'Ти водій', 'Запропонувати') + ride('passenger', 'user', '255,184,28', 'Ти пасажир', 'Знайти місце'));
+  put('#blablacar .blabla-actions', ride('driver', 'car', NX_RGB.blablacar, 'Ти водій', 'Запропонувати') + ride('passenger', 'user', nxTone('blablacar', '255,184,28'), 'Ти пасажир', 'Знайти місце'));
   put('#blablacar>div:last-child', `<div class="nb-note">Для видалення оголошення пишіть: ${NX_TG}</div>`);
   put('#alert-volunteers>div:first-child', `<div class="nb-note">Тут публікуються перевірені збори від місцевих волонтерів. Підтримуйте ЗСУ! ${NX_FLAG}</div>`);
   put('#alert-promos>div:first-child', `<div class="nb nb-tip">Бажаєте додати гарячу акцію вашого закладу?<br>Пишіть нам у Telegram: ${NX_TG}</div>`);

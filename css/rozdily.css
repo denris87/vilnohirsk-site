@@ -754,3 +754,26 @@ html.neon .nx-short{display:none}
   html.neon .nx-two .bus-grid{grid-template-rows:auto 1fr}
   html.neon .nx-two .bus-grid .schedule-column{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:0}
 }}
+
+/* ===== Бета (27.12.2026): усередині розділу все світиться його кольором, тип видно з підпису =====
+   Лишаються: зелені й червоні повідомлення («Затримок немає», «Що заборонено публікувати?», затримки, помилки) і жовтий рядок «Вільногірськ» у розкладі.
+   Кольори карток, які малює скрипт, — nxTone у js/rozdily.js */
+html.neon.beta-mode .jobs-head,html.neon.beta-mode .jobs-head.nx-vip,html.neon.beta-mode .train.nx-soon,html.neon.beta-mode .details-note,html.neon.beta-mode #btn-show-passengers{--rgb:var(--sec)}
+html.neon.beta-mode .train .time-val.soon{color:rgb(var(--rgb));text-shadow:0 0 12px rgba(var(--rgb),0.7)}
+html.neon.beta-mode .details-note{border-color:rgba(var(--rgb),0.5);background:rgba(var(--rgb),0.1)!important}
+html.neon.beta-mode .details-note b,html.neon.beta-mode .sm-route-name,html.neon.beta-mode .sm-sunday{color:rgb(var(--sec))}
+html.neon.beta-mode .lt-variant{--v-color:rgb(var(--sec))!important}
+html.neon.beta-mode .schedule-column>div[style*='text-align:center']{color:rgb(var(--sec))!important}
+html.neon.beta-mode .flea-category-tag,html.neon.beta-mode .flea-categories-wrapper select.form-input{border-color:rgba(var(--sec),0.42)}
+html.neon.beta-mode .flea-category-tag.active{border-color:rgb(var(--sec));background:rgba(var(--sec),0.17);box-shadow:0 0 16px rgba(var(--sec),0.42)}
+html.neon.beta-mode .flea-category-tag .og-i,html.neon.beta-mode .flea-category-tag.active .og-i{color:rgb(var(--sec))}
+/* VIP: золота лише мітка, картка дихає кольором розділу */
+html.neon.beta-mode .og-vip{animation:nxVip 2.4s ease-in-out infinite}
+@keyframes nxVip{0%,100%{border-color:rgba(var(--rgb),0.6);box-shadow:0 10px 30px rgba(var(--rgb),0.2),0 0 18px rgba(var(--rgb),0.4)} 50%{border-color:rgb(var(--rgb));box-shadow:0 12px 35px rgba(var(--rgb),0.3),0 0 35px rgba(var(--rgb),0.75),0 0 55px rgba(var(--rgb),0.4)}}
+@media (prefers-reduced-motion:reduce){html.neon.beta-mode .og-vip{animation:none}}
+/* «Скільки коштує»: рамка, що біжить, і кнопка — теж кольору розділу */
+html.neon.beta-mode .ku-cost:not(.ku-open) .ku-cb{box-shadow:0 0 26px rgba(var(--sec),0.38),0 10px 24px rgba(0,0,0,0.3)}
+html.neon.beta-mode .ku-cb::before{background:conic-gradient(rgb(var(--sec)),rgba(var(--sec),0.15) 26%,rgba(var(--sec),0.15) 38%,rgb(var(--sec)) 52%,rgba(var(--sec),0.15) 78%,rgba(var(--sec),0.15) 88%,rgb(var(--sec)))}
+html.neon.beta-mode .ku-cost:not(.ku-open) .ku-ci{background:radial-gradient(circle at 38px 38px,rgba(var(--sec),0.16),transparent 130px),#0f1c33}
+html.neon.beta-mode .ku-show{background:linear-gradient(100deg,#FFD9C6,#FFBFA0 45%,#FF9C74)}
+html.neon.beta-mode .kv-doc .kv-p{color:rgb(var(--sec))}
