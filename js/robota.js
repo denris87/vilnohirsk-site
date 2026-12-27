@@ -20,7 +20,6 @@ const RB_ASK = [
   ['Досвід роботи', 'star', ['Без досвіду', 'До 1 року', '1–3 роки', '3–5 років', 'Понад 5 років']],
   ['Освіта', 'study', ['Середня', 'Профтехосвіта', 'Коледж', 'Неповна вища', 'Вища']],
   ['Можу почати', 'week', ['Одразу', 'За тиждень', 'За два тижні', 'За місяць', 'Домовимося']],
-  ['Де працювати', 'pin', ['Вільногірськ', 'Інші міста', 'Відрядження', 'Переїзд'], true],
   ['Навички', 'spark', ["Комп'ютер", 'Каса', 'Продажі', 'Робота з людьми', 'Документи', 'Склад і облік', 'Соцмережі', 'Англійська'], true],
   ['Додатково', 'list', ['Медична книжка', 'Власне авто', 'Свій інструмент', 'Рекомендації', 'Швидко вчуся', 'Без шкідливих звичок'], true],
   ['Водійські права', 'car', ['A', 'B', 'C', 'D', 'E'], true],
@@ -136,7 +135,7 @@ function rbAds(list) {
 
 // ---- Форма резюме ----
 // Скрипт таблиці знає два поля: «зайнятість» і «розповідь». Вибране складаємо в них щоразу, як людина щось змінила чи форму очищено
-const rbLow = v => /^(?!Вільногірськ)[А-ЯІЇЄҐ]/.test(v) ? v.charAt(0).toLowerCase() + v.slice(1) : v;
+const rbLow = v => /^[А-ЯІЇЄҐ]/.test(v) ? v.charAt(0).toLowerCase() + v.slice(1) : v;
 const rbTicks = box => Array.from(box.querySelectorAll('input')).filter(c => c.checked).map((c, i) => i ? rbLow(c.value) : c.value).join(', ');
 function rbFormSync(form, ev) {
   const all = q => Array.from(form.querySelectorAll(q)), plan = all('.rb-plan input'), any = plan[plan.length - 1];
@@ -166,7 +165,7 @@ function rbStatic() {
   document.head.insertAdjacentHTML('beforeend', '<style>html.kab .kb-news .kb-tile:first-child{grid-column:1/-1}html.kab .kb-news [data-kind="seek"] b{white-space:normal}'
     // Форма резюме: списки згорнуті, варіанти з галочками випадають поверх форми — вона не довшає; на картці — не більш як два рядки зайнятості
     + '.rb-g{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:14px}.rb-g>.form-label{grid-column:1/-1}.rb-w{position:relative}'
-    + '.rb-f{min-width:0}.rb-f small{display:block;overflow:hidden;font-size:12px;font-weight:700;line-height:15px;white-space:nowrap;color:rgba(255,255,255,0.7)}'
+    + '.rb-f{min-width:0}.rb-g>.rb-f:last-child:nth-child(even){grid-column:1/-1}.rb-f small{display:block;overflow:hidden;font-size:12px;font-weight:700;line-height:15px;white-space:nowrap;color:rgba(255,255,255,0.7)}'
     + '.rb-dd summary{position:relative;display:flex;flex-direction:column;justify-content:center;list-style:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.rb-dd summary::-webkit-details-marker{display:none}'
     + '.rb-dd summary::after{content:"";position:absolute;right:13px;top:50%;width:0;height:0;margin-top:-2px;border:5px solid transparent;border-top-color:#fff;border-bottom:0}.rb-dd[open] summary::after{transform:rotate(180deg)}'
     + '.rb-v{display:block;overflow:hidden;font-size:16px;line-height:20px;letter-spacing:-0.1px;white-space:nowrap;text-overflow:ellipsis}.rb-plan .rb-v{white-space:normal}.rb-no .rb-v{color:rgba(255,255,255,0.5)}'
@@ -180,7 +179,7 @@ function rbStatic() {
     + '.rb-ch span::before{content:"";flex:0 0 18px;height:18px;margin-right:6px;box-sizing:border-box;border:1.5px solid rgba(255,255,255,0.45);border-radius:6px}.rb-one .rb-ch span::before{border-radius:50%}.rb-abc span{justify-content:center;padding:5px 2px;font-size:16px}.rb-abc span::before{display:none}'
     + '.rb-ch input:checked+span{border-color:rgb(var(--rgb));background:rgba(var(--rgb),0.17);box-shadow:0 0 14px rgba(var(--rgb),0.4);color:#fff}'
     + '.rb-ch input:checked+span::before{border-color:rgb(var(--rgb));background:rgb(var(--rgb)) url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 12 12\'%3E%3Cpath d=\'M2.200 6.400l2.500 2.500 5-5.600\' fill=\'none\' stroke=\'%2306241a\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E") center/13px no-repeat}'
-    + '.rb-ch input:focus-visible+span,.rb-dd summary:focus-visible{outline:2px solid #fff;outline-offset:2px}'
+    + '.rb-ch input:focus-visible+span,.rb-dd summary:focus-visible{outline:2px solid #fff;outline-offset:2px}.rb-dd[open] summary{outline:0}'
     + '@media (max-width:345px){.rb-plan.rb-no .rb-v,.rb-f .rb-v{font-size:14px;letter-spacing:-0.4px}.rb-f small{font-size:11px;letter-spacing:-0.2px}html.neon .nb-form .rb-f summary{padding-right:19px}.rb-f summary::after{right:7px}}'
     + '.rb-em{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}</style>');
   const tile = $('#tile-home .th-tile[data-tab="jobs-tab"]'), name = tile && tile.querySelector('.th-l');
