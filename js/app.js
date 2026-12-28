@@ -6730,7 +6730,7 @@ async function loadBusesData(){
 // Відкрити для всіх: BB_NEW → NX і прибрати старе — гілку в loadBlaBlaCarData, switchBlaBlaList, submitBlaBlaForm, updateBlaBlaToggleCounts,
 // fillRideTimes, syncRideTimeTo, rideTimeOptions, nxRide й nxRidesHtml (rozdily.js), розмітку #blablacar і форми в index.html, стилі .blabla-…
 // =========================================================================
-const BB_HOME = 'Вільногірськ', BB_QUICK = ['Кам’янське', 'Дніпро', 'П’ятихатки', 'Верхівцеве']; // швидкі кнопки — куди з міста їздять найчастіше
+const BB_HOME = 'Вільногірськ', BB_QUICK = [BB_HOME, 'Кам’янське', 'Дніпро', 'П’ятихатки', 'Верхівцеве']; // швидкі кнопки — звідки й куди їздять найчастіше
 // Місто → родовий відмінок («з Дніпра»); ті, що є в електричок, автобусів і поїздів, — звідти
 const BB_GEN = Object.assign({ 'Кременчук': 'Кременчука', 'Полтава': 'Полтави', 'Кропивницький': 'Кропивницького', 'Черкаси': 'Черкас', 'Олександрія': 'Олександрії', 'Павлоград': 'Павлограда',
   'Нікополь': 'Нікополя', 'Миколаїв': 'Миколаєва', 'Вінниця': 'Вінниці', 'Синельникове': 'Синельникового', 'Божедарівка': 'Божедарівки' }, TB_TO, TRAIN_TO_GEN);
@@ -6892,7 +6892,7 @@ function bbFormInit(form) {
   const word = 'required maxlength="30" pattern=".*\\S.*" autocomplete="off"';
   form.innerHTML = `<input type="hidden" id="input-type" value="driver"><input type="hidden" id="input-date">
     <div class="form-group"><div class="bb-ab">
-      <div><label class="form-label" for="input-from">Звідки</label><input type="text" class="form-input" id="input-from" value="${BB_HOME}" placeholder="${BB_HOME}" ${word}></div>
+      <div><label class="form-label" for="input-from">Звідки</label><input type="text" class="form-input" id="input-from" placeholder="Місто" ${word}></div>
       <button type="button" class="bb-sw" data-bb="swap" aria-label="Поміняти місцями «Звідки» й «Куди»"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h15M15 4.5l4 4-4 4M20 15.5H5M9 11.5l-4 4 4 4"/></svg></button>
       <div><label class="form-label" for="input-to">Куди</label><input type="text" class="form-input" id="input-to" placeholder="Місто" ${word}></div></div>
       <div class="bb-ch" role="group" aria-label="Швидкий вибір міста">${BB_QUICK.map(c => `<button type="button" data-bb="${c}">${c}</button>`).join('')}</div>
@@ -6912,23 +6912,34 @@ function bbFormInit(form) {
   form.addEventListener('input', bbFormSync);
   form.addEventListener('change', bbFormSync);
   form.addEventListener('reset', () => { delete form.dataset.seats; bbEl('bb-bad').hidden = true; });
+  // Захист від збільшення подвійним дотиком (index.html) глушить дотики, частіші за 0,35 с, — а «Вільногірськ», «Дніпро», «Завтра» натискають швидко
+  form.addEventListener('touchend', (e) => { if (e.target.closest('.bb-ch,.bb-s,.bb-sw')) e.stopPropagation(); });
+  // Де курсор — у «Звідки» чи «Куди» (дотик до самої кнопки міста не рахується): туди й стане обране місто
+  form.addEventListener('focusin', (e) => { if (e.target.tagName !== 'BUTTON') form.dataset.aim = e.target.id; });
   form.addEventListener('click', (e) => {
     const b = e.target.closest('[data-bb]'), from = bbEl('input-from'), to = bbEl('input-to');
     if (!b) return;
     if (b.dataset.bb === 'swap') { const v = from.value; from.value = to.value; to.value = v; }
-    else {
-      const other = bbHome(to.value) && !bbHome(from.value) ? from : to, home = other === from ? to : from; // місто стає туди, де не Вільногірськ
-      other.value = b.dataset.bb;
-      if (!home.value.trim()) home.value = BB_HOME;
-    }
+    else bbPut(b.dataset.bb, from, to, form.dataset.aim);
+    delete form.dataset.aim;
     form.dataset.draft = '1';
     bbFormSync({ type: 'change' });
   });
   bbEl('input-to').addEventListener('invalid', () => { bbWay(true); });
 }
+// Кнопка міста. Воно вже обране — повторний дотик його прибирає. Інакше стає туди, де його почали писати, або в порожнє поле
+// (спершу — де був курсор, далі «Звідки», «Куди»), а коли заповнені обидва — замість того, що не Вільногірськ
+function bbPut(city, from, to, aim) {
+  const two = [from, to], same = two.find(f => bbCity(f.value) === city);
+  if (same) { same.value = ''; return; }
+  const begun = (f) => { const k = bbKey(f.value); return !!k && Object.keys(BB_CITY).some(w => BB_CITY[w] === city && w.startsWith(k)); };
+  const free = two.filter(f => !f.value.trim());
+  (two.find(begun) || free.find(f => f.id === aim) || free[0] || (bbHome(to.value) && !bbHome(from.value) ? from : to)).value = city;
+}
 // Форму відкрили: порожню — з початковими значеннями, а недописану — такою, якою її лишили
 function bbFormReady() {
   const form = bbEl('custom-blabla-form');
+  delete form.dataset.aim;
   if (!form.dataset.draft || !bbEl('input-day').options.length) fillRideDate();
   if (!form.dataset.seats) form.querySelector(`[name="bbseats"][value="${BB_FORM[bbEl('input-type').value][4]}"]`).checked = true;
   bbFormSync();
@@ -6973,7 +6984,7 @@ function bbWay(show) {
   const why = !from || !to ? '' : !a && !b ? 'Тут лише поїздки з Вільногірська або до нього' : (a && b) || from === to ? 'Звідки й куди — те саме місто' : '';
   bbEl('input-to').setCustomValidity(why);
   if (!why || show) { bad.textContent = why; bad.hidden = !why; }
-  document.querySelectorAll('.bb-ch button').forEach(c => { c.setAttribute('aria-pressed', c.dataset.bb === (b && !a ? from : to)); });
+  document.querySelectorAll('.bb-ch button').forEach(c => { c.setAttribute('aria-pressed', c.dataset.bb === from || c.dataset.bb === to); });
 }
 async function bbSend(event) {
   event.preventDefault();

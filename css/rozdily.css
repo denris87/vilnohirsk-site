@@ -937,8 +937,9 @@ html.neon .bb-ab{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,
 html.neon .bb-ab .form-label{display:block}
 html.neon .bb-sw{-webkit-appearance:none;appearance:none;display:flex;align-items:center;justify-content:center;height:48px;margin:0;padding:0;border:1.5px solid rgba(var(--rgb),0.42);border-radius:14px;background:rgba(var(--rgb),0.2);color:rgb(var(--rgb));cursor:pointer;-webkit-tap-highlight-color:transparent}
 html.neon .bb-sw svg{width:23px;height:23px}
-html.neon .bb-ch{display:grid;grid-template-columns:repeat(4,auto);gap:6px;margin-top:8px}
-html.neon .bb-ch button{-webkit-appearance:none;appearance:none;min-height:40px;margin:0;padding:4px 5px;border:1.5px solid rgba(var(--rgb),0.42);border-radius:13px;background:#0a1425;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.neon .bb-ch{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:8px} /* три в ряд і дві під ними, краї рівні */
+html.neon .bb-ch button{-webkit-appearance:none;appearance:none;grid-column:span 2;min-height:40px;margin:0;padding:4px 5px;border:1.5px solid rgba(var(--rgb),0.42);border-radius:13px;background:#0a1425;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.neon .bb-ch button:nth-child(n+4){grid-column:span 3}
 html.neon .bb-ch [aria-pressed="true"],html.neon .bb-s input:checked+span{border-color:rgb(var(--rgb));background:rgba(var(--rgb),0.24);box-shadow:0 0 12px rgba(var(--rgb),0.42)}
 html.neon .bb-bad{margin:8px 2px 0;text-wrap:balance;font-size:14px;font-weight:700;line-height:1.35;color:#ff9a9a}
 html.neon .bb-s{display:grid;gap:7px}
@@ -976,8 +977,7 @@ html.neon .bb-go span{display:block;overflow:hidden;white-space:nowrap;text-over
   html.neon .bb-ask{padding:8px;font-size:12px}
   html.neon .bb-ask b{font-size:13.5px}
 }
-@media (max-width:413px){html.neon .bb-ch{gap:5px}html.neon .bb-ch button{font-size:13px}}
-@media (max-width:389px){html.neon .bb-ch button{padding:4px 3px;letter-spacing:-0.2px}html.neon .bb-ab{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);gap:6px}}
+@media (max-width:389px){html.neon .bb-ch button{padding:4px 3px;font-size:13px}html.neon .bb-ab{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);gap:6px}}
 @media (max-width:374px){html.neon .bb-ab{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)}html.neon .nb-form .bb-ab .form-input{padding-left:8px;padding-right:4px}}
 /* Найвужчі: «Звідки» й «Куди» — одне під одним, ⇄ збоку на обидва поля */
 @media (max-width:359px){
@@ -987,4 +987,4 @@ html.neon .bb-go span{display:block;overflow:hidden;white-space:nowrap;text-over
   html.neon .bb-sw svg{transform:rotate(90deg)}
 }
 @media (max-width:359px){html.neon .bb-2.bb-me{grid-template-columns:minmax(0,1fr);gap:0}html.neon .bb-seg button{font-size:13px}}
-@media (max-width:374px){html.neon .bb-ch{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}html.neon .bb-ch button{font-size:13.5px;letter-spacing:0}}
+@media (max-width:359px){html.neon .bb-ch button,html.neon .bb-ch button:nth-child(n+4){grid-column:span 3;font-size:13.5px}html.neon .bb-ch button:first-child{grid-column:span 6}}
