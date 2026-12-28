@@ -1250,14 +1250,8 @@ let trainsTileTomorrow = null;   // рейси, що курсуватимуть 
 let trainsTileDelays = {};       // номер рейсу (лише цифри) → затримка в хвилинах
 let svitloTileState = null;      // графік світла для плитки (null — вимкнено чи не завантажився)
 let svitloKnown = false;         // чи відомо вже, є графік чи немає: доки вантажиться — «завантажується», а не «не публікується»
-// «Графік світла» після ревізії 28.12.2026 — поки що лише в беті (?tiles=1). Відкрити для всіх: true, а старі гілки (і смугу) прибрати
-const SV_NEW = document.documentElement.classList.contains('beta-mode');
-// «Електрички» після ревізії 28.12.2026 — так само; нове — одним блоком перед loadTrainsData (tr…)
-const TR_NEW = NX && document.documentElement.classList.contains('beta-mode');
-// «Транспорт» (потяги й автобуси) після ревізії — так само; нове — одним блоком перед loadLongTrainsData (tp…, tb…)
-const TP_NEW = NX && document.documentElement.classList.contains('beta-mode');
-// «Попутники» після ревізії — так само; нове — одним блоком перед switchBlaBlaList (bb…), а крок форми в історії — після closeModalForm (fm…)
-const BB_NEW = NX && document.documentElement.classList.contains('beta-mode');
+// «Графік світла», «Електрички», «Транспорт» і «Попутники» після ревізії — для всіх з 29.12.2026
+const SV_NEW = true, TR_NEW = NX, TP_NEW = NX, BB_NEW = NX;
 
 function tileSourceTab(tabId) {
   return document.querySelector(`.tab-btn[onclick*="'${tabId}'"], .tab-alert[onclick*="'${tabId}'"]`);
@@ -6785,7 +6779,7 @@ function bbSet(d) {
 // Поїздки за днями й часом, минулі — наприкінці: { x, id, kind, day, at — початок, past — час уже минув }. Учорашня, що ще триває («23:30 – 00:30»), — у «Сьогодні»
 function bbRides() {
   const now = kyivWallNow(), today = getKyivDateISO();
-  return bbAdded.concat(bbList || []).filter(x => !bbGone.has(String(x._id)) && !rideExpired(x, now) && (bbHome(x.from) || bbHome(x.to))).map(x => {
+  return bbAdded.concat(bbList || []).filter(x => !bbGone.has(String(x._id)) && !rideExpired(x, now)).map(x => {
     const d = parseScheduleDate(x.date), t = (String(x.time || '').match(/\d{1,2}:\d{2}/g) || []).map(ltdMinOf), a = t.length ? t[0] : null, z = t.length ? t[t.length - 1] : null;
     const base = d ? Date.UTC(+d.iso.slice(0, 4), d.iso.slice(5, 7) - 1, +d.iso.slice(8)) : 0, end = base + (z + (z < a ? 1440 : 0)) * 60000;
     return { x, id: String(x._id), kind: x.type === 'passenger' ? 'passenger' : 'driver', day: !d ? '9' : d.iso < today ? today : d.iso, at: base + (a == null ? 1439 : a) * 60000, past: !!d && a != null && now > end };
@@ -6804,9 +6798,9 @@ function bbRender() {
   try { bbTile(rows); } catch (e) { logSectionError('плитка «Попутники»', e); }
   try { bbSection(rows, n); } catch (e) { logSectionError('попутники', e); }
 }
-// Плитка: найближча поїздка — «завтра 07:00» і «→ Кривий Ріг»
+// Плитка: найближча поїздка з Вільногірська чи до нього — «завтра 07:00» і «→ Кривий Ріг». Поїздки між іншими містами — у списку й у числі
 function bbTile(rows) {
-  const el = document.querySelector('#tile-home [data-tab="blablacar"] .th-d'), r = rows.find(z => !z.past && z.day !== '9');
+  const el = document.querySelector('#tile-home [data-tab="blablacar"] .th-d'), r = rows.find(z => !z.past && z.day !== '9' && (bbHome(z.x.from) || bbHome(z.x.to)));
   if (!el) return;
   if (!el.dataset.t) el.dataset.t = el.innerHTML;
   let html = el.dataset.t;
@@ -6978,10 +6972,10 @@ function bbTimes() {
   fill(from, 'з', min);
   fill(bbEl('input-time-to'), 'до', from.value ? ltdMinOf(from.value) + 30 : min + 30);
 }
-// Маршрут: одне з міст — Вільногірськ. show — людина дописала поле чи надсилає форму (поки друкує, не заважаємо)
+// Маршрут: між будь-якими містами, аби не те саме двічі. show — людина дописала поле чи надсилає форму (поки друкує, не заважаємо)
 function bbWay(show) {
-  const from = bbCity(bbEl('input-from').value), to = bbCity(bbEl('input-to').value), a = bbHome(from), b = bbHome(to), bad = bbEl('bb-bad');
-  const why = !from || !to ? '' : !a && !b ? 'Тут лише поїздки з Вільногірська або до нього' : (a && b) || from === to ? 'Звідки й куди — те саме місто' : '';
+  const from = bbCity(bbEl('input-from').value), to = bbCity(bbEl('input-to').value), bad = bbEl('bb-bad');
+  const why = from && to && (from === to || (bbHome(from) && bbHome(to))) ? 'Звідки й куди — те саме місто' : '';
   bbEl('input-to').setCustomValidity(why);
   if (!why || show) { bad.textContent = why; bad.hidden = !why; }
   document.querySelectorAll('.bb-ch button').forEach(c => { c.setAttribute('aria-pressed', c.dataset.bb === from || c.dataset.bb === to); });
