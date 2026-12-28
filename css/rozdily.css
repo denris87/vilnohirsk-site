@@ -819,7 +819,11 @@ html.neon .tr-f:empty{padding:0}
   html.neon .tr-s{font-size:15px}
   html.neon .tr-d{padding:13px 12px}
 }
+/* Плитка на головній у дні зі змінами: поруч зі значком «7 змін» напрямок має вміститись увесь — поступається іконка (на найвужчих — слово «змін») */
+@media (min-width:360px) and (max-width:1099px){html.neon .tile-home .tr-pill .th-bd-cap>svg.nx{display:none!important}}
+@media (min-width:341px) and (max-width:359px){html.neon .tr-pill .th-pill-more{display:none}}
 @media (max-width:374px){
+  html.neon .tr-pill #th-trains-cap{font-size:10px}
   html.neon .tr-c{padding:9px 9px 8px}
   html.neon .tr-n{padding:3px 6px;font-size:13px}
   html.neon .tr-t{font-size:19.5px}

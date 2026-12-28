@@ -1478,7 +1478,7 @@ function syncTileHome() {
     const box = tile.querySelector('.th-badges');
     if (!box) return;
     const html = tile.dataset.merge ? tileMergeBadgesHtml(tile.dataset.merge, tile) : tileBadgesHtml(tile.dataset.tab, tile);
-    if (box.dataset.v !== html) { box.dataset.v = html; box.innerHTML = html; }
+    if (box.dataset.v !== html) { box.dataset.v = html; box.innerHTML = html; if (TR_NEW && tile.dataset.tab === 'trains') tile.classList.toggle('tr-pill', !!html); }
   });
   // Шторку закрили не з плитки (напр. повторним викликом) — прибираємо й екран розділу
   if (document.documentElement.classList.contains('section-open') && !document.documentElement.classList.contains('cabinet-open') && !document.querySelector('.alert-drawer.open, .main-list-widget.open, .shopping-drawer.open')) {
@@ -1554,7 +1554,8 @@ function trainsBoard(u) {
     const f = u.tomorrow;
     if (!f) return { cap: cap('електрички'), num: '--:--', foot: 'сьогодні більше немає',
       side: '<span class="th-side-h">З Вільногірська</span><span class="th-tr-none">Сьогодні електричок більше немає</span>' };
-    return { cap: cap(escapeHTML(trainsToText(f.to)), '', '&nbsp;· завтра'), num: f.time, foot: 'сьогодні більше немає',
+    const pill = TR_NEW && trData.trains.some(x => x && trFresh(x).length); // поруч із напрямком стоїть «7 змін» — «завтра» туди вже не вміщається: пишемо під часом
+    return { cap: cap(escapeHTML(trainsToText(f.to)), '', pill ? '' : '&nbsp;· завтра'), num: f.time, foot: pill ? 'завтра перша' : 'сьогодні більше немає',
       side: `<span class="th-side-h">З Вільногірська</span><span class="th-tr-none">Сьогодні електричок більше немає · завтра перша о ${f.time}</span>` };
   }
   const t0 = u.next[0], t1 = u.next[1], left = t0.t + t0.delay - u.nowMin, to = escapeHTML(trainsToText(t0.to));
