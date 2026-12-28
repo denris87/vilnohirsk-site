@@ -507,7 +507,7 @@ function kbDrawPush(at) {
 
 // ---- Дії. true — оброблено тут, решту робить app.js (cabAction) ----
 function kbAction(act, btn) {
-  if (act === 'kb-light') { if (svitloTileState) openSvitloModal(); else showToast('Графік відключень зараз не публікується', 'info'); }
+  if (act === 'kb-light') tileAction('svitlo');
   else if (act === 'kb-q') { kbPick = !kbPick; kbRender(); }
   else if (act === 'kb-q-set') { kbPick = false; kbQueueSet(btn.dataset.id); kbRender(); }
   else if (act === 'kb-topic') { const id = btn.dataset.cat, d = cabPushDraft || []; cabPushDraft = d.includes(id) ? d.filter(x => x !== id) : d.concat(id); cabPushConfirmOff = false; kbRender(); }
