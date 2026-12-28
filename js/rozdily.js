@@ -74,18 +74,6 @@ function nxRules(html) {
 }
 function nxEmpty(icon, text) { return `<div class="nb nb-empty">${ogIcon(icon)}<span>${escapeHTML(text)}</span></div>`; }
 const NX_TG = '<a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a>';
-// «П'ятихатки-Пас. → Дніпро-Гол.» — звідки й куди окремими рядками: назви великі й не розриваються посередині
-// Рейси й автобуси парами: на телефоні пара стоїть в один ряд, розклад відкритого рейсу — під нею на всю ширину.
-// Старий («КУРСУЄ до …») і новий розклад одного поїзда — завжди поруч. rows: [{ n: номер, route, h: розмітка }]
-function nxPairs(rows) {
-  const twins = (a, b) => !!a && !!b && (a.n ? a.n === b.n || (a.route === b.route && /train-ending/.test(a.h) && /train-new/.test(b.h)) : false);
-  let h = '';
-  for (let i = 0; i < rows.length; i += 1) {
-    const two = rows[i + 1] && (twins(rows[i], rows[i + 1]) || !twins(rows[i + 1], rows[i + 2]));
-    h += `<div class="nx-two">${rows[i].h}${two ? rows[++i].h : ''}</div>`;
-  }
-  return h;
-}
 // Лише для ширших екранів (.nx-full) — на телефоні карток дві в ряд, і довге там коротшає.
 // Поточний рік на плашці: «до 25 грудня включно»
 function nxYear(text) { return escapeHTML(text).replace(new RegExp(' ' + getKyivNow().getFullYear() + '(?= |$)'), m => `<span class="nx-full">${m}</span>`); }
@@ -105,25 +93,6 @@ const NX_FORMS = [['товариство з обмеженою відповід�
 function nxFirm(text) {
   const f = NX_FORMS.find(x => x[0].test(text)), head = f ? text.match(f[0])[0] : '';
   return (f ? `<span class="nx-full">${escapeHTML(head)}</span><span class="nx-short">${f[1]}</span>` : '') + nxSoft(escapeHTML(text.slice(head.length)));
-}
-function nxRouteHtml(html) {
-  const m = String(html).match(/^(.+?)\s*([→⇄])\s*(.+)$/), via = !m && String(html).match(/^(.+?)\s+(\([^)]+\))$/);
-  return m ? `<span>${m[1]}</span><span><i>${m[2]}</i> ${m[3]}</span>` : via ? `<span>${via[1]}</span><span>${via[2]}</span>` : `<span>${html}</span>`;
-}
-
-// ---- Попутники ----
-function nxRide(x, driver) {
-  const time = ogClean(x.time).replace(/\s*[-–—]\s*/g, ' – '), n = ogClean(x.seats);
-  return `<article class="nb nb-ride" style="--rgb:${NX_RGB.blablacar}">
-    <div class="nb-top"><h3><span>${nxSoft(escapeHTML(ogClean(x.from)))}</span> <span><i>→</i> ${nxSoft(escapeHTML(ogClean(x.to)))}${x.isNewItem ? NEW_BADGE_HTML : ''}</span></h3>${driver ? `<span class="og-price">${x.price > 0 ? ogMoney(x.price + ' грн') : 'Договірна'}</span>` : ''}</div>
-    <div class="nb-when"><span>${ogIcon('week')}${escapeHTML(rideDateText(x.date))}</span><span>${ogIcon('time')}${escapeHTML(time)}</span></div>
-    <div class="nb-who"><span>${ogIcon('user')}${escapeHTML(ogClean(x.name))}</span>${n ? `<span>${driver ? 'Місць' : 'Потрібно місць'}: <b>${escapeHTML(n)}</b></span>` : ''}</div>
-    ${ogClean(x.comment) ? `<p class="nb-say">${escapeHTML(ogClean(x.comment))}</p>` : ''}
-    <div class="nb-calls">${ogCallsHtml(x.phone)}</div>
-  </article>`;
-}
-function nxRidesHtml(list, driver) {
-  return list.length ? `<div class="nb-list nb-two">${list.map(x => nxRide(x, driver)).join('')}</div>` : nxEmpty(driver ? 'car' : 'user', driver ? 'Пропозицій немає' : 'Запитів немає');
 }
 
 // ---- Новини, афіші, фото міста ----
@@ -244,23 +213,12 @@ function nxStatic() {
   put('#flea-market-tab>div:nth-child(2)', `<div class="nb nb-tip"><b>Продали товар?</b> Видаліть оголошення самі: «Мій кабінет» → «Мої оголошення».<br>Старі оголошення, подані без входу, — напишіть нам у Telegram ${NX_TG} і вкажіть назву товару.</div>`);
   put('#jobs-tab>div:first-child', add('Додати вакансію', "openModalForm('custom-job-form', 'job-modal')"));
   put('#jobs-tab>div:nth-child(2)', '<div class="nb-note">Актуальні вакансії у Вільногірську</div>');
-  const ride = (kind, icon, title, sub) => `<button type="button" class="nb-big" style="--rgb:${NX_RGB.blablacar}" onclick="openModalForm('custom-blabla-form', 'blabla-modal'); document.getElementById('input-type').value='${kind}';">${ogIcon(icon)}<span>${title}<small>${sub}</small></span></button>`;
-  put('#blablacar .blabla-actions', ride('driver', 'car', 'Ти водій', 'Запропонувати') + ride('passenger', 'user', 'Ти пасажир', 'Знайти місце'));
-  put('#blablacar>div:last-child', `<div class="nb-note">Для видалення оголошення пишіть: ${NX_TG}</div>`);
   put('#alert-volunteers>div:first-child', `<div class="nb-note">Тут публікуються перевірені збори від місцевих волонтерів. Підтримуйте ЗСУ! ${NX_FLAG}</div>`);
   put('#alert-promos>div:first-child', `<div class="nb nb-tip">Бажаєте додати гарячу акцію вашого закладу?<br>Пишіть нам у Telegram: ${NX_TG}</div>`);
   put('#alert-promos>div:nth-child(2)', '<div class="nb-note">Гарячі знижки та пропозиції нашого міста</div>');
   put('#alert-phoenix>div:first-child', '<div class="nb nb-tip">Інформація про зниклих безвісти героїв нашого міста (зі згоди рідних).<br>Для розміщення анкети пишіть: <a href="https://t.me/Anastasia_Krasulia" target="_blank" rel="noopener">@Anastasia_Krasulia</a></div>');
   put('#phoenix-search-box .phoenix-search-ico', ogIcon('search'));
   put('#city-guide-tab .pb-report-note', `Номер не відповідає або людина більше не надає цю послугу? Напишіть нам у ${NX_TG} і <b>обовʼязково вкажіть сам номер</b> — так ми знайдемо його в базі й виправимо швидше.`);
-  // Електрички: «Зміни у розкладі» й два спокійні повідомлення (числа й дати підставляє app.js)
-  const chg = $('#trains-changes-banner');
-  if (chg) {
-    chg.style.cssText = 'display:none;--rgb:255,159,67'; chg.className = 'nb nb-chg';
-    chg.innerHTML = `<h3>${ogIcon('alert')}Зміни у розкладі</h3><p>Оновлено інформацію для рейсів:</p><div id="trains-changes-list"></div><small>Натисніть на рейс нижче для деталей</small>`;
-  }
-  [['#trains-sched-new .ok-ico', 'week'], ['#trains-changes-empty .ok-ico', 'week']].forEach(x => { const el = $(x[0]); if (el) el.innerHTML = ogIcon(x[1]); });
-  put('#btn-show-drivers', ogIcon('car') + ' Пропозиції водіїв'); put('#btn-show-passengers', ogIcon('user') + ' Запити пасажирів');
   // Форми подачі: колір свого розділу, ті самі слова без емодзі
   const forms = { 'blabla-modal': ['blablacar', 'car'], 'flea-modal': ['flea-market-tab', 'box'], 'lost-modal': ['lost-found-tab', 'search'], 'job-modal': ['jobs-tab', 'firm'], 'estate-modal': ['estate-tab', 'home'], 'promo-modal': ['alert-promos', 'tag'] };
   Object.keys(forms).forEach(id => {

@@ -96,13 +96,13 @@ document.addEventListener('touchend', function(e){
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js" integrity="sha384-+pxiN6T7yvpryuJmE1gM9PX7yQit15auDb+ZwwvJOd/4be2Cie5/IuVXgQb/S9du" crossorigin="anonymous" defer></script>
-<link rel="stylesheet" href="./css/styles.css?v=20261228sv">
+<link rel="stylesheet" href="./css/styles.css?v=20261229um">
 <link rel="stylesheet" href="./css/problems.css?v=20261223pb">
 <link rel="stylesheet" href="./css/komunalni.css?v=20261223ab">
 <link rel="stylesheet" href="./css/kvartplata.css?v=20261227kv">
 <link rel="stylesheet" href="./css/ogoloshennya.css?v=20261227tk">
 <link rel="stylesheet" href="./css/neon.css?v=20261227vr">
-<link rel="stylesheet" href="./css/rozdily.css?v=20261229ps">
+<link rel="stylesheet" href="./css/rozdily.css?v=20261229um">
 <link rel="stylesheet" href="./css/kabinet.css?v=20261227tk">
 <script>/* «Бонуси» за звернення — поки що лише в беті (?tiles=1): решта відвідувачів цих файлів не вантажить */(function(d){if(!d.documentElement.classList.contains('beta-mode'))return;var v='?v=20261228bn',l=d.createElement('link');l.rel='stylesheet';l.href='./css/bonusy.css'+v;d.head.appendChild(l);d.addEventListener('DOMContentLoaded',function(){var s=d.createElement('script');s.src='./js/bonusy.js'+v;d.body.appendChild(s)})})(document);</script>
 </head>
@@ -123,14 +123,7 @@ document.addEventListener('touchend', function(e){
     <div class="close-modal-btn" onclick="closeModalForm(null, 'blabla-modal')">&times;</div>
     <h3 class="form-title" id="form-modal-title">Додати поїздку</h3>
     <form id="custom-blabla-form" onsubmit="submitBlaBlaForm(event)">
-      <div class="form-group"><label class="form-label" id="label-name">Ім'я</label><input type="text" class="form-input" id="input-name" placeholder="Олександр" required maxlength="30"></div>
-      <div class="form-row"><div class="form-group"><label class="form-label">Звідки</label><input type="text" class="form-input" id="input-from" placeholder="Вільногірськ" required maxlength="20"></div><div class="form-group"><label class="form-label">Куди</label><input type="text" class="form-input" id="input-to" placeholder="Дніпро" required maxlength="20"></div></div>
-      <div class="form-group"><label class="form-label" for="input-day">Дата поїздки</label><div style="display: flex; gap: 10px; align-items: center; width: 100%;"><select class="form-input" id="input-day" style="flex:1;" required onchange="syncRideDate()" aria-label="Число"><option value="">Число</option></select><select class="form-input" id="input-month" style="flex:1.6;" required onchange="syncRideDate()" aria-label="Місяць"><option value="">Місяць</option></select></div><input type="hidden" id="input-date"><span class="ride-date-hint" id="input-date-hint" aria-live="polite"></span></div>
-      <div class="form-group"><label class="form-label" id="label-time" for="input-time-from">Час відправлення</label><div style="display: flex; gap: 10px; align-items: center; width: 100%;"><select class="form-input" id="input-time-from" style="flex:1;" required onchange="syncRideTimeTo()" aria-label="Час відправлення, з"><option value="">--:--</option></select><span style="color: rgba(255,255,255,0.5); font-weight: bold;">-</span><select class="form-input" id="input-time-to" style="flex:1;" aria-label="Час відправлення, до (необов'язково)"><option value="">--:--</option></select></div></div>
-      <div class="form-row"><div class="form-group"><label class="form-label" id="label-seats">Вільних місць</label><select class="form-input" id="input-seats" required><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></div><div class="form-group" id="group-price"><label class="form-label">Ціна (грн)</label><input type="tel" class="form-input" id="input-price" placeholder="150" maxlength="6" inputmode="numeric" autocomplete="off" oninput="if (/\D/.test(this.value)) this.value = this.value.replace(/\D/g, '')"></div></div>
-      <div class="form-group"><label class="form-label">Номер телефону</label><input type="tel" class="form-input" id="input-phone" pattern="^\+380[0-9]{9}$" value="+380" placeholder="+380971234567" required oninput="formatUAPhone(this)"></div>
-      <div class="form-group"><label class="form-label">Коментар</label><textarea class="form-input" id="input-comment" rows="2"></textarea></div>
-      <input type="hidden" id="input-type" value="">
+      <!-- Поля — у js/app.js (bbFormInit): у водія й пасажира вони різні -->
       <div class="form-group captcha-group"><label class="form-label captcha-label">🤖 Анти-спам: скільки буде <b class="captcha-expression captcha-expr" translate="no"></b> ?</label><input type="tel" class="form-input captcha-input" required placeholder="Введіть відповідь" inputmode="numeric" autocomplete="off" oninput="if (/\D/.test(this.value)) this.value = this.value.replace(/\D/g, '')"><input type="hidden" class="captcha-answer"></div>
       <button type="submit" class="form-submit-btn driver" id="form-submit-btn">Опублікувати</button>
       <p class="form-note">📣 Поїздка також з'явиться в Telegram-чаті попуток <a href="https://t.me/blablacarvln" target="_blank" rel="noopener">@blablacarvln</a> разом із номером телефону. З сайту й чату вона зникне сама: якщо вказано час «з … до …» — через годину після його кінця, а якщо лише час відправлення — опівночі.</p>
@@ -442,44 +435,13 @@ document.addEventListener('touchend', function(e){
           <div id="city-map" class="city-map"></div>
         </div>
         <div id="trains" class="content-section">
-            <!-- Затримки електричок: картки (Укрзалізниця, «Адмінка ВО», data/delays.yaml) -->
+            <!-- Затримки електричок: картки (Укрзалізниця, «Адмінка ВО») -->
             <div id="trains-delays-banner" class="uzc-panel" style="display:none;"></div>
-            <!-- Баннер изменений и отмен в розкладі електричок -->
-            <div id="trains-changes-banner" style="display: none; margin-bottom: 12px; background: linear-gradient(135deg, rgba(255, 159, 67, 0.15), rgba(255, 51, 102, 0.15)); border: 1px solid rgba(255, 159, 67, 0.4); border-radius: 12px; padding: 10px; text-align: center; box-shadow: 0 4px 15px rgba(255, 51, 102, 0.15);">
-                <div style="font-size: 12px; font-weight: 800; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: flex; align-items: center; justify-content: center; gap: 6px;">
-                    <span style="font-size: 14px;">⚠️</span> Зміни у розкладі
-                </div>
-                <div style="font-size: 11px; color: rgba(255,255,255,0.9); line-height: 1.4; margin-bottom: 8px;">Оновлено інформацію для рейсів:</div>
-                <div id="trains-changes-list" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 8px;"></div>
-                <div style="font-size: 9px; color: rgba(255,255,255,0.5); font-weight: 600; text-transform: uppercase;">👇 Натисніть на рейс нижче для деталей</div>
-            </div>
-            <!-- Новий розклад з певної дати (поля from / until у schedule.yaml), доки він ще не діє — замість «змін немає» -->
-            <div id="trains-sched-new" class="trains-status-ok sched" style="display:none;">
-              <span class="ok-ico">📆</span>
-              <span class="ok-txt"><span class="ok-title"></span><span class="ok-sub"></span></span>
-            </div>
-            <!-- Статус «змін у розкладі немає» (показується, коли немає змін) -->
-            <div id="trains-changes-empty" class="trains-status-ok" style="display:none;">
-              <span class="ok-ico">📅</span>
-              <span class="ok-txt"><span class="ok-title">Розклад актуальний</span><span class="ok-sub">Змін наразі немає — усе за планом</span></span>
-            </div>
             <div id="list" class="empty-msg">Завантаження...</div>
         </div>
         <div id="long-trains" class="content-section"><div id="lt-delays" class="lt-delays" hidden></div><div id="long-trains-list" class="empty-msg">Завантаження...</div></div>
         <div id="buses" class="content-section"><div id="buses-list" class="empty-msg">Завантаження...</div></div>
-        <div id="blablacar" class="content-section">
-          <div class="blabla-actions">
-            <button class="blabla-btn btn-driver" onclick="openModalForm('custom-blabla-form', 'blabla-modal'); document.getElementById('input-type').value='driver';">🚗 Ти водій<span class="blabla-subtext">Запропонувати</span></button>
-            <button class="blabla-btn btn-passenger" onclick="openModalForm('custom-blabla-form', 'blabla-modal'); document.getElementById('input-type').value='passenger';">🧍 Ти пасажир<span class="blabla-subtext">Знайти місце</span></button>
-          </div>
-          <div class="blabla-toggle-container">
-            <button class="blabla-tab-btn active" id="btn-show-drivers" onclick="switchBlaBlaList('drivers')">🚘 Пропозиції водіїв</button>
-            <button class="blabla-tab-btn" id="btn-show-passengers" onclick="switchBlaBlaList('passengers')">🙋‍♂️ Запити пасажирів</button>
-          </div>
-          <div id="blabla-drivers-list"></div>
-          <div id="blabla-passengers-list" style="display: none;"></div>
-          <div style="text-align: center; padding: 15px 10px 5px 10px; font-size: 11px; color: rgba(255,255,255,0.6);">Для видалення оголошення пишіть: <b style="color:var(--time-green)">@vilnohirsk</b></div>
-        </div>
+        <div id="blablacar" class="content-section"><div class="empty-msg">Завантаження...</div></div>
       </div>
     </div>
 
@@ -510,9 +472,6 @@ document.addEventListener('touchend', function(e){
         <div id="fuel-widget" class="fuel-widget" style="display:none;"></div>
       </div>
     </div>
-
-    <!-- Графік відключень світла (дані з data/svitlo.yaml): смуга на всю ширину під датою й погодою -->
-    <div id="svitlo-widget" class="svitlo-widget svitlo-strip liquid-glass" style="display:none;"></div>
 
     <div class="market-group">
       <div class="tabs-wrapper">
@@ -641,10 +600,10 @@ document.addEventListener('touchend', function(e){
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-messaging-compat.js" defer></script>
 <script src="./js/ogoloshennya.js?v=20261227tk" defer></script>
-<script src="./js/rozdily.js?v=20261227vr" defer></script>
+<script src="./js/rozdily.js?v=20261229um" defer></script>
 <script src="./js/kabinet.js?v=20261228bb" defer></script>
 <script src="./js/robota.js?v=20261227tk" defer></script>
-<script src="./js/app.js?v=20261229pt" defer></script>
+<script src="./js/app.js?v=20261229um" defer></script>
 <script src="./js/problems.js?v=20261228bn" defer></script>
 <script src="./js/kvartplata.js?v=20261227kv" defer></script>
 <script src="./js/komunalni.js?v=20261227vr" defer></script>

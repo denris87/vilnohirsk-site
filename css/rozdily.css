@@ -82,55 +82,9 @@ html.neon .sec-fail-title{font-size:17px}
 html.neon .sec-fail-sub{font-size:14px}
 html.neon .sec-fail-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:16px;background:linear-gradient(135deg,#6fd6ff,#2aa5f5);box-shadow:0 0 18px rgba(56,189,248,0.6);font-size:16px;color:#04202f}
 
-/* ===== Електрички, потяги, автобуси ===== */
-html.neon .table-head{grid-template-columns:62px minmax(0,1fr) 64px;gap:0 10px;margin:2px 0 9px;padding:0 13px;border:0;font-size:12px;font-weight:700;letter-spacing:0.2px;text-transform:none;color:rgba(255,255,255,0.72)}
-html.neon .table-head>div:nth-child(2){justify-self:start}
-html.neon .table-head>div:last-child{justify-self:end}
-html.neon .train{--rgb:var(--sec);--c:rgb(var(--rgb));grid-template-columns:62px minmax(0,1fr) 64px;gap:0 10px;justify-items:stretch;min-height:66px;box-sizing:border-box;margin-bottom:11px;padding:11px 13px;border:1.5px solid rgba(var(--rgb),0.72);border-radius:18px;
-  background:radial-gradient(140px 90px at 0 0,rgba(var(--rgb),0.23),transparent),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.11),0 0 15px rgba(var(--rgb),0.3),0 6px 14px rgba(0,0,0,0.2);-webkit-tap-highlight-color:transparent;transition:transform 0.14s ease,box-shadow 0.2s ease}
-html.neon .train:hover{transform:none}
-html.neon .train:active{transform:scale(0.985)}
-@media (hover:hover){html.neon .train:hover{box-shadow:0 0 0 2px rgba(var(--rgb),0.26),0 0 26px rgba(var(--rgb),0.55),0 6px 14px rgba(0,0,0,0.2)}}
-html.neon .train.train-new{--rgb:0,255,156;border:1.5px solid rgba(var(--rgb),0.85);background:radial-gradient(140px 90px at 0 0,rgba(var(--rgb),0.23),transparent),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.13),0 0 17px rgba(var(--rgb),0.36),0 6px 14px rgba(0,0,0,0.2);animation:none}
-html.neon .train.train-ending{--rgb:255,107,107;border:1.5px solid rgba(var(--rgb),0.85);background:radial-gradient(140px 90px at 0 0,rgba(var(--rgb),0.23),transparent),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.13),0 0 17px rgba(var(--rgb),0.36),0 6px 14px rgba(0,0,0,0.2);animation:none}
-/* Найближча електричка — жовта й яскравіша; ті, що вже пройшли, — без сяйва */
-html.neon .train.nx-soon{--rgb:var(--sec);border-color:rgb(var(--rgb));box-shadow:0 0 0 2px rgba(var(--rgb),0.24),0 0 26px rgba(var(--rgb),0.6),0 6px 14px rgba(0,0,0,0.2)}
-html.neon .train.nx-passed{border-color:rgba(var(--rgb),0.38);background:#0f1c33;box-shadow:0 6px 14px rgba(0,0,0,0.2)}
-html.neon .train-num-box,html.neon .train.train-new .train-num-box,html.neon .train.train-ending .train-num-box,html.neon .train-num-box.has-changes{display:flex;align-items:center;justify-content:center;min-height:34px;box-sizing:border-box;padding:4px 5px;
-  border:1px solid rgba(var(--rgb),0.6);border-radius:11px;background:rgba(var(--rgb),0.14)!important;font-size:15px!important;font-weight:800;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums;color:#fff;animation:none}
-html.neon .train.nx-passed .train-num-box{border-color:rgba(var(--rgb),0.35)}
-html.neon #long-trains-list .train-num-box{padding:4px 1px;font-size:14px!important;letter-spacing:-0.2px;white-space:nowrap}
-html.neon .train:not(.train-ending) .train-num-box.has-changes{--rgb:255,159,67}
-html.neon .train-num-box .og-i{width:24px;height:24px;color:var(--c);filter:drop-shadow(0 0 5px rgba(var(--rgb),0.85))}
-html.neon .route-cell{display:contents}
-html.neon .train .train-num-box{grid-area:1/1}
-html.neon .train .route-text{grid-area:1/2;min-width:0}
-html.neon .train .time-val{grid-area:1/3}
-html.neon .route-text,html.neon .route-text.multi{padding:0;overflow:visible;font-size:15.5px;font-weight:700;line-height:1.3;text-align:left;white-space:normal;overflow-wrap:break-word}
-html.neon .route-text>span{display:block}
-html.neon .route-text>span span{font-size:13px!important}
-html.neon .route-text i{font-style:normal;color:var(--c)}
-html.neon .train.nx-passed .route-text{color:rgba(255,255,255,0.78)}
-html.neon .time-val,html.neon #long-trains-list .time-val{justify-self:end;font-size:20px;font-weight:800;line-height:1.15;text-align:right;color:#fff;text-shadow:0 0 12px rgba(var(--rgb),0.7)}
-html.neon .time-val.future{color:#3dff9a;text-shadow:0 0 12px rgba(0,255,128,0.55)}
-html.neon .time-val.soon{font-size:16.5px;color:rgb(var(--rgb));text-shadow:0 0 12px rgba(var(--rgb),0.7)}
-html.neon .time-val.passed{color:rgba(255,255,255,0.58);text-shadow:none}
-/* «НОВИЙ з …» і «КУРСУЄ до … включно» — рядком під рейсом, на всю ширину */
-html.neon .train-new-tag,html.neon .train-end-tag{grid-area:2/1/3/4;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:2px 6px;max-width:none;box-sizing:border-box;margin-top:10px;padding:9px 0 0;border-top:1px solid rgba(var(--rgb),0.35);border-radius:0;background:none;box-shadow:none;font-size:13.5px;font-weight:800;line-height:1.3;letter-spacing:0;text-align:left;color:var(--c)}
-html.neon .train-new-tag .og-i,html.neon .train-end-tag .og-i{width:16px;height:16px;stroke-width:2.3;filter:drop-shadow(0 0 4px rgba(var(--rgb),0.8))}
-html.neon .train-new-date,html.neon .train-end-date{font-size:13.5px;font-weight:600;letter-spacing:0;color:#fff;opacity:1}
-/* Автобуси: праворуч «Розклад» замість часу */
-html.neon #buses-list .table-head,html.neon #buses-list .train{grid-template-columns:44px minmax(0,1fr) auto}
-html.neon #buses-list .train-num-box{padding:4px}
-html.neon #buses-list .time-val{display:inline-flex;align-items:center;gap:4px;font-size:14px!important;color:#fff;text-shadow:none}
-html.neon #buses-list .time-val .og-i{width:16px;height:16px;color:var(--c);stroke-width:2.8}
-
-/* Подробиці рейсу */
-html.neon .details{border-radius:18px;background:#0b1628}
-html.neon .details.open{margin:-4px 0 15px;padding:13px 12px;border:1px solid rgba(var(--sec),0.45);box-shadow:0 0 14px rgba(var(--sec),0.2)}
+/* ===== Зупинки рейсу й примітки: електрички, потяги, автобуси (картки tr-… — нижче) ===== */
 html.neon .schedule-column{padding:4px 10px;border:1px solid rgba(var(--sec),0.28);border-radius:15px;background:rgba(255,255,255,0.045)}
 html.neon .schedule-row{padding:9px 2px;border-bottom:1px solid rgba(255,255,255,0.09);font-size:15px}
-html.neon .schedule-column>div[style*='text-align:center']{margin:7px 0 6px!important;font-size:13.5px!important;letter-spacing:0;text-transform:none!important;color:rgb(var(--sec))!important}
 html.neon .station-number{min-width:20px;margin-right:8px;padding-top:3px;font-size:12px;color:rgba(255,255,255,0.55)}
 html.neon .station-name-text{line-height:1.3}
 html.neon .schedule-row .time-green,html.neon .schedule-row .time-passed,html.neon .schedule-row .time-normal{font-family:inherit;font-size:15.5px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -138,18 +92,6 @@ html.neon .row-highlight{margin:0 -7px;padding-left:9px;padding-right:9px;border
 html.neon .details-divider{width:100%;margin:14px 0;background:rgba(var(--sec),0.25)}
 html.neon .details-note{--rgb:var(--sec);margin:0;padding:11px 13px;border:1px solid rgba(var(--rgb),0.5);border-radius:15px;background:rgba(var(--rgb),0.1)!important;font-size:14.5px;font-weight:600;line-height:1.5;text-align:left;color:#fff!important}
 html.neon .details-note b{color:rgb(var(--sec))}
-html.neon .lt-variants-legend{margin:0 2px 13px;font-size:13.5px;text-align:left;color:rgba(255,255,255,0.82)}
-html.neon .lt-variant{--v-color:rgb(var(--sec))!important;padding:11px;border-width:1px;border-left-width:1px;border-radius:16px;background:rgba(255,255,255,0.035);box-shadow:0 0 12px rgba(0,0,0,0.2)}
-html.neon .lt-variant-head{font-size:15.5px}
-html.neon .lt-variant-num{padding:3px 9px;border-radius:9px;font-size:14px}
-/* Зупинки автобуса */
-html.neon .bus-row-clickable.expanded{background:rgba(var(--sec),0.14)}
-html.neon .bus-stops-chevron{width:24px;height:24px;box-sizing:border-box;padding:0;border:1px solid rgba(61,255,154,0.55);border-radius:8px;background:rgba(61,255,154,0.12);color:#3dff9a;animation:none}
-html.neon .bus-stops-chevron .og-i{width:14px;height:14px;stroke-width:3}
-html.neon .bus-stops-list{border-left:2px solid rgba(var(--sec),0.65)}
-html.neon .bus-stop-row{padding:7px 8px 7px 12px;font-size:14px}
-html.neon .bus-stop-name{color:rgba(255,255,255,0.92)}
-html.neon .bus-stop-time{font-family:inherit;font-variant-numeric:tabular-nums;color:#3dff9a}
 
 /* «Розклад актуальний», «Усі електрички — за розкладом», «Новий розклад з …» */
 html.neon .trains-status-ok{--rgb:0,255,156;gap:12px;margin-bottom:12px;padding:12px 14px;border:1.5px solid rgba(var(--rgb),0.7);border-radius:18px;background:radial-gradient(130px 90px at 0 50%,rgba(var(--rgb),0.2),transparent),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.1),0 0 15px rgba(var(--rgb),0.28)}
@@ -159,13 +101,6 @@ html.neon .trains-status-ok .ok-ico{width:auto;height:auto;border:0;background:n
 html.neon .trains-status-ok .ok-ico .og-i{width:30px;height:30px;stroke-width:1.8;filter:drop-shadow(0 0 6px rgba(var(--rgb),0.85))}
 html.neon .trains-status-ok .ok-title{font-size:15.5px}
 html.neon .trains-status-ok .ok-sub{font-size:13px;line-height:1.35;color:rgba(255,255,255,0.78)}
-/* «Зміни у розкладі» */
-html.neon .nb-chg{margin-bottom:12px;text-align:center}
-html.neon .nb-chg h3{display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px}
-html.neon .nb-chg p{margin:6px 0 9px;font-size:14px;color:rgba(255,255,255,0.86)}
-html.neon .nb-chg small{display:block;margin-top:9px;font-size:13px;color:rgba(255,255,255,0.7)}
-html.neon #trains-changes-list{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
-html.neon .train-change-tag{padding:5px 12px;border:1px solid rgba(255,159,67,0.7);border-radius:10px;background:rgba(255,159,67,0.15);font-size:15px;color:#fff;animation:none}
 
 /* ===== Затримки електричок (картки) ===== */
 html.neon .uzc-panel{--rgb:255,107,107;padding:14px 13px 13px;border:1.5px solid rgba(var(--rgb),0.78);border-radius:20px;background:radial-gradient(170px 120px at 0 0,rgba(var(--rgb),0.24),transparent),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.13),0 0 18px rgba(var(--rgb),0.36)}
@@ -210,13 +145,8 @@ html.neon .lt-delays.ltk-panel{--rgb:180,140,255;--ltk-mono:inherit;padding:14px
 html.neon .ltk-title{display:flex;align-items:center;gap:8px;font-size:18px}
 html.neon .ltk-title .og-i{color:#b48cff;filter:drop-shadow(0 0 5px rgba(180,140,255,0.9))}
 html.neon .ltk-cnt{padding:3px 11px;border-radius:10px;background:#ff6b6b;box-shadow:0 0 12px rgba(255,107,107,0.6);font-size:14px;color:#2a0606}
-html.neon .ltk-sub{margin-top:4px;font-size:13px;color:rgba(255,255,255,0.76)}
-html.neon .ltk-note{font-size:13px}
-html.neon .ltk-grp{margin-top:14px;font-size:13px;letter-spacing:0;text-transform:none}
-html.neon .ltk-none{font-size:14px}
 html.neon .ltk{--rgb:255,107,107;margin-top:10px;overflow:hidden;border:1px solid rgba(var(--rgb),0.6);border-radius:17px;background:#0b1628;box-shadow:0 0 12px rgba(var(--rgb),0.25);filter:none;color:#fff}
 html.neon .ltk-band{padding:7px 13px;border-radius:0;background:rgba(var(--rgb),0.15);font-family:inherit;font-size:13px;letter-spacing:0;text-transform:none}
-html.neon .ltk-nostop{padding:6px 13px;border-bottom:1px solid rgba(255,255,255,0.1);background:rgba(180,140,255,0.12);font-family:inherit;font-size:13px;letter-spacing:0;text-transform:none;color:#d9c8ff}
 html.neon .ltk-info{gap:4px;padding:10px 6px 10px 13px}
 html.neon .ltk-rt{font-family:inherit;font-size:16px;color:#fff}
 html.neon .ltk-tm{font-size:13.5px;color:rgba(255,255,255,0.8)}
@@ -230,19 +160,11 @@ html.neon .ltk-stamp{width:100%;box-sizing:border-box;padding:7px 4px;border:1.5
 html.neon .ltk-stamp span{font-size:12px;letter-spacing:0;text-transform:none;color:rgba(255,255,255,0.84)}
 html.neon .ltk-stamp b{font-size:20px;line-height:1.15;text-transform:none}
 html.neon .ltk-stamp.x b{font-size:13.5px;letter-spacing:0}
-html.neon .ltk-stamp.ok{--rgb:0,255,156;color:#3dff9a}
-html.neon .ltk-stamp.ok b{font-size:15px}
 html.neon .ltk-btn{padding:5px 0;font-size:14px;color:#8fdcff}
 html.neon .ltk-route{margin:0 13px;padding:10px 0 12px;border-top:1px solid rgba(255,255,255,0.14)}
 html.neon .ltk-why{font-size:13px;color:rgba(255,255,255,0.78)}
 html.neon .ltk-rel{color:#ffb978}
-html.neon .ltk-ok{--rgb:0,255,156;padding:12px 13px}
-html.neon .ltk-ok .ltk-stamp{flex:0 0 auto;width:auto;padding:7px 15px}
-html.neon .ltk-ok-txt b{font-size:16px;color:#fff}
-html.neon .ltk-ok-txt span{font-size:13px;color:rgba(255,255,255,0.78)}
 html.neon .ltk-foot{margin-top:11px;font-size:12.5px;color:rgba(255,255,255,0.68)}
-html.neon .ltd-wait{gap:10px;padding:12px 14px;border:1.5px solid rgba(180,140,255,0.6);border-radius:18px;background:#0f1c33;font-size:14px;color:rgba(255,255,255,0.84)}
-html.neon .ltd-wait .og-i{width:22px;height:22px;color:#b48cff;filter:drop-shadow(0 0 5px rgba(180,140,255,0.9))}
 /* Зупинки рейсу, що запізнюється (електрички й потяги) */
 html.neon .uzs-list,html.neon .ltk .uzs-list{--uzs-day:#7fe0ff;--uzs-line:rgba(255,255,255,0.16);--uzs-line-p:#38bdf8;--uzs-dot:#0b1628;--uzs-ring:rgba(255,255,255,0.5);--uzs-txt:#fff;--uzs-mute:rgba(255,255,255,0.64);--uzs-chip:#d9342b;--uzs-chip-fg:#fff;--uzs-chip-p:rgba(255,255,255,0.13);--uzs-chip-p-fg:#dfe6f7;--uzs-vil:#ffd84a;--uzs-now:#7fe0ff;--uzs-ok:#3dff9a}
 html.neon .uzs{grid-template-columns:22px minmax(0,1fr) auto 50px;font-size:14.5px}
@@ -261,22 +183,7 @@ html.neon .nb-big{-webkit-appearance:none;appearance:none;display:flex;flex-dire
   background:linear-gradient(170deg,rgba(var(--rgb),0.32),rgba(var(--rgb),0.1)),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.14),0 0 20px rgba(var(--rgb),0.45);font:inherit;font-size:17px;font-weight:800;line-height:1.2;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
 html.neon .nb-big>.og-i{width:32px;height:32px;stroke-width:1.8;color:var(--c);filter:drop-shadow(0 0 7px rgba(var(--rgb),0.9))}
 html.neon .nb-big small{display:block;margin-top:3px;font-size:13.5px;font-weight:700;color:var(--c)}
-html.neon .blabla-toggle-container{gap:9px;margin-bottom:13px;padding:0;border:0;border-radius:0;background:none}
-html.neon .blabla-tab-btn{gap:8px;min-height:52px;padding:6px 10px;text-align:left;border:1.5px solid rgba(var(--rgb),0.45);border-radius:15px;background:rgba(9,20,42,0.5);font-size:14px;font-weight:700;line-height:1.25;color:rgba(255,255,255,0.84)}
-html.neon #btn-show-passengers{--rgb:var(--sec)}
-html.neon .blabla-tab-btn .og-i{width:18px;height:18px;color:rgb(var(--rgb))}
-html.neon .blabla-tab-btn.active{border-color:rgb(var(--rgb));background:rgba(var(--rgb),0.16);box-shadow:0 0 16px rgba(var(--rgb),0.42);color:#fff}
-html.neon .blabla-count,html.neon .blabla-tab-btn.active .blabla-count{flex:0 0 auto;margin-left:auto;min-width:24px;height:22px;box-sizing:border-box;border:0;border-radius:8px;background:rgb(var(--rgb));box-shadow:0 0 10px rgba(var(--rgb),0.55);font-size:13px;color:#061631}
-html.neon .blabla-count.zero,html.neon .blabla-tab-btn.active .blabla-count.zero{background:rgba(255,255,255,0.16);box-shadow:none;color:#fff}
-@media (max-width:350px){
-  html.neon .blabla-tab-btn{gap:6px;padding:6px 8px;font-size:13px}
-  html.neon .blabla-tab-btn .og-i{display:none}
-}
 html.neon .nb-ride{display:flex;flex-direction:column}
-html.neon .nb-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-html.neon .nb-top h3{min-width:0}
-html.neon .nb-top i{font-style:normal;color:var(--c)}
-html.neon .nb-top .og-price{flex:0 0 auto;white-space:nowrap}
 html.neon .nb-when,html.neon .nb-who{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:9px;font-size:15.5px;font-weight:700;line-height:1.35}
 html.neon .nb-when span,html.neon .nb-who span{display:inline-flex;align-items:center;gap:7px}
 html.neon .nb-when{font-variant-numeric:tabular-nums}
@@ -608,25 +515,7 @@ html.neon .nx-short{display:none}
 @media (min-width:340px) and (max-width:599px){
   html.neon .nx-full{display:none}
   html.neon .nx-short{display:inline}
-  /* Рейси й автобуси: пара карток, під нею на всю ширину — розклад того рейсу, який відкрили (він підсвічений) */
-  html.neon .table-head{display:none}
-  html.neon .nx-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense;column-gap:10px}
-  html.neon .nx-two>.details{grid-column:1/-1;min-width:0}
-  html.neon .nx-two>.details.open{margin:0 0 13px;padding:9px}
-  html.neon .nx-two .train,html.neon #buses-list .nx-two .train{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:0 6px;min-height:0;margin-bottom:10px;padding:10px 11px;border-radius:16px}
-  html.neon .nx-two .train.nx-on{border-color:rgb(var(--rgb));box-shadow:0 0 0 2px rgba(var(--rgb),0.3),0 0 26px rgba(var(--rgb),0.65),0 6px 14px rgba(0,0,0,0.2)}
-  html.neon .nx-two .train .train-num-box,html.neon #long-trains-list .nx-two .train-num-box{grid-area:1/1;min-height:26px;padding:3px 8px;border-radius:9px;font-size:13.5px!important}
-  html.neon .nx-two .train .time-val,html.neon #long-trains-list .nx-two .time-val{grid-area:1/2;font-size:18.5px}
-  html.neon .nx-two .train .time-val.soon{font-size:15.5px}
-  html.neon .nx-two .train .route-text{grid-area:2/1/3/3;align-self:start;margin-top:8px;font-size:13.5px}
-  html.neon .nx-two .route-text>span span{font-size:12px!important;white-space:nowrap}
-  html.neon .nx-two .train-new-tag,html.neon .nx-two .train-end-tag{grid-area:3/1/4/3;gap:2px 5px;margin-top:8px;padding-top:7px;font-size:12px}
-  html.neon .nx-two .train-new-tag .og-i,html.neon .nx-two .train-end-tag .og-i{width:14px;height:14px}
-  html.neon .nx-two .train-new-date,html.neon .nx-two .train-end-date{flex:1 1 100%;font-size:12px}
-  html.neon #buses-list .nx-two .train-num-box{padding:3px 7px}
-  html.neon #buses-list .nx-two .train-num-box .og-i{width:20px;height:20px}
-  html.neon #buses-list .nx-two .time-val{font-size:12.5px!important}
-  /* Зупинки — двома стовпчиками по черзі: увесь маршрут на одному екрані; у автобусів поруч — два напрямки */
+  /* Відкритий рейс (.nx-two — блок під парою його карток): зупинки — двома стовпчиками по черзі, увесь маршрут на одному екрані */
   html.neon .nx-two .schedule-grid{display:block;columns:2;column-gap:19px;column-rule:1px solid rgba(var(--sec),0.32);padding:3px 9px;border:1px solid rgba(var(--sec),0.28);border-radius:13px;background:rgba(255,255,255,0.045)}
   html.neon .nx-two .schedule-grid .schedule-column{display:contents}
   html.neon .nx-two .schedule-row{break-inside:avoid;gap:6px;padding:5px 0;font-size:13px}
@@ -634,20 +523,8 @@ html.neon .nx-short{display:none}
   html.neon .nx-two .station-number{display:none}
   html.neon .nx-two .station-name-text{-webkit-hyphens:manual;hyphens:manual} /* переноси — лише наші, з nxSoft: Safari різав «Запоріжжя-Ка-м’янське» */
   html.neon .nx-two .row-highlight{margin:0 -6px;padding-left:5px;padding-right:5px;border-radius:9px}
-  html.neon .nx-two .stop-diff:not(.row-highlight){margin:0 -5px;padding-left:5px;padding-right:5px}
-  html.neon .nx-two .bus-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  html.neon .nx-two .bus-grid .schedule-column{padding:1px 8px 3px;border-radius:13px}
-  html.neon .nx-two .schedule-column>div[style*='text-align:center']{align-self:center;margin:6px 0 4px!important;font-size:12.5px!important;line-height:1.3}
-  html.neon .nx-two .bus-row-clickable.expanded{margin:0 -5px;padding-left:5px;padding-right:5px;border-radius:9px}
-  html.neon .nx-two .bus-stops-chevron{width:20px;height:20px;border-radius:7px}
-  html.neon .nx-two .bus-stops-list{margin-left:1px}
-  html.neon .nx-two .bus-stop-row{gap:5px;padding:4px 0 4px 7px;font-size:12.5px}
   html.neon .nx-two .details-divider{margin:9px 0}
   html.neon .nx-two .details-note{padding:8px 11px;border-radius:12px;font-size:13px;line-height:1.45}
-  html.neon .nx-two .lt-variants-legend{margin-bottom:9px;font-size:12.5px}
-  html.neon .nx-two .lt-variant{padding:9px 8px}
-  html.neon .nx-two .lt-variant .schedule-grid{column-gap:15px;padding:3px 7px}
-  html.neon .nx-two .lt-variant-head{font-size:14px}
   html.neon .trains-status-ok{gap:10px;margin-bottom:10px;padding:9px 12px;border-radius:16px}
   html.neon .trains-status-ok .ok-ico .og-i{width:25px;height:25px}
   html.neon .trains-status-ok .ok-title{font-size:14.5px}
@@ -658,27 +535,18 @@ html.neon .nx-short{display:none}
   html.neon .uzc-delay b{font-size:24px}
   html.neon .uzc-tile .t b{font-size:19px}
   html.neon .uzc-btn{min-height:40px;font-size:13.5px}
-  html.neon .ltk-grp{margin-top:11px}
   html.neon .ltk-rt{font-size:15px}
   html.neon .ltk-tm b{font-size:16px}
   html.neon .ltk-stamp b{font-size:18px}
-  html.neon .nb-chg{margin-bottom:10px;padding:10px 12px 11px;border-radius:16px}
-  html.neon .nb-chg h3{font-size:15px}
-  html.neon .nb-chg p{margin:4px 0 7px;font-size:13px}
-  html.neon .nb-chg small{margin-top:7px;font-size:12.5px}
-  html.neon .train-change-tag{padding:4px 11px;font-size:13.5px}
 
   /* Попутники */
   html.neon #blablacar .blabla-actions{gap:10px;margin-bottom:10px}
   html.neon .nb-big{gap:5px;min-height:78px;padding:9px 6px;border-radius:16px;font-size:15px}
   html.neon .nb-big>.og-i{width:26px;height:26px}
   html.neon .nb-big small{margin-top:2px;font-size:12.5px}
-  html.neon .blabla-toggle-container{gap:10px;margin-bottom:11px}
-  html.neon .blabla-tab-btn{gap:7px;min-height:44px;padding:4px 9px;border-radius:13px;font-size:12.5px}
   html.neon .nb-list{gap:10px}
   html.neon .nb-two{grid-template-columns:repeat(2,minmax(0,1fr))}
   html.neon .nb-ride{padding:10px 11px 11px;border-radius:16px}
-  html.neon .nb-ride .nb-top{flex-direction:column;gap:3px}
   html.neon .nb-ride h3{font-size:14px;line-height:1.3}
   html.neon .nb-ride h3>span{display:block}
   html.neon .nb-ride .og-price{font-size:16px}
@@ -741,23 +609,18 @@ html.neon .nx-short{display:none}
 /* Вужчі телефони: номер на кнопці — без слухавки, щоб був в один рядок; у ФЕНІКСІ дата поруч із підписом, а де не вміщається — під ним */
 @media (min-width:340px) and (max-width:374px){
   html.neon .nb-ride .og-call .og-i{display:none}
-  html.neon .nx-two .lt-variant .schedule-row{font-size:12.5px}
   html.neon .nb-ride .og-call{font-size:14px}
   html.neon .og-cj:not(.og-vip) .og-name{font-size:14px}
 }
 /* «ФЕНІКС»: «Народився: 30.03.1992» має стати в рядок у половині екрана 375 (айфони mini, SE), вужче 372 — без колонок */
 @media (min-width:340px) and (max-width:389px){html.neon .nb-man dl{gap:2px 4px;font-size:12px}}
 @media (min-width:340px) and (max-width:371px){html.neon .nb-man dl{display:block;line-height:1.4}html.neon .nb-man dt,html.neon .nb-man dd{display:inline}html.neon .nb-man dt::after{content:' '}html.neon .nb-man dd::after{content:'\A';white-space:pre}}
-@supports (grid-template-rows:subgrid){@media (min-width:340px) and (max-width:599px){
-  html.neon .nx-two .bus-grid{grid-template-rows:auto 1fr}
-  html.neon .nx-two .bus-grid .schedule-column{display:grid;grid-row:span 2;grid-template-rows:subgrid;row-gap:0}
-}}
 
 /* Усередині розділу все світиться його кольором, тип видно з підпису (27.12.2026). Лишаються зелені й червоні повідомлення
    («Затримок немає», «Що заборонено публікувати?», затримки, помилки) і жовтий рядок «Вільногірськ» у розкладі. Кольори карток — js/rozdily.js.
    «Комунальні послуги» — виняток: у них кольори послуг (css/komunalni.css) */
 
-/* ===== «Електрички» після ревізії 28.12.2026 (поки лише в беті: розмітку tr-… малює app.js) =====
+/* ===== «Електрички» (ревізія 28.12.2026): розмітку tr-… малює app.js =====
    Дві колонки за напрямком і на телефоні, і на комп'ютері; зупинки рейсу — під його парою карток на всю ширину */
 html.neon .tr-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left}
 html.neon .tr-g h3{margin:0;font-weight:800;line-height:1.25;color:#fff}
@@ -829,7 +692,7 @@ html.neon .tr-f:empty{padding:0}
   html.neon .tr-t{font-size:19.5px}
 }
 
-/* ===== «Транспорт» після ревізії 28.12.2026 (поки лише в беті): «Потяги» й «Автобуси» — ті самі картки tr-…, розмітку tp-… і tb-… малює app.js ===== */
+/* ===== «Транспорт» (ревізія 28.12.2026): «Потяги» й «Автобуси» — ті самі картки tr-…, розмітку tp-… і tb-… малює app.js ===== */
 html.neon .tr-c .tp-r{display:block;margin-top:8px;font-size:14.5px;font-weight:700;line-height:1.28;color:#fff;overflow-wrap:break-word}
 html.neon .tp-r+.tr-b{margin-top:3px}
 html.neon .tp-c .tr-s{padding-top:5px}
@@ -898,7 +761,7 @@ html.neon .th-tile .th-pill.tp-bad{--rgb:255,107,107;background:#ff6b6b;color:#2
   html.neon .tb-r b{font-size:14px;margin-right:6px}
 }
 
-/* ===== «Попутники» після ревізії 28.12.2026 (поки лише в беті): розмітку bb-… малює app.js ===== */
+/* ===== «Попутники» (ревізія 28.12.2026): розмітку bb-… малює app.js ===== */
 html.neon .bb-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:3px;border:1.5px solid rgba(var(--rgb),0.55);border-radius:15px;background:#0b1526}
 html.neon .bb-seg button{-webkit-appearance:none;appearance:none;min-width:0;min-height:42px;margin:0;padding:4px 2px;border:0;border-radius:11px;background:none;font:inherit;font-size:14px;font-weight:700;line-height:1.2;color:rgba(255,255,255,0.86);cursor:pointer;-webkit-tap-highlight-color:transparent}
 html.neon .bb-seg b{margin-left:2px;color:#3dff9a}
