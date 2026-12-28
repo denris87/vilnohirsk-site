@@ -6490,27 +6490,30 @@ const ltdDayWord = (d, full) => {
   return full ? (w ? `${w}, ${dt}` : dt) : (w || dt);
 };
 // Доба кожної зупинки відносно сьогодні (0 — сьогодні, 1 — завтра, -1 — вчора; null — невідомо). Беремо час, який
-// показуємо: прогноз (а якщо прогнозу немає в жодної зупинки — розклад). Зупинками він іде вперед, і менший за
-// попередній — це вже наступна доба. Зупинки без прогнозу (полустанки, де поїзд не відмічається) пропускаємо: їхній
+// показуємо: прогноз (а якщо прогнозу немає в жодної зупинки — розклад). Зупинками він іде вперед, і значно менший за
+// попередній — це вже наступна доба. Трохи менший — ні: на пройденій зупинці час справжній («00:19»), а далі ще старий
+// прогноз («00:06»). Зупинки без прогнозу (полустанки, де поїзд не відмічається) пропускаємо: їхній
 // розклад раніший за прогноз і збив би лік. Опора — остання пройдена зупинка: її час уже минув, тож це сьогодні
 // (помітно пізніший за «зараз» — учора). Жодної пройденої — перша зупинка в день відправлення (дата УЗ); прогноз
-// раніший за її розклад — затримка перенесла відправлення за північ
+// раніший за її розклад — затримка перенесла відправлення за північ. Для станції відправлення УЗ часу часто не дає, а
+// наступна в поїзда з Києва — вже за північчю: тоді опора — вона, а поїзд до неї ще їде, тож беремо найближчий її час
 function ltdStopDays(t, stops) {
   const useFc = stops.some(x => x.fc);
   const mins = stops.map(x => ltdMinOf(useFc ? x.fc : x.sched));
   const rel = [];
   let d = 0, prev = null, hi = -1;
-  mins.forEach((m, j) => { if (m != null) { if (prev != null && m < prev) d++; prev = m; } rel[j] = m != null ? d : null; });
+  mins.forEach((m, j) => { if (m != null) { if (prev != null) d += m - prev < -360 ? 1 : m - prev > 1080 ? -1 : 0; prev = m; } rel[j] = m != null ? d : null; });
   stops.forEach((x, j) => { if (x.passed && rel[j] != null) hi = j; });
   let base = null;
-  if (hi >= 0) {
-    const n = getKyivNow();
-    base = (mins[hi] - (n.getHours() * 60 + n.getMinutes()) > 30 ? -1 : 0) - rel[hi];
-  } else {
-    const dep = ltdDayDiff(t.date), j0 = rel.findIndex(r => r != null);
-    if (dep != null && j0 >= 0) {
+  const n = getKyivNow(), now = n.getHours() * 60 + n.getMinutes();
+  if (hi >= 0) base = (mins[hi] - now > 30 ? -1 : 0) - rel[hi];
+  else {
+    const dep = ltdDayDiff(t.date), j0 = rel.findIndex(r => r != null), left = j0 < 0 ? 0 : mins[j0] - now;
+    if (j0 > 0 && stops.some(x => x.passed)) base = left < -360 ? 1 : left > 1080 ? -1 : 0; // уже в дорозі
+    else if (j0 > 0 && dep != null) base = Math.max(dep, left < -30 ? 1 : 0);               // ще не вийшов
+    else if (dep != null && j0 >= 0) {
       const s0 = ltdMinOf(stops[j0].sched);
-      base = dep + (useFc && s0 != null && mins[j0] < s0 ? 1 : 0) - rel[j0];
+      base = dep + (useFc && s0 != null && mins[j0] - s0 < -360 ? 1 : 0) - rel[j0];
     }
   }
   return rel.map(r => (r == null || base == null ? null : base + r));
