@@ -1062,6 +1062,7 @@ function switchAppTab(tabId, btn, group) {
   if (tabId === 'map-tab') { try { initCityMap(); } catch(e) { logSectionError('карта міста', e); } }
   if (tabId === 'problems-tab') { try { prOpen(); } catch(e) { logSectionError('проблеми міста', e); } }
   if (tabId === 'utilities-tab' && typeof kuOpen === 'function') { try { kuOpen(); } catch(e) { logSectionError('комунальні послуги', e); } }
+  if (TP_NEW && (tabId === 'long-trains' || tabId === 'buses')) tpEnter(tabId);
   if (tabId === 'long-trains') { renderLtDelays(); loadLtDelays(); } // затримки поїздів — одразу, далі раз на 5 с
   // затримки електричок від Укрзалізниці — одразу (давні з пам'яті браузера спершу прибираємо), далі раз на 5 с
   if (tabId === 'trains') { if (TR_NEW) trOpen = ''; renderDelaysBanner(); loadLtDelays(); }
@@ -1218,6 +1219,8 @@ let svitloKnown = false;         // чи відомо вже, є графік ч
 const SV_NEW = document.documentElement.classList.contains('beta-mode');
 // «Електрички» після ревізії 28.12.2026 — так само; нове — одним блоком перед loadTrainsData (tr…)
 const TR_NEW = NX && document.documentElement.classList.contains('beta-mode');
+// «Транспорт» (потяги й автобуси) після ревізії — так само; нове — одним блоком перед loadLongTrainsData (tp…, tb…)
+const TP_NEW = NX && document.documentElement.classList.contains('beta-mode');
 
 function tileSourceTab(tabId) {
   return document.querySelector(`.tab-btn[onclick*="'${tabId}'"], .tab-alert[onclick*="'${tabId}'"]`);
@@ -1460,6 +1463,7 @@ function tileNewTotal(tabId) {
 function tileMergeBadgesHtml(key, tile) {
   const parts = TILE_MERGES[key].parts;
   if (parts.every(p => MAINTENANCE_TABS[p[0]])) return tileBadge('🛠', 'Розділ на технічному обслуговуванні', 'th-pill-maint');
+  if (TP_NEW && key === 'transport' && tpBadge) return tpBadge; // скільки поїздів запізнюється чи скасовано
   const fresh = parts.map(p => ({ p, n: tileNewTotal(p[0]) })).filter(x => x.n > 0);
   if (!fresh.length) return '';
   if (fresh.length === 1) return tileBadgesHtml(fresh[0].p[0], tile);
@@ -5620,7 +5624,538 @@ function longTrainPlate(x, today) {
   return { cls: ' train-new', html: `<div class="train-new-tag">${nxI('🆕', 'spark')} ${escapeHTML(badge || 'НОВИЙ')}${since}</div>` };
 }
 
+// =========================================================================
+// === «ТРАНСПОРТ» ПІСЛЯ РЕВІЗІЇ 28.12.2026 — поки що лише в беті (TP_NEW) ===
+// «Потяги» (tp…): одна картка — один поїзд (37 і 79 до Києва їдуть одним составом); ліворуч — до Дніпра, праворуч — з Дніпра.
+// Хто запізнюється чи скасований, знає tpLate — по днях і номерах, з даних Укрзалізниці (ltd…): з неї беруть і картка, і вікно
+// вгорі, і плитка на головній, тож скрізь той самий час. «Автобуси» (tb…): на картці — найближчий рейс, розклад — усередині.
+// Картки — ті самі .tr-…, що в «Електричках».
+// Відкрити для всіх: TP_NEW → NX і прибрати старі гілки (loadLongTrainsData, loadBusesData, renderLtDelays), а з ними ltdTicketHtml,
+// ltdStopsAtVil, longTrain…, renderTrainVariants, LT_VARIANT_COLORS, HIGHLIGHTED_TRAINS, findTrainHighlight, LONG_TRAINS_PINNED, toggleTransportDetails, nxPairs, nxRouteHtml
+// =========================================================================
+const TP_SRC = {
+  trains: { url: 'https://grateful-enthusiasm-production-c1cc.up.railway.app/schedule', key: 'long_trains_api', name: 'потяги', list: 'long-trains-list', again: 'tpAgainTrains', set: tpSet, draw: tpRender },
+  buses: { url: 'https://vilnohirskbuses-production.up.railway.app/api/buses', key: 'buses_api', name: 'автобуси', list: 'buses-list', again: 'tpAgainBuses', set: tbSet, draw: tbRender }
+};
+const tpOn = { t: '', b: '', s: '', m: '' }; // що розгорнуто: поїзд, автобус, зупинки його рейсу, «Інші поїзди»
+const tpFold = () => { tpOn.t = tpOn.b = tpOn.s = tpOn.m = ''; };
+const tpLeft = (n) => svitloDur(n).replace(/ (?=год|хв)/g, '\u00A0'); // «2 год 5 хв»: число від слова не відривається
+
+// Розклад: не завантажився — кажемо про це й пробуємо самі: за 5, 10, 20, 40 с, далі раз на хвилину, а повернувся інтернет — одразу
+function tpLoad(k) {
+  const s = TP_SRC[k];
+  if (!s.busy) s.busy = (async () => {
+    let bad = null;
+    try {
+      const d = await fetchCachedJson(s.url, s.key, 30);
+      if (!d || !Array.isArray(d[k]) || !d[k].length) throw new Error('порожня відповідь');
+      s.set(d);
+      s.ok = true; s.tries = 0;
+      clearTimeout(s.timer); s.timer = 0;
+    } catch (e) { bad = e; }
+    s.busy = null;
+    if (bad) {
+      logSectionError(s.name, bad);
+      delete memoryDataCache[s.key]; // зіпсовану відповідь не тримаємо в пам'яті пів години
+      if (!s.timer) s.timer = setTimeout(() => { s.timer = 0; if (!document.hidden) tpLoad(k); }, [5, 10, 20, 40, 60][Math.min(s.tries || 0, 4)] * 1000);
+      s.tries = (s.tries || 0) + 1;
+      if (!s.ok) showSectionFailure(s.list, s.again, k);
+    }
+    s.draw();
+  })();
+  return s.busy;
+}
+function tpAgain(k) {
+  const s = TP_SRC[k];
+  clearTimeout(s.timer); s.timer = 0; s.tries = 0;
+  // Не одразу: натиснута кнопка мусить лишитись на сторінці, доки браузер розносить натискання, — інакше воно «повз розділ»
+  setTimeout(() => { const list = document.getElementById(s.list); if (list && !s.ok) list.textContent = 'Завантаження...'; tpLoad(k); }, 0);
+}
+function tpAgainTrains() { tpAgain('trains'); }
+function tpAgainBuses() { tpAgain('buses'); }
+// Розділ відкрили: усе згорнуто, а розклад, якого ще немає, пробуємо завантажити одразу
+function tpEnter(tabId) {
+  const k = tabId === 'buses' ? 'buses' : 'trains';
+  tpFold();
+  if (!TP_SRC[k].ok) tpLoad(k);
+  tbRender(); // «Потяги» малює renderLtDelays
+}
+// Перемалювали — клавіатура лишається на тій самій кнопці
+function tpPatch(box, parts) {
+  const a = document.activeElement, was = a && box.contains(a) ? a.dataset : null;
+  trPatch(box, parts);
+  if (!was || box.contains(a)) return;
+  const b = [...box.querySelectorAll('button')].find(x => (was.ltdKey ? x.dataset.ltdKey === was.ltdKey : !!was.tp && x.dataset.tp === was.tp && x.dataset.k === was.k));
+  if (b) b.focus({ preventScroll: true });
+}
+
+// ---- Поїзди: розклад ----
+let tpCards = null, tpDate = '';  // картки розкладу й день, на який сервер порахував runsToday
+let tpLate = {};                  // «2026-12-29|06:13|80» (день у Вільногірську, час, номер) → { min, passed }
+let tpOff = {};                   // скасовані — так само; час минув — пам'ятаємо: Укрзалізниця прибирає їх зі сторінки раніше, ніж мине день
+let tpOkAt = 0, tpFresh = false;  // коли востаннє мали свіжі дані Укрзалізниці й чи свіжі вони зараз
+let tpOurs = [], tpElse = [];     // для вікна вгорі: поїзди з затримкою, що зупиняються в нас (групами), і решта
+// «Ім.тараса Шевченка» → «ім. Тараса Шевченка»; апостроф — один на весь сайт
+const tpName = (s) => String(s == null ? '' : s).trim().replace(/['ʼ`]/g, '’').replace(/^ім\.\s*т(?:араса|\.)\s*шевченка/i, 'ім. Тараса Шевченка').replace(/^обг\.?\s*пункт\s*(\d+)\s*км$/i, 'Обг. пункт $1\u00A0км');
+// Кінцеві: «до Києва», «у Києві». Незнайоме місто — просто «Рахів → Дніпро»
+const TP_CITY = { 'Дніпро': ['Дніпра', 'у Дніпрі'], 'Київ': ['Києва', 'у Києві'], 'Львів': ['Львова', 'у Львові'], 'Хелм': ['Хелма', 'у Хелмі'], 'Трускавець': ['Трускавця', 'у Трускавці'],
+  'Івано-Франківськ': ['Івано-Франківська', 'в Івано-Франківську'], 'Чернівці': ['Чернівців', 'у Чернівцях'], 'Запоріжжя': ['Запоріжжя', 'у Запоріжжі'], 'Ковель': ['Ковеля', 'у Ковелі'],
+  'Одеса': ['Одеси', 'в Одесі'], 'Харків': ['Харкова', 'у Харкові'], 'Ужгород': ['Ужгорода', 'в Ужгороді'], 'Рахів': ['Рахова', 'у Рахові'], 'Перемишль': ['Перемишля', 'у Перемишлі'], 'Кривий Ріг': ['Кривого Рогу', 'у Кривому Розі'] };
+const tpShort = (s) => tpName(s).replace(TRAIN_STATION_SUFFIX, '').replace(/-\d$/, '').trim(); // «Дніпро-Головний», «Запоріжжя-1» — лише місто
+const tpAnd = (a) => a.reduce((s, w, i) => (!i ? w : i < a.length - 1 ? `${s}, ${w}` : `${s} ${/[аеєиіїоуюя]$/i.test(s) && !/^[йїєюя]/i.test(w) ? 'й' : 'і'} ${w}`), '');
+const tpNo = (nums) => '№ ' + tpAnd(nums);
+const tpUniq = (a) => [...new Set(a)];
+
+function tpSet(d) {
+  tpCards = d.trains.filter(Boolean).map(x => {
+    const vs = (Array.isArray(x.variants) && x.variants.length > 1 ? x.variants : [x]).filter(Boolean).map(v => {
+      const stops = (Array.isArray(v.stops) ? v.stops : []).filter(s => s && s.station).map(s => ({ name: tpName(s.station), time: String(s.time || ''), arr: String(s.arr || '') }));
+      const ends = String(v.route || '').split(/\s*(?:→|->|—|–)\s*/).map(tpShort).filter(Boolean);
+      return { v, stops, nums: ltdNums(v.number), vi: stops.findIndex(s => LTD_VIL.test(s.name)), from: ends[0] || '', to: ends.length > 1 ? ends[ends.length - 1] : '' };
+    });
+    // Бік: Дніпро після Вільногірська — до Дніпра (0), перед ним — з Дніпра (1)
+    const q = vs.find(z => z.vi >= 0) || vs[0], dn = q.stops.findIndex(s => LTD_DN.test(s.name)), t = ltdMinOf(x.time);
+    return { x, vs, t, time: t == null ? String(x.time || '—') : ltdHmOf(t), side: q.vi >= 0 && dn >= 0 ? (dn > q.vi ? 0 : 1) : LTD_DN.test(q.to) ? 0 : 1 };
+  });
+  tpDate = String(d.date || '');
+  ltdSetNumbers(d.trains); // за цим вікно затримок упізнає наші поїзди
+}
+// Чи їде поїзд у день iso (дата на Вільногірську): сервер віддає дні наперед (runs); без них про інші дні знаємо лише зі слова «щоденно»
+const tpGoes = (v, iso) => (Array.isArray(v.runs) ? v.runs.includes(iso) : iso === tpDate ? v.runsToday !== false : !v.periodicityText || /щоденно/i.test(v.periodicityText));
+const tpKey = (iso, c, n) => `${iso}|${c.time}|${n}`;
+
+// Поїзд у день add (0 — сьогодні, 1 — завтра, -1 — учора). at — коли справді буде (хвилини від півночі того дня), delay — запізнення,
+// off: 'off' — скасований, 'idle' — цього дня не їде; past — уже поїхав; wait — новий розклад, який ще не діє.
+// У парі може запізнюватись лише один (80 з Хелма, а 38 з Києва — ні): на картці — той, що буде раніше, решта — рядками more
+function tpRow(c, add) {
+  const iso = getKyivDateISO(add), now = trNow() - add * 1440, win = trainScheduleWindow(c.x, iso);
+  if (win.gone) return null;
+  const r = { c, iso, add, now, win, key: `${iso}|${c.x.number}|${c.time}`, at: c.t, delay: 0, off: '', past: false, wait: false, who: null, more: [], late: 0 };
+  if (win.pending || c.t == null) { r.wait = true; return r; }
+  const go = c.vs.filter(q => tpGoes(q.v, iso)), idle = c.vs.filter(q => !go.includes(q)), all = [];
+  if (!go.length) { r.off = 'idle'; return r; }
+  go.forEach(q => {
+    const keys = q.nums.map(n => tpKey(iso, c, n)), st = keys.map(k => tpLate[k]).find(Boolean), off = keys.some(k => tpOff[k]), min = st ? st.min : 0, at = c.t + min;
+    const past = off ? c.t < now : st ? st.passed : at < now; // Укрзалізниця ще бачить його в дорозі — не поїхав, хоч прогноз і минув
+    let g = all.find(z => z.off === off && z.past === past && (off || past || z.at === at));
+    if (!g) all.push(g = { off, past, at, min, nums: [] });
+    g.nums = g.nums.concat(q.nums);
+  });
+  const rank = (g) => (g.off ? 2 : g.past ? 1 : 0), g0 = all.sort((a, b) => rank(a) - rank(b) || a.at - b.at)[0];
+  Object.assign(r, { at: g0.at, delay: g0.min, off: g0.off ? 'off' : '', past: g0.past, late: all.filter(g => !g.past && (g.off || g.min)).length });
+  if (all.length > 1 || idle.length) r.who = g0.nums;
+  all.slice(1).forEach(g => r.more.push(`${tpNo(g.nums)} ` + (g.off ? 'скасовано' : g.past ? (g.nums.length > 1 ? 'вже поїхали' : 'вже поїхав')
+    : `— о ${ltdHmOf(g.at)}${g.min ? `, запізнення ${tpLeft(g.min)}` : ''}`)));
+  if (idle.length) r.more.push(`${tpNo(idle.reduce((a, q) => a.concat(q.nums), []))} ${add > 0 ? 'завтра' : 'сьогодні'} не ${idle.length > 1 ? 'їдуть' : 'їде'}`);
+  return r;
+}
+// Поїзди дня за розкладом; сьогодні — ще й учорашній, що запізнюється через північ
+function tpRows(add) {
+  if (!tpCards) return null;
+  const day = (n) => tpCards.map(c => tpRow(c, n)).filter(Boolean);
+  return (add ? [] : day(-1).filter(r => r.delay && !r.past && !r.off)).concat(day(add)).sort((a, b) => a.add - b.add || (a.c.t == null ? 1e4 : a.c.t) - (b.c.t == null ? 1e4 : b.c.t));
+}
+const tpGo = (r) => !r.off && !r.past && !r.wait; // ще буде
+const tpSoon = (rows) => rows.filter(tpGo).sort((a, b) => a.at + a.add * 1440 - b.at - b.add * 1440)[0] || null;
+// Найближчий поїзд: сьогодні чи завтра, а немає — у наступні дні
+function tpNext() {
+  const near = tpSoon(tpRows(0).concat(tpRows(1)));
+  for (let add = 2; !near && add < 15; add++) { const r = tpSoon(tpRows(add)); if (r) return r; }
+  return near;
+}
+const tpTo = (c) => { const n = c.vs[0].to; return TP_CITY[n] ? 'до ' + TP_CITY[n][0] : n ? '→ ' + n : ''; };
+// Перший у наступні дні (side — лише в той бік): «Завтра перший — о 06:13 до Дніпра»
+function tpFirst(side) {
+  for (let add = 1; add < 15; add++) {
+    const r = tpSoon(tpRows(add).filter(z => side == null || z.c.side === side));
+    if (r) return `${add === 1 ? 'Завтра перший — ' : `Перший — ${trDate(r.iso)} `}о ${ltdHmOf(r.at)}${side == null ? ' ' + tpTo(r.c) : ''}`;
+  }
+  return '';
+}
+
+// ---- Поїзди: затримки Укрзалізниці ----
+// Скільки разів дорогою до Вільногірська минає північ: поїзд із Хелма, що вийшов 28-го, у нас — 29-го
+function tpNights(q) {
+  let n = 0, prev = null;
+  q.stops.slice(0, q.vi + 1).forEach(s => { const m = ltdMinOf(s.time); if (m == null) return; if (prev != null && m < prev) n++; prev = m; });
+  return n;
+}
+// Зводимо поїзди Укрзалізниці («079/080 Хелм → Дніпро») з нашими картками: номер, день у Вільногірську, запізнення тут
+function tpFindLate() {
+  const d = ltdData, late = {}, off = {};
+  tpFresh = !!(d && d.ok && Array.isArray(d.trains)) && ltdPageOk('long');
+  tpOurs = []; tpElse = [];
+  // Зв'язок пропав — вікна вгорі немає, а картка ще кілька хвилин пам'ятає останнє відоме: «через 5 хв» поїзду, що запізнюється, гірше
+  if (!tpFresh) { if (Date.now() - tpOkAt > 10 * 60 * 1000) tpLate = {}; return; }
+  tpOkAt = Date.now();
+  const ok = { long: true, regional: ltdPageOk('regional') };
+  d.trains.forEach(t => {
+    if (!t || !ok[t.kind]) return;
+    const rt = ltdRoute(t), v = rt.stops.find(s => LTD_VIL.test(String(s.name || ''))), sc = ltdSchedFor(t), un = ltdNums(t.number), o = { t, v, stops: rt.stops, est: rt.est, day: 0, min: 0, nums: un, key: '' };
+    const same = (q) => sc && q.nums.some(n => sc.nums.includes(n) && un.includes(n)) && (q.v.from || '') === sc.from && (q.v.until || '') === sc.until;
+    const c = tpCards && tpCards.find(z => z.t != null && z.vs.some(same));
+    if (c && (v || t.cancelled)) {
+      const q = c.vs.find(same), dep = ltdDayDiff(t.date);
+      o.c = c; o.q = q; o.nums = q.nums.filter(n => un.includes(n)); o.day = (dep || 0) + (dep == null ? 0 : tpNights(q));
+      if (!t.cancelled) {
+        const dev = ltdDevOf(v.dev), at = ltdStopDays(t, rt.stops)[rt.stops.indexOf(v)], fc = ltdMinOf(v.fc || v.sched);
+        o.min = Math.max(0, dev != null ? dev : +t.delayMin || 0);
+        if (at != null && fc != null) o.day = Math.round((at * 1440 + fc - o.min - c.t) / 1440);
+      }
+      const iso = getKyivDateISO(o.day);
+      o.nums.forEach(n => {
+        const k = tpKey(iso, c, n);
+        if (t.cancelled) off[k] = o.day * 1440 + c.t; else late[k] = { min: o.min, passed: !!v.passed };
+      });
+      o.key = `${iso}|${c.time}|${t.cancelled ? 'x' : o.min}|${!!(v && v.passed)}`;
+    }
+    if (!ltdOnWay(t, rt.stops) || (t.pathKnown === false && !ltdInSchedule(t))) return; // уже проїхав нашу лінію
+    if (o.c && t.cancelled && o.day * 1440 + o.c.t < trNow()) return; // учорашній скасований — уже не новина
+    if (!o.c && !(rt.stops.length ? v : t.vil || ltdInSchedule(t))) { tpElse.push(o); return; } // у Вільногірську не зупиняється
+    const g = o.key && tpOurs.find(z => z[0].key === o.key);
+    if (g) g.push(o); else tpOurs.push([o]);
+  });
+  // Скасований зник зі сторінки Укрзалізниці: час ще не минув — його повернули; минув — він так і не поїхав
+  const past = getKyivDateISO(-1), today = getKyivDateISO(), now = trNow();
+  Object.keys(tpOff).forEach(k => { const p = k.split('|'); if (!late[k] && (p[0] === past || (p[0] === today && ltdMinOf(p[1]) < now))) off[k] = tpOff[k]; });
+  tpOff = off;
+  tpLate = late;
+  tpOurs.forEach(g => g.sort((a, b) => b.stops.length - a.stops.length)); // маршрут — найдовший із групи
+  tpOurs.sort((a, b) => (a[0].v && a[0].v.passed ? 1 : 0) - (b[0].v && b[0].v.passed ? 1 : 0) || a[0].day - b[0].day || (a[0].c ? a[0].c.t : 0) - (b[0].c ? b[0].c.t : 0));
+}
+
+// Квиток вікна «Затримки поїздів» — вигляд той самий, що й був; g — поїзди, які в нас проходять як один (37 і 79), або один чужий
+function tpTicket(g, i) {
+  const o = g[0], t = o.t, c = o.c, off = !!t.cancelled, passed = !!(o.v && o.v.passed), nums = c ? tpUniq(c.vs.reduce((a, q) => a.concat(q.nums), [])).filter(n => g.some(z => z.nums.includes(n))) : o.nums;
+  // Час у Вільногірську — відправлення, як у нашому розкладі (Укрзалізниця пише прибуття, на 2 хвилини раніше)
+  const at = c && !off ? c.t + o.min : null, own = c ? { sched: c.time, fc: at == null ? '' : ltdHmOf(at), est: o.v && o.v.est } : o.v;
+  const stops = o.stops.map(s => Object.assign({}, s, { name: tpName(s.name) }, c && s === o.v ? { sched: own.sched, fc: own.fc || s.fc } : {}));
+  const hi = stops.findIndex(s => s.here), days = ltdStopDays(t, o.stops);
+  let status = off ? '' : String(t.status || ''), when = '';
+  if (!off && o.est !== 'all') {
+    if (hi >= 0 && hi < stops.length - 1) status += ` · між ${stops[hi].name} і ${stops[hi + 1].name}`;
+    else if (hi >= 0) status += ` · прибув до ${stops[hi].name}`;
+    else if (stops.length && !stops.some(s => s.passed)) status += ` · ще не відправився з ${(TP_CITY[tpShort(stops[0].name)] || [stops[0].name])[0]}`;
+  }
+  if (own && (own.fc || own.sched)) {
+    const day = c ? o.day + (at == null ? 0 : Math.floor(at / 1440)) : days[o.stops.indexOf(o.v)];
+    when = `<div class="ltk-tm${passed || off ? '' : ' vil'}">${passed ? 'Проїхав Вільногірськ' : 'Вільногірськ'} ${ltdDayBadge(day)}${off ? `<s>${escapeHTML(own.sched)}</s>` : ltdTimeHtml(own.sched, own.fc, own.est)}</div>`;
+  } else if (!off) { // не зупиняється — час у Дніпрі, а в поїзда з Дніпра — на кінцевій
+    const di = t.dir === 'from' ? -1 : stops.findIndex(s => LTD_DN.test(String(s.name || '')) && (s.fc || s.sched)), st = di >= 0 ? stops[di] : t;
+    if (st.fc || st.sched) when = `<div class="ltk-tm">${escapeHTML(di >= 0 ? 'Дніпро' : tpShort(t.to))} ${ltdDayBadge(days[di >= 0 ? di : stops.length - 1])}${ltdTimeHtml(st.sched, st.fc)}</div>`;
+  }
+  const ends = (k) => tpUniq(c ? c.vs.filter(q => g.some(z => z.q === q)).map(q => q[k]) : [tpShort(t[k])]).join(' / '), dates = tpUniq(g.map(z => z.t.date || '')), min = o.min || +t.delayMin || 0;
+  const band = [dates.length === 1 && dates[0] ? 'відпр. ' + dates[0] : '', t.kind !== 'long' ? LTD_KIND[t.kind] : ''].filter(Boolean).join(' · ');
+  const stamp = off ? '<div class="ltk-stamp x"><span>Рейс</span><b>скасовано</b></div>' : min > 0 ? `<div class="ltk-stamp"><span>Затримка</span><b>${ltdHmm(min)}</b></div>` : '';
+  const way = ltdRouteHtml(t, stops, i, o.est);
+  return `<article class="ltk ltd-row"><div class="ltk-band"><span>Поїзд № ${escapeHTML(nums.join('/') || t.number || '')}</span><span>${escapeHTML(band)}</span></div>`
+    + `<div class="ltk-main"><div class="ltk-info"><div class="ltk-rt">${escapeHTML(ends('from'))} → ${escapeHTML(ends('to'))}</div>${when}`
+    + (status ? `<div class="ltk-st">${escapeHTML(status)}</div>` : '') + (!stops.length && t.reason ? `<div class="ltk-st">${escapeHTML(t.reason)}</div>` : '') + way.btn
+    + `</div>${stamp ? `<div class="ltk-side">${stamp}</div>` : ''}</div>${way.list}</article>`;
+}
+
+// ---- Поїзди: розділ і плитка на головній ----
+function tpRender() {
+  try { tpFindLate(); } catch (e) { logSectionError('затримки поїздів', e); }
+  try { tpTile(); } catch (e) { logSectionError('плитка «Транспорт»', e); }
+  try { tpSection(); } catch (e) { logSectionError('потяги', e); }
+}
+// Плитка: під «Потяги • Автобуси» — найближчий поїзд; у куті — скільки поїздів запізнюється чи скасовано
+let tpBadge = '';
+function tpTile() {
+  const el = document.querySelector('#tile-home [data-merge="transport"] .th-d');
+  if (!el || !tpCards) return;
+  if (!el.dataset.t) el.dataset.t = el.innerHTML;
+  const r = tpNext(), day = r && (r.add > 0 ? r.add : 0) + Math.floor(r.at / 1440) * (r.add < 0 ? 0 : 1);
+  const note = !r ? '' : r.delay ? `запізнення ${r.delay < 60 ? tpLeft(r.delay) : ltdHmm(r.delay)}` : day === 1 ? 'завтра' : day > 1 ? trDate(r.iso) : '';
+  const html = !r ? el.dataset.t : `<span class="tp-w">${el.dataset.t}</span>` + (`<span class="tp-go${r.delay ? ' tp-late' : ''}"><b>${ltdHmOf(r.at)}</b> ${trTie(tpTo(r.c))}${note ? `<i>${escapeHTML(note)}</i>` : ''}</span>`);
+  if (el.dataset.v !== html) { el.dataset.v = html; el.innerHTML = html; }
+  const bad = tpRows(0).concat(tpRows(1)).filter(z => z.late), n = bad.reduce((s, z) => s + z.late, 0);
+  const badge = n ? tileBadge(ogIcon('time') + n, `Поїздів із затримкою чи скасованих: ${n}`, 'tp-bad') : '';
+  if (badge !== tpBadge) { tpBadge = badge; syncTileHome(); }
+}
+
+function tpSection() {
+  const host = document.getElementById('lt-delays'), list = document.getElementById('long-trains-list');
+  if (!host || !list) return;
+  const rows = tpRows(0), done = !!rows && !rows.some(r => !r.wait && !r.past && r.off !== 'idle');
+  const off = !!(ltdData && ltdData.off), wait = !off && !tpFresh, pg = ltdData && ltdData.ok && ltdData.pages && ltdData.pages.long;
+  const lost = ltdFails >= 2 && (!ltdOkAt || Date.now() - ltdOkAt > 60 * 1000);
+  let cls = '', parts = [];
+  if (tpOurs.length) {
+    const hm = ltdHm(ltdData.pages.long.updated);
+    cls = 'ltk-panel';
+    parts = [['head', `<div class="ltk-head"><span class="ltk-title">${ogIcon('time')} Затримки поїздів</span><span class="ltk-cnt">${tpOurs.length}</span></div>`]];
+    tpOurs.forEach((g, i) => parts.push(['q' + (g[0].key ? g[0].key.slice(0, 16) + g[0].nums : ltdKey(g[0].t)), tpTicket(g, i)]));
+    parts.push(['foot', `<div class="ltk-foot">Дані Укрзалізниці${hm ? ` · оновлено о ${escapeHTML(hm)}` : ''}</div>`]);
+  } else if (done) {
+    cls = 'trains-status-ok wait'; parts = trStatus('train', 'Сьогодні поїздів більше немає', [tpFirst()]);
+  } else if (rows && wait) {
+    cls = 'trains-status-ok wait';
+    parts = trStatus('refresh', 'Перевіряємо затримки поїздів…', [lost ? 'Немає зв’язку із сервером — спробуємо ще' : pg && pg.error ? 'Укрзалізниця не відповідає — спробуємо ще' : 'Оновлюємо дані Укрзалізниці']);
+  } else if (rows && !off) {
+    cls = 'trains-status-ok'; parts = trStatus('train', Object.keys(tpOff).some(k => k.slice(0, 10) === getKyivDateISO()) ? 'Решта поїздів — за розкладом' : 'Усі поїзди — за розкладом', ['Затримок зараз немає']);
+  }
+  if (host.className !== `lt-delays ${cls}`) host.className = `lt-delays ${cls}`;
+  host.hidden = !cls;
+  tpPatch(host, parts);
+  if (rows) tpList(list, done ? 1 : 0);
+
+  // Поїзди, що в нас не зупиняються, — одним рядком під розкладом; список — на дотик
+  let more = document.getElementById('tp-more');
+  if (!more) { more = document.createElement('div'); more.id = 'tp-more'; list.parentNode.insertBefore(more, list.nextSibling); }
+  const on = tpOn.m === '1';
+  tpPatch(more, !tpElse.length ? [] : [['b', `<button type="button" class="tp-more" data-tp="m" data-k="1" aria-expanded="${on}" aria-controls="tp-more-l"><span>Інші поїзди із затримкою · ${tpElse.length}<small>у Вільногірську не зупиняються</small></span>${ogIcon('down')}</button>`],
+    ['l', `<div id="tp-more-l"${on ? '' : ' hidden'}>${on ? tpElse.map((o, i) => tpTicket([o], 100 + i)).join('') : ''}</div>`]]);
+}
+
+// Картки по дві в ряд, під парою — місце для розгорнутої. cols — два стовпчики: { key, card, open } або { text }
+function tpGrid(list, id, on, head, cols) {
+  let box = list.querySelector('.tr-g');
+  if (!box) { list.innerHTML = '<div class="tr-g"></div>'; box = list.firstElementChild; }
+  const parts = head.slice();
+  for (let i = 0; i < Math.max(cols[0].length, cols[1].length); i++) {
+    let open = '';
+    cols.forEach((col, side) => {
+      const c = col[i];
+      if (c && c.key && c.key === on) open = c.open();
+      parts.push(c && c.key ? [c.key, c.card(`${id}-${i}`)] : [`f${side}${i}`, `<p class="tr-f">${c ? trTie(c.text) : ''}</p>`]);
+    });
+    parts.push(['d' + i, `<div class="tr-d nx-two" id="${id}-${i}"${open ? '' : ' hidden'}>${open}</div>`]);
+  }
+  tpPatch(box, parts);
+}
+// o: { f — що розгортає, key, id, cls, no, time, cut — час закреслено, title, lines: [[текст, застереження?]], tag, st }
+function tpCardHtml(o) {
+  const on = tpOn[o.f] === o.key;
+  return `<button type="button" class="tr-c tp-c${o.cls}${on ? ' tr-on' : ''}" data-tp="${o.f}" data-k="${escapeHTML(o.key)}" aria-expanded="${on}" aria-controls="${o.id}">`
+    + `<span class="tr-a"><span class="tr-n">${o.no}</span>${o.cut ? `<s class="tr-t">${escapeHTML(o.time)}</s>` : `<span class="tr-t">${escapeHTML(o.time)}</span>`}</span>`
+    + `<span class="tp-r">${nxSoft(trTie(o.title))}</span>` + o.lines.filter(l => l[0]).map(l => `<span class="tr-b${l[1] ? ' tr-w' : ''}">${nxSoft(trTie(l[0]))}</span>`).join('')
+    + (o.tag ? `<span class="tr-tag">${o.tag}</span>` : '') + `<span class="tr-s"><span>${escapeHTML(o.st)}</span>${ogIcon('down')}</span></button>`;
+}
+function tpList(list, add) {
+  const iso = getKyivDateISO(add), rows = tpRows(add), head = add ? [['day' + iso, `<h3 class="tr-day">Завтра, ${trDate(iso)}</h3>`]] : [];
+  head.push(['h0', '<h3 class="tr-h"><i aria-hidden="true">→</i> до Дніпра</h3>'], ['h1', '<h3 class="tr-h"><i aria-hidden="true">→</i> з Дніпра</h3>']);
+  const cols = [0, 1].map(side => {
+    const mine = rows.filter(r => r.c.side === side), col = mine.map(r => ({ key: r.key, card: (id) => tpCard(r, id), open: () => tpStops(r) }));
+    const text = !add && !mine.some(tpGo) ? tpFirst(side) : ''; // у цей бік сьогодні вже нічого не їде
+    if (text) col.push({ text }); else if (!col.length) col.push({ text: 'Поїздів немає' });
+    return col;
+  });
+  tpGrid(list, 'tp-d', tpOn.t, head, cols);
+}
+// «з Києва й Хелма», «до Трускавця», а проїздом через Дніпро — «з Києва до Запоріжжя»
+function tpWay(c) {
+  const ends = ['from', 'to'].map(k => tpUniq(c.vs.map(q => q[k]).filter(Boolean))), gen = ends.map(a => a.map(n => (TP_CITY[n] || [])[0]));
+  if (!ends[0].length || !ends[1].length || !gen[0].concat(gen[1]).every(Boolean)) return ends.map(a => a.join(' / ')).filter(Boolean).join(' → ');
+  const from = (/^(?:Льв|Зв|Ст)/.test(gen[0][0]) ? 'зі ' : /^[ЗС]/.test(gen[0][0]) ? 'із ' : 'з ') + tpAnd(gen[0]), to = 'до ' + tpAnd(gen[1]);
+  return c.side ? (ends[0].every(n => n === 'Дніпро') ? to : `${from} ${to}`) : ends[1].every(n => n === 'Дніпро') ? from : `${from} ${to}`;
+}
+// Коли прибуде: до Дніпра — у Дніпрі, з Дніпра — у Києві чи Львові, а немає їх на маршруті — на кінцевій
+function tpArr(c) {
+  const q = c.vs[0], rest = q.vi >= 0 ? q.stops.slice(q.vi + 1) : [], s = (c.side ? ['Київ', 'Львів'] : ['Дніпро']).map(n => rest.find(z => tpShort(z.name) === n)).find(Boolean) || rest[rest.length - 1];
+  return s && (s.arr || s.time) ? `${(TP_CITY[tpShort(s.name)] || [])[1] || 'прибуття'} о ${s.arr || s.time}` : '';
+}
+function tpCard(r, id) {
+  const c = r.c, left = r.at - r.now, badge = String(c.x.badge == null ? '' : c.x.badge).trim(), from = parseScheduleDate(c.x.from), last = parseScheduleDate(c.x.badgeUntil), lines = [];
+  let cls = '', st = '', tag = '';
+  if (r.off === 'off') { cls = ' tr-off' + (r.past ? ' tr-past' : ''); st = 'скасовано'; }
+  else if (r.off) { cls = ' tr-past'; st = r.add ? 'завтра не їде' : 'сьогодні не їде'; }
+  else if (r.wait) cls = ' tr-wait';
+  else if (r.past) { cls = ' tr-past'; st = tpFresh || (ltdData && ltdData.off) || left < -240 ? 'вже поїхав' : 'мав поїхати'; } // без свіжих даних — чесно: може, й запізнюється
+  else if (r.delay) { cls = ' tr-late'; st = `запізнення ${tpLeft(r.delay)}`; }
+  else if (!r.add) { cls = left <= 10 ? ' tr-soon' : ''; st = left <= 0 ? 'відправляється' : `через ${tpLeft(left)}`; }
+  if (r.delay) lines.push([`${r.who ? `${tpNo(r.who)}, ` : ''}за розкладом${r.add < 0 ? ' вчора' : ''} о ${c.time}`]);
+  else if (r.off === 'idle') { for (let n = r.add + 1; n < 15; n++) { const z = tpRow(c, n); if (z && tpGo(z)) { lines.push([`наступний — ${n === 1 ? 'завтра' : trDate(z.iso)}`]); break; } } }
+  else if (!r.off) lines.push([tpArr(c)]);
+  r.more.forEach(t => lines.push([t, 1]));
+  if (r.win.fromText || (badge && !r.win.untilText && !(last && r.iso > last.iso) && !(from && from.iso <= LONG_TRAINS_NEW_FROM))) { cls += ' tr-new'; tag = `${ogIcon('spark')} ${escapeHTML(badge || 'НОВИЙ')}${from ? ` <span>з ${nxYear(from.text)}</span>` : ''}`; }
+  else if (r.win.untilText) { cls += ' tr-end'; tag = `${ogIcon('time')} КУРСУЄ <span>до ${nxYear(r.win.untilText)}</span>`; }
+  return tpCardHtml({ f: 't', key: r.key, id, cls, no: ltdNums(c.x.number).map(escapeHTML).join('/<wbr>'), time: r.at == null ? c.time : ltdHmOf(r.at), cut: r.off === 'off', title: tpWay(c), lines, tag, st });
+}
+
+// ---- Поїзди: зупинки ----
+// Список зупинок: rows — [назва, час, клас часу, напис над зупинкою]; на телефоні — у дві колонки, ширше — у три
+function tpGridHtml(rows) {
+  const per = Math.ceil(rows.length / 3), one = (s, i) => {
+    const row = `<div class="schedule-row${LTD_VIL.test(s[0]) ? ' row-highlight' : ''}${s[2] === 'tr-x' ? ' tr-x' : ''}"><div class="schedule-left"><span class="station-number">${i + 1}.</span><span class="station-name-text">${nxSoft(escapeHTML(s[0]))}</span></div><div class="${s[2] === 'tr-x' ? 'time-passed' : s[2]}">${escapeHTML(s[1])}</div></div>`;
+    return s[3] ? `<div class="tp-u"><div class="tp-lab">${trTie(s[3])}</div>${row}</div>` : row;
+  };
+  return `<div class="schedule-grid">${[0, 1, 2].map(k => rows.slice(k * per, k * per + per).map((s, j) => one(s, k * per + j)).join('')).filter(Boolean).map(h => `<div class="schedule-column">${h}</div>`).join('')}</div>`;
+}
+// Зупинки поїзда одним списком: до Вільногірська — відправлення, далі — прибуття. У пари (37 і 79) спільні зупинки — раз,
+// а де їде лише один — так і підписано
+function tpStops(r) {
+  const vs = r.c.vs.filter(q => q.stops.length), hm = (q, j) => (q.vi >= 0 && j > q.vi ? q.stops[j].arr || q.stops[j].time : q.stops[j].time);
+  const list = (q, who) => {
+    let day = 0, prev = null, was = null;
+    const mins = q.stops.map((s, j) => { const m = ltdMinOf(hm(q, j)); if (m == null) return null; if (prev != null && m < prev) day += 1440; prev = m; return m + day; }), base = q.vi >= 0 ? mins[q.vi] : null;
+    let night = 0;
+    return tpGridHtml(q.stops.map((s, j) => {
+      const m = mins[j] == null || base == null ? null : mins[j] - base + r.at, note = [], key = who ? who[j].join() : '';
+      if (who && key !== was) { if (who[j].length < who.all) note.push(`${j ? 'далі лише' : 'лише'} ${tpNo(who[j])}`); else if (j) note.push(tpNo(who[j])); was = key; }
+      if (mins[j] != null && Math.floor(mins[j] / 1440) > night) { night = Math.floor(mins[j] / 1440); note.push('наступного дня'); }
+      return [s.name, hm(q, j), r.off === 'off' ? 'tr-x' : r.off || r.wait || r.add > 0 || m == null ? 'time-normal' : m < r.now ? 'time-passed' : 'time-green', note.join(', ')];
+    }));
+  };
+  // Найдовший маршрут — основа; решта мають цілком лягти в нього. Не лягають — кожен окремо
+  const main = vs.slice().sort((a, b) => b.stops.length - a.stops.length)[0], who = main ? main.stops.map(() => []) : [];
+  const fits = vs.every(q => {
+    const at = main.stops.findIndex(s => s.name === q.stops[0].name);
+    if (at < 0 || !q.stops.every((s, j) => main.stops[at + j] && main.stops[at + j].name === s.name && hm(main, at + j) === hm(q, j))) return false;
+    q.stops.forEach((s, j) => { who[at + j] = who[at + j].concat(q.nums); });
+    return true;
+  });
+  who.all = vs.reduce((n, q) => n + q.nums.length, 0);
+  const body = !vs.length ? '<p class="tr-f">Зупинок у розкладі немає</p>' : fits ? list(main, vs.length > 1 ? who : null)
+    : vs.map(q => `<h4 class="tp-h">${tpNo(q.nums.map(escapeHTML))} ${escapeHTML(q.from)} → ${escapeHTML(q.to)}</h4>${list(q)}`).join('');
+
+  // Зміни в розкладі — над зупинками, дні курсування — під ними; що вже минуло, не пишемо
+  const today = getKyivDateISO(), several = r.c.vs.length > 1, say = r.c.vs.map(q => tpDays(q.v.periodicityText, today)), chg = {};
+  r.c.vs.forEach(q => (Array.isArray(q.v.changes) ? q.v.changes : []).forEach(t => { if (!tpOld(t, today)) chg[t] = (chg[t] || []).concat(q.nums); }));
+  const notes = Object.keys(chg).map(t => (several && chg[t].length < who.all ? `${tpNo(chg[t])}: ${t}` : t));
+  const days = tpUniq(say).length === 1 ? (say[0] ? `${several ? 'Курсують' : 'Курсує'} ${say[0]}` : '') : r.c.vs.map((q, i) => (say[i] ? `${tpNo(q.nums)} — ${say[i]}` : '')).filter(Boolean).join('. ');
+  return (notes.length ? `<div class="details-note tr-note">${notes.map(t => `<span class="note-line">${escapeHTML(t)}</span>`).join('')}</div>` : '') + body + (days ? `<p class="tr-f">${trTie(days)}</p>` : '');
+}
+// Дати в тексті: «26/12/2026», «31/07», «27 грудня» → «@2026-12-26@». Рік не вказано — за наступною датою, а немає її — найближчий до сьогодні
+const TP_DATE = new RegExp(`(\\d{1,2})[/.](\\d{1,2})(?:[/.](\\d{4}|\\d{2}))?(?![\\d:])|(\\d{1,2})\\s+(${UA_MONTHS_GENITIVE.join('|')})(?:\\s+(\\d{4}))?`, 'gi'), TP_ISO = /@(\d{4}-\d\d-\d\d)@/g;
+function tpMark(text, today) {
+  const s = String(text == null ? '' : text), list = [], y0 = +today.slice(0, 4);
+  s.replace(TP_DATE, (...a) => { list.push({ d: +(a[1] || a[4]), m: a[2] ? +a[2] : UA_MONTHS_GENITIVE.indexOf(a[5].toLowerCase()) + 1, y: +(a[3] || a[6]) || 0 }); return ''; });
+  for (let i = list.length - 1; i >= 0; i--) {
+    const x = list[i], z = list[i + 1], far = (y) => Math.abs(Date.UTC(y, x.m - 1, x.d) - Date.parse(today));
+    if (x.y) x.y += x.y < 100 ? 2000 : 0; else x.y = z ? z.y - (x.m > z.m ? 1 : 0) : [y0 - 1, y0, y0 + 1].reduce((p, q) => (far(q) < far(p) ? q : p));
+  }
+  return s.replace(TP_DATE, (t) => { const x = list.shift(); return x.d && x.d < 32 && x.m && x.m < 13 ? `@${trIso(x.y, x.m, x.d)}@` : t; });
+}
+const tpDates = (s) => (s.match(TP_ISO) || []).map(t => t.slice(1, 11)).sort();
+// Рядок «Змін», усі дати якого минули: «У Вільногірську за новим розкладом — з 27 грудня (…)». «З 20 жовтня не курсує» діє й далі
+function tpOld(text, today) {
+  const s = tpMark(text, today).trim(), d = tpDates(s);
+  return !s || (d.length > 0 && d[d.length - 1] < today && !(d.length === 1 && /(?:^|[\s(])(?:з|із|зі|від)\s+@/i.test(s) && /не курсу|не їде|відмін|скасов|не зупин/i.test(s)));
+}
+// Дні курсування без минулого: «з 26/12/2026 щоденно» → «щоденно»; «1–31/08 по непарних; з 2/11/2026 по парних» → «по парних»
+function tpDays(text, today) {
+  return tpMark(text, today).split(/\s*[;*]\s*|,\s*(?=курсу)/).map(t => t.trim()).filter(Boolean).map(t => {
+    const d = tpDates(t), last = d[d.length - 1];
+    if (last && last <= today && /зі змінами/i.test(t)) return '';
+    if (last && last <= today && d.length === 1 && /^з\s+@/i.test(t)) return t.replace(/^з\s+@[^@]+@\s*/i, '');
+    return last && last < today ? '' : t.replace(TP_ISO, (m, iso) => trDate(iso));
+  }).filter(Boolean).join('; ');
+}
+
+// ---- Автобуси ----
+// Розклад лежить на іншому сервері, тож описки й скорочення виправляємо на показі, а зірочки з примітками внизу міняємо на слова
+let tbList = null;
+const tbFix = (s) => String(s == null ? '' : s).trim().replace(/['ʼ`]/g, '’').replace(/ч\/з\s*/g, 'через ').replace(/Кривого Рігу/g, 'Кривого Рогу').replace(/В-Дніпровську(?![а-яіїєґ])/g, 'Верхньодніпровська')
+  .replace(/В-Дніпровськ(?![а-яіїєґ])/g, 'Верхньодніпровськ').replace(/зализнич?н?ий/g, 'залізничний').replace(/маг\. Ольга/g, 'маг. «Ольга»').replace(/^З с\. Дідове$/, 'З Дідового').replace(/^АС\s*-?\s*1$/, 'автостанція АС1');
+const TB_TO = { 'Лихівка': 'Лихівки', 'Дідове': 'Дідового', 'Дніпро': 'Дніпра', 'Кривий Ріг': 'Кривого Рогу', 'Верхньодніпровськ': 'Верхньодніпровська' };
+const TB_WORK = /крім\s+вихідних|(?:лише|тільки)\s+(?:в|у)\s+будні/i;
+const tbLow = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+function tbSet(d) {
+  tbList = d.buses.filter(Boolean).map((b, i) => {
+    const foot = {}, used = {}, notes = [];
+    [b.note, b.info].forEach(n => tbFix(n).split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(l => { const m = /^(\*+)\s*(.+)$/.exec(l); if (m) foot[m[1]] = m[2]; else notes.push(l); }));
+    const dirs = (Array.isArray(b.directions) ? b.directions : []).filter(Boolean).map(z => {
+      const title = tbFix(z.title), m = /^(.*?)\s*\((.+)\)$/.exec(title), head = m ? m[1] : title;
+      const rows = (Array.isArray(z.rows) ? z.rows : []).filter(Boolean).map(q => {
+        const a = Array.isArray(q) ? { label: q[0], time: q[1] } : q, l = /^(.*?)\s*(\**)$/.exec(tbFix(a.label)), note = (l[2] && foot[l[2]]) || '';
+        if (note) used[l[2]] = 1;
+        const text = l[1].replace(/^(?:рейс\s*\d+|щоденно|крім вихідних)$/i, ''), at = /повз\s+(?:залізничний\s+)?вокзал\s+(.+?)\.?$/i.exec(note);
+        if (/електро|електрич/i.test(note)) used.train = 1;
+        const t = ltdMinOf(a.time);
+        return { t, time: t == null ? String(a.time || '').trim() : ltdHmOf(t), text, work: TB_WORK.test(l[1]) || TB_WORK.test(note), stops: (Array.isArray(a.stops) ? a.stops : []).filter(s => Array.isArray(s) && s[0]).map(s => [tbFix(s[0]), String(s[1] || '')]),
+          extra: !note || TB_WORK.test(note) || /електро|електрич/i.test(note) ? '' : at ? `повз вокзал ${at[1].replace(/-Пас$/, '-Пас.')}` : tbLow(note) };
+      });
+      return { head, sub: m ? tbFix(m[2]) : '', rows, out: /^З Вільногірська/i.test(head) || /^(?:Від|До) /.test(head), via: /^До /.test(head), city: /^Від /.test(head),
+        from: /лікарн/i.test(title) ? 'від лікарні' : /вокзал/i.test(title) ? 'від вокзалу' : tbLow(head) };
+    });
+    // Примітка, на яку не посилається жоден рейс, — про весь маршрут
+    Object.keys(foot).forEach(k => { if (used[k]) return; if (TB_WORK.test(foot[k])) dirs.forEach(z => z.rows.forEach(q => { q.work = true; })); else notes.push(foot[k]); });
+    // «До Кривого Рогу» з рейсами «З Вільногірська»: звідки — у підписі напрямку, а не в кожному рядку
+    dirs.forEach(z => { if (z.via && z.rows.length && z.rows.every(q => q.text === z.rows[0].text && /^з\s/i.test(q.text))) { z.sub = tbLow(z.rows[0].text); z.rows.forEach(q => { q.text = ''; }); } });
+    if (dirs.length && !dirs.some(z => z.out)) dirs[0].out = true;
+    if (used.train) notes.push('Час може змінитися разом із розкладом електричок — уточнюйте у водія');
+    const route = tbFix(b.route), way = /^(.+?)\s*\((через .+)\)$/.exec(route), two = /^Вільногірськ\s*⇄\s*(?:с\.\s*)?(.+)$/.exec(route);
+    return { key: String(b.id || i), dirs, notes, via: way ? way[2] : '', title: way ? way[1] : two && TB_TO[two[1]] ? 'До ' + TB_TO[two[1]] : route };
+  });
+}
+const tbDay = (add) => { const n = getKyivNow(); n.setHours(12, 0, 0, 0); n.setDate(n.getDate() + add); return n.getDay(); };
+const tbGoes = (q, add) => !q.work || tbDay(add) % 6 !== 0; // «крім вихідних»: субота — 6, неділя — 0
+// Найближчий рейс напрямку: { q, d, add, left }; у вихідні рейс «у будні» — аж у понеділок
+function tbNext(d) {
+  const now = trNow();
+  for (let add = 0; add < 8; add++) {
+    const q = d.rows.filter(z => z.t != null && tbGoes(z, add) && (add || z.t >= now)).sort((a, b) => a.t - b.t)[0];
+    if (q) return { q, d, add, left: q.t + add * 1440 - now };
+  }
+  return null;
+}
+const tbWhen = (n) => (!n.add ? (n.left <= 0 ? 'відправляється' : `через ${tpLeft(n.left)}`) : n.add === 1 ? 'завтра' : ['у неділю', 'у понеділок', 'у вівторок', 'у середу', 'у четвер', 'у п’ятницю', 'у суботу'][tbDay(n.add)]);
+function tbRender() {
+  const list = document.getElementById('buses-list');
+  if (!list || !tbList) return;
+  try {
+    const all = tbList.map(b => ({ key: b.key, card: (id) => tbCard(b, id), open: () => tbOpen(b) }));
+    tpGrid(list, 'tb-d', tpOn.b, [], [0, 1].map(side => all.filter((b, i) => i % 2 === side)));
+  } catch (e) { logSectionError('автобуси', e); }
+}
+function tbCard(b, id) {
+  const next = b.dirs.filter(d => d.out).map(tbNext).filter(Boolean).sort((a, z) => a.left - z.left), n = next[0], rest = next.slice(1), lines = [];
+  const at = (x) => (x.add ? `${tbWhen(x)} о ${x.q.time}` : x.q.time), from = (x) => (/^від\s/i.test(x.q.text) ? x.q.text : [x.d.from, x.q.text].filter(Boolean).join(' '));
+  let title = b.title;
+  if (n && n.d.via) { title = n.d.head; rest.forEach(x => lines.push([`${tbLow(x.d.head)} — ${at(x)}`])); }
+  else if (n && n.d.city) lines.push([[from(n)].concat(rest.map(x => `${from(x)} — ${at(x)}`)).join('; ')]);
+  else if (n) {
+    const more = n.d.rows.filter(q => q.t > n.q.t && tbGoes(q, n.add)).sort((a, z) => a.t - z.t)[0];
+    lines.push([[b.via, more ? `далі\u00A0${more.time}` : !n.add && n.d.rows.length > 1 ? 'останній сьогодні' : ''].filter(Boolean).join(' · ')]);
+  }
+  return tpCardHtml({ f: 'b', key: b.key, id, cls: !n || n.add ? ' tr-wait' : n.left <= 10 ? ' tr-soon' : '', no: ogIcon('bus'), time: n ? n.q.time : 'Розклад', title, lines, st: n ? tbWhen(n) : '' });
+}
+// Увесь розклад маршруту: напрямки поруч. Сьогодні вже поїхали — тьмяні, найближчий — зелений; рейсів сьогодні більше немає — усі звичайні
+function tbOpen(b) {
+  const now = trNow(), size = Math.max(1, ...b.dirs.map(d => d.rows.length));
+  let stops = '';
+  const cols = b.dirs.map((d, di) => {
+    const n = tbNext(d), today = !!n && !n.add;
+    const rows = d.rows.map((q, qi) => {
+      const on = !!n && n.q === q, dim = !on && ((today && q.t != null && q.t < now) || !tbGoes(q, 0)), key = `${b.key}|${di}|${qi}`, open = tpOn.s === key;
+      if (open && q.stops.length) stops = `<div class="tb-s" id="tb-s"><h4 class="tp-h">${escapeHTML(q.time)} ${escapeHTML(q.stops[0][0])} → ${escapeHTML(q.stops[q.stops.length - 1][0])}</h4>${tpGridHtml(q.stops.map(s => [s[0], s[1], 'time-normal']))}</div>`;
+      const text = [on ? `<i>${tbWhen(n)}</i>` : ''].concat([q.text, q.extra, q.work ? 'у будні' : ''].filter(Boolean).map(t => `<span>${nxSoft(trTie(t))}</span>`)).join('');
+      return `<div class="tb-r${on ? ' tb-on' : ''}${dim ? ' tb-dim' : ''}"><b>${escapeHTML(q.time)}</b><div>${text}</div>`
+        + (q.stops.length ? `<button type="button" class="tb-st" data-tp="s" data-k="${escapeHTML(key)}" aria-expanded="${open}" aria-controls="tb-s">${q.stops.length}\u00A0${pluralUk(q.stops.length, 'зупинка', 'зупинки', 'зупинок')} ${ogIcon('down')}</button>` : '') + '</div>';
+    });
+    while (rows.length < size) rows.push('<div></div>');
+    return `<h4>${trTie(d.head)}${d.sub ? `<small>${trTie(d.sub)}</small>` : ''}</h4>${rows.join('')}`;
+  });
+  let html = '';
+  for (let i = 0; i < cols.length; i += 2) html += `<div class="tb-g" style="grid-template-rows:repeat(${size + 1},auto)">${cols.slice(i, i + 2).join('')}</div>`;
+  return (html || '<p class="tr-f">Рейсів у розкладі немає</p>') + stops + b.notes.map(t => `<p class="tr-f">${trTie(t)}</p>`).join('');
+}
+
+// Дотик: розгорнути картку, рейс чи «Інші поїзди» (або згорнути). Угору піднімаємо, лише коли розгорнуте не вміщається на екрані
+function tpTap(e) {
+  ltdToggle(e);
+  const b = e.target.closest && e.target.closest('[data-tp]');
+  if (!b) return;
+  const f = b.dataset.tp, k = b.dataset.k, id = b.getAttribute('aria-controls');
+  tpOn[f] = tpOn[f] === k ? '' : k;
+  if (f === 'b') tpOn.s = '';
+  if (f === 't' || f === 'm') tpSection(); else tbRender();
+  const d = tpOn[f] && document.getElementById(id), box = document.getElementById('main-list-widget').getBoundingClientRect();
+  if (!d || (d.getBoundingClientRect().bottom <= box.bottom && (f === 's' || b.getBoundingClientRect().top >= box.top))) return;
+  if (f === 's') d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); else b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+if (TP_NEW) {
+  ['long-trains', 'buses'].forEach(id => { const s = document.getElementById(id); if (s) s.addEventListener('click', tpTap); });
+  const again = (now) => Object.keys(TP_SRC).forEach(k => { if (!TP_SRC[k].ok) { if (now) tpAgain(k); else tpLoad(k); } });
+  setInterval(() => { if (!document.hidden) { tpRender(); tbRender(); } }, 30 * 1000); // «через … хв», «вже поїхав»
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { tpRender(); tbRender(); if (TP_SRC.trains.tries || TP_SRC.buses.tries) again(); } });
+  window.addEventListener('online', () => again(true));
+}
+
 async function loadLongTrainsData() {
+  if (TP_NEW) return tpLoad('trains');
   try {
     const d = await fetchCachedJson("https://grateful-enthusiasm-production-c1cc.up.railway.app/schedule", 'long_trains_api', 30);
     if(d&&d.trains) {
@@ -5725,6 +6260,7 @@ function ltdFetch() {
       clearTimeout(timer);
       ltdBusy = false;
       ltdPending = null;
+      if (TP_NEW) tpRender(); // і плитка на головній знає про затримку
     }
   })();
   return ltdPending;
@@ -6029,6 +6565,7 @@ function ltdOnWay(t, stops) {
 }
 
 function renderLtDelays() {
+  if (TP_NEW) return tpRender();
   const host = document.getElementById('lt-delays');
   if (!host) return;
   const d = ltdData;
@@ -6083,18 +6620,19 @@ function renderLtDelays() {
   host.hidden = false;
 }
 
+// Розгорнути / згорнути зупинки — у вікні «Потяги» й у банері «Електрички»
+function ltdToggle(e) {
+  const b = e.target.closest('.ltd-stops-btn');
+  if (!b) return;
+  const open = b.getAttribute('aria-expanded') !== 'true';
+  b.setAttribute('aria-expanded', String(open));
+  const list = document.getElementById(b.getAttribute('aria-controls'));
+  if (list) list.hidden = !open;
+  if (open) ltdOpenKeys.add(b.dataset.ltdKey); else ltdOpenKeys.delete(b.dataset.ltdKey);
+}
 function initLtDelays() {
-  // Розгорнути / згорнути зупинки — у вікні «Потяги» й у банері «Електрички»
-  const toggle = (e) => {
-    const b = e.target.closest('.ltd-stops-btn');
-    if (!b) return;
-    const open = b.getAttribute('aria-expanded') !== 'true';
-    b.setAttribute('aria-expanded', String(open));
-    const list = document.getElementById(b.getAttribute('aria-controls'));
-    if (list) list.hidden = !open;
-    if (open) ltdOpenKeys.add(b.dataset.ltdKey); else ltdOpenKeys.delete(b.dataset.ltdKey);
-  };
-  ['lt-delays', 'trains-delays-banner'].forEach(id => { const h = document.getElementById(id); if (h) h.addEventListener('click', toggle); });
+  // У новому вигляді «Потяги» натискання по всьому розділу слухає tpTap
+  (TP_NEW ? [] : ['lt-delays']).concat('trains-delays-banner').forEach(id => { const h = document.getElementById(id); if (h) h.addEventListener('click', ltdToggle); });
   setInterval(loadLtDelays, LTD_EVERY);
   // Повернулись на вкладку (чи браузер відновив сторінку з пам'яті): давні дані УЗ одразу прибираємо з екрана —
   // поїзда, якого вже немає на сторінці УЗ, не має бути видно й на мить, — і тут же питаємо свіжі
@@ -6104,6 +6642,7 @@ function initLtDelays() {
 }
 
 async function loadBusesData(){ 
+  if (TP_NEW) return tpLoad('buses');
   try {
     const d = await fetchCachedJson("https://vilnohirskbuses-production.up.railway.app/api/buses", 'buses_api', 30);
     if(d&&d.buses) {

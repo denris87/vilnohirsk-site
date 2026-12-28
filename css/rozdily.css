@@ -828,3 +828,72 @@ html.neon .tr-f:empty{padding:0}
   html.neon .tr-n{padding:3px 6px;font-size:13px}
   html.neon .tr-t{font-size:19.5px}
 }
+
+/* ===== «Транспорт» після ревізії 28.12.2026 (поки лише в беті): «Потяги» й «Автобуси» — ті самі картки tr-…, розмітку tp-… і tb-… малює app.js ===== */
+html.neon .tr-c .tp-r{display:block;margin-top:8px;font-size:14.5px;font-weight:700;line-height:1.28;color:#fff;overflow-wrap:break-word}
+html.neon .tp-r+.tr-b{margin-top:3px}
+html.neon .tp-c .tr-s{padding-top:5px}
+html.neon .tr-c.tr-past:not(.tr-off) .tp-r{color:rgba(255,255,255,0.7)}
+html.neon .tr-n .og-i{display:block;width:19px;height:19px;color:rgb(var(--rgb))}
+/* Напис над зупинкою: «наступного дня», «далі лише № 79» */
+html.neon .tp-u{break-inside:avoid;border-bottom:1px solid rgba(255,255,255,0.08)}
+html.neon .tp-u:last-child{border-bottom:0}
+html.neon .tp-lab{padding:7px 0 0;font-size:12.5px;font-weight:700;line-height:1.3;color:rgb(var(--sec))}
+html.neon .tr-d .tp-h{margin:3px 3px 8px;font-size:15px;font-weight:800;line-height:1.3;color:#fff}
+html.neon .tr-d .schedule-grid+.tp-h{margin-top:14px}
+html.neon .tr-d .tr-f{padding:9px 3px 1px}
+/* «Інші поїзди із затримкою» — рядок під розкладом */
+html.neon #tp-more:not(:empty){margin-top:14px}
+html.neon .tp-more{--rgb:var(--sec);-webkit-appearance:none;appearance:none;display:flex;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;margin:0;padding:11px 13px;scroll-margin-top:10px;
+  border:1.5px solid rgba(var(--rgb),0.5);border-radius:16px;background:#0f1c33;font:inherit;font-size:14.5px;font-weight:700;line-height:1.3;text-align:left;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.neon .tp-more *,html.neon .tb-st *{pointer-events:none}
+html.neon .tp-more:focus-visible,html.neon .tb-st:focus-visible{outline:2px solid #fff;outline-offset:2px}
+html.neon .tp-more small{display:block;margin-top:2px;font-size:12.5px;font-weight:500;color:rgba(255,255,255,0.72)}
+html.neon .tp-more .og-i{flex:0 0 auto;width:18px;height:18px;margin-left:10px;color:rgb(var(--rgb));stroke-width:2.6;transition:transform 0.2s ease}
+html.neon .tp-more[aria-expanded="true"] .og-i,html.neon .tb-st[aria-expanded="true"] .og-i{transform:rotate(180deg)}
+/* Рейси автобуса: напрямки поруч, рейси — рядок у рядок */
+html.neon .tb-g{display:grid;grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:19px;padding:5px 10px 6px;border:1px solid rgba(var(--sec),0.28);border-radius:13px;background:linear-gradient(rgba(var(--sec),0.32),rgba(var(--sec),0.32)) 50% 50%/1px 100% no-repeat,rgba(255,255,255,0.03)}
+html.neon .tb-g+.tb-g{margin-top:8px}
+html.neon .tb-g h4{align-self:center;margin:4px 0 6px;font-size:13.5px;font-weight:800;line-height:1.25;color:#fff}
+html.neon .tb-g h4 small{display:block;margin-top:1px;font-size:12px;font-weight:500;color:rgba(255,255,255,0.74)}
+html.neon .tb-r{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;min-width:0;padding:6px 0;border-top:1px solid rgba(255,255,255,0.09);font-size:12px;line-height:1.35;color:rgba(255,255,255,0.82)}
+html.neon .tb-r>div{flex:1 1 0;min-width:calc(100% - 58px)}
+html.neon .tb-r b{flex:0 0 auto;margin-right:8px;font-size:15px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;color:#fff}
+html.neon .tb-r i,html.neon .tb-r span{display:block;overflow-wrap:break-word}
+html.neon .tb-r i{font-style:normal;font-weight:700;color:#3dff9a}
+html.neon .tb-on b{color:#3dff9a;text-shadow:0 0 12px rgba(0,255,128,0.5)}
+html.neon .tb-dim b,html.neon .tb-dim span{color:rgba(255,255,255,0.5)}
+html.neon .tb-st{-webkit-appearance:none;appearance:none;display:inline-flex;align-items:center;min-height:30px;margin:5px 0 0;padding:3px 9px;border:1px solid rgba(var(--sec),0.6);border-radius:9px;background:rgba(var(--sec),0.12);font:inherit;font-size:12.5px;font-weight:700;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.neon .tb-st .og-i{width:14px;height:14px;margin-left:5px;color:rgb(var(--sec));stroke-width:2.6;transition:transform 0.2s ease}
+html.neon .tb-s{margin-top:11px;scroll-margin:10px}
+/* Плитка на головній: найближчий поїзд */
+html.neon .th-d .tp-go{display:block;margin-top:3px;font-size:10.5px;font-weight:600;line-height:1.3;letter-spacing:-0.2px;color:#fff}
+html.neon .th-d .tp-go b{font-size:11.5px;font-weight:800;color:#3dff9a}
+html.neon .th-d .tp-go i{display:block;font-style:normal;letter-spacing:0;color:rgba(255,255,255,0.76)}
+html.neon .th-d .tp-late b,html.neon .th-d .tp-late i{color:#ff9a9a}
+html.neon .th-tile .th-pill.tp-bad{--rgb:255,107,107;background:#ff6b6b;color:#2a0606}
+@media (max-width:389px){html.neon .th-d .tp-go{font-size:10px}}
+@media (max-width:359px){html.neon .tp-w,html.neon .th-tile .tp-bad svg{display:none}} /* найвужчі: важливіший поїзд, ніж «Потяги • Автобуси» */
+@media (max-width:330px){html.neon.beta-mode .tile-home [data-merge="transport"] .th-l{font-size:11.5px}}
+@media (min-width:1100px){html.neon .th-d .tp-go{font-size:12px;letter-spacing:0} html.neon .th-d .tp-go b{font-size:13.5px} html.neon .th-d .tp-go i{display:inline;margin-left:7px}}
+@media (prefers-reduced-motion:reduce){html.neon .tp-more .og-i,html.neon .tb-st .og-i{transition:none}}
+@media (min-width:600px){
+  html.neon .tr-c .tp-r{font-size:16.5px}
+  html.neon .tr-n .og-i{width:22px;height:22px}
+  html.neon .tp-lab{font-size:13.5px}
+  html.neon .tr-d .tp-h{font-size:16.5px}
+  html.neon .tp-more{padding:13px 16px;font-size:16px;border-radius:18px}
+  html.neon .tp-more small{font-size:14px}
+  html.neon .tb-g{padding:8px 16px 9px;column-gap:33px}
+  html.neon .tb-g h4{font-size:16px}
+  html.neon .tb-g h4 small{font-size:14px}
+  html.neon .tb-r{font-size:14.5px;padding:7px 0}
+  html.neon .tb-r b{font-size:17px;margin-right:12px}
+  html.neon .tb-r>div{flex:0 1 auto;min-width:0}
+  html.neon .tb-r>div:not(:empty)+.tb-st{margin-left:12px}
+  html.neon .tb-st{margin-top:-3px;font-size:14px}
+}
+@media (max-width:374px){
+  html.neon .tb-g{padding-left:8px;padding-right:8px;column-gap:15px}
+  html.neon .tb-r b{font-size:14px;margin-right:6px}
+}
