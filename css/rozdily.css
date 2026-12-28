@@ -897,3 +897,92 @@ html.neon .th-tile .th-pill.tp-bad{--rgb:255,107,107;background:#ff6b6b;color:#2
   html.neon .tb-g{padding-left:8px;padding-right:8px;column-gap:15px}
   html.neon .tb-r b{font-size:14px;margin-right:6px}
 }
+
+/* ===== «Попутники» після ревізії 28.12.2026 (поки лише в беті): розмітку bb-… малює app.js ===== */
+html.neon .bb-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:3px;border:1.5px solid rgba(var(--rgb),0.55);border-radius:15px;background:#0b1526}
+html.neon .bb-seg button{-webkit-appearance:none;appearance:none;min-width:0;min-height:42px;margin:0;padding:4px 2px;border:0;border-radius:11px;background:none;font:inherit;font-size:14px;font-weight:700;line-height:1.2;color:rgba(255,255,255,0.86);cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.neon .bb-seg b{margin-left:2px;color:#3dff9a}
+html.neon .bb-seg [aria-pressed="true"]{background:rgba(var(--rgb),0.24);box-shadow:inset 0 0 0 1.5px rgb(var(--rgb)),0 0 12px rgba(var(--rgb),0.4);color:#fff}
+html.neon #bb-list.empty-msg{text-align:center}
+html.neon .bb-g .bb-day{grid-column:1/-1;margin:11px 3px -2px;font-size:14px;font-weight:600;line-height:1.3;color:rgba(255,255,255,0.84)}
+html.neon .bb-day b{margin-right:5px;font-size:17px;font-weight:800;color:#fff}
+html.neon .bb-g .nb-empty{grid-column:1/-1;margin:10px 0 0}
+/* Картка: угорі — хто це й ціна, далі маршрут, час, ім'я */
+html.neon .bb-top{display:flex;align-items:center;justify-content:space-between;min-height:25px;margin-bottom:7px}
+html.neon .bb-k{display:inline-flex;align-items:center;flex:0 0 auto;padding:3px 9px 3px 7px;border-radius:9px;background:rgba(var(--rgb),0.17);font-size:13.5px;font-weight:700;line-height:1.35;color:var(--c)}
+html.neon .nb .bb-k .og-i{width:16px;height:16px;margin-right:5px}
+html.neon .bb-k.bb-p{background:rgba(255,255,255,0.13);color:#fff}
+html.neon .nb .bb-p .og-i{color:#fff;filter:none}
+html.neon .bb-top .og-price{min-width:0;margin-left:6px;white-space:nowrap}
+html.neon .nb-ride .bb-top .bb-deal{font-size:14.5px;text-shadow:none}
+html.neon .bb-c h3 i{font-style:normal;color:var(--c)}
+html.neon .bb-c .nb-when em{align-self:center;font-size:13px;font-style:normal;color:#ffc46b}
+html.neon .bb-c.bb-hot{border-color:var(--c);box-shadow:0 0 0 3px rgba(var(--rgb),0.3),0 0 28px rgba(var(--rgb),0.65),0 8px 18px rgba(0,0,0,0.24)}
+/* Час уже минув — картка тиха */
+html.neon .bb-c.bb-past{border-color:rgba(var(--rgb),0.34);background:#0f1c33;box-shadow:0 6px 14px rgba(0,0,0,0.2)}
+html.neon .bb-past h3,html.neon .bb-past .nb-when span,html.neon .bb-past .nb-who,html.neon .bb-past .nb-who b{color:rgba(255,255,255,0.66)}
+html.neon .bb-past .og-price{color:rgba(255,255,255,0.66);text-shadow:none}
+html.neon .nb-ride.bb-past .og-call{background:rgba(61,255,154,0.2);box-shadow:none;color:#fff}
+/* Своя поїздка: «Видалити» й запитання */
+html.neon .bb-del,html.neon .bb-ask button{-webkit-appearance:none;appearance:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:42px;box-sizing:border-box;margin:8px 0 0;padding:4px 8px;border:1.5px solid rgba(255,255,255,0.32);border-radius:13px;background:rgba(255,255,255,0.05);font:inherit;font-size:14.5px;font-weight:700;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.neon .nb .bb-del .og-i{width:17px;height:17px;margin-right:6px;color:#ff8a8a;filter:none}
+html.neon .bb-ask{margin-top:9px;padding:10px;border:1.5px solid rgba(255,107,107,0.6);border-radius:15px;background:rgba(255,107,107,0.09);font-size:13px;line-height:1.35;text-align:center}
+html.neon .bb-ask b{display:block;font-size:15px}
+html.neon .bb-ask span{display:block;margin-top:3px;color:rgba(255,255,255,0.86)}
+html.neon .bb-ask .bb-yes{border-color:#ff7a7a;background:#d83a3a}
+html.neon .bb-foot{margin-top:4px}
+/* Форма водія й форма пасажира */
+html.neon #group-price[hidden],html.neon .bb-2[hidden]{display:none}
+html.neon .bb-ab{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:7px;align-items:end}
+html.neon .bb-ab .form-label{display:block}
+html.neon .bb-sw{-webkit-appearance:none;appearance:none;display:flex;align-items:center;justify-content:center;height:48px;margin:0;padding:0;border:1.5px solid rgba(var(--rgb),0.42);border-radius:14px;background:rgba(var(--rgb),0.2);color:rgb(var(--rgb));cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.neon .bb-sw svg{width:23px;height:23px}
+html.neon .bb-ch{display:grid;grid-template-columns:repeat(4,auto);gap:6px;margin-top:8px}
+html.neon .bb-ch button{-webkit-appearance:none;appearance:none;min-height:40px;margin:0;padding:4px 5px;border:1.5px solid rgba(var(--rgb),0.42);border-radius:13px;background:#0a1425;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.neon .bb-ch [aria-pressed="true"],html.neon .bb-s input:checked+span{border-color:rgb(var(--rgb));background:rgba(var(--rgb),0.24);box-shadow:0 0 12px rgba(var(--rgb),0.42)}
+html.neon .bb-bad{margin:8px 2px 0;text-wrap:balance;font-size:14px;font-weight:700;line-height:1.35;color:#ff9a9a}
+html.neon .bb-s{display:grid;gap:7px}
+html.neon .bb-s3{grid-template-columns:1fr 1fr 1.15fr}
+html.neon .bb-s4{grid-template-columns:repeat(4,minmax(0,1fr))}
+html.neon .bb-s label{position:relative;display:block;min-width:0}
+html.neon .bb-s input{position:absolute;top:0;left:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer} /* прозоре, а не сховане: інакше телефон не покаже, що не обрано */
+html.neon .bb-s span{display:flex;align-items:center;justify-content:center;min-height:46px;box-sizing:border-box;padding:4px 2px;border:1.5px solid rgba(var(--rgb),0.42);border-radius:14px;background:#0a1425;font-size:15px;font-weight:700;color:#fff}
+html.neon .bb-s input:disabled+span{opacity:0.4}
+html.neon .bb-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+html.neon .bb-other{margin-top:8px}
+html.neon .bb-2+.ride-date-hint{min-height:0}
+html.neon .bb-2+.ride-date-hint:empty{display:none}
+html.neon .bb-2.bb-me{grid-template-columns:minmax(0,1fr) minmax(164px,1fr)} /* номер телефону видно цілком */
+html.neon .nb-form .bb-me .form-input{padding-left:11px;padding-right:7px}
+html.neon .nb-form .bb-ab .form-input{padding-left:11px;padding-right:6px;text-overflow:ellipsis}
+html.neon .bb-seg button:focus-visible,html.neon .bb-del:focus-visible,html.neon .bb-ask button:focus-visible,html.neon .bb-sw:focus-visible,html.neon .bb-ch button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+html.neon .bb-s input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+/* Плитка на головній: найближча поїздка — коли й куди. На телефоні вона замість «Спільні поїздки», а назва — під числом у куті */
+html.neon .bb-go{display:block;margin-top:2px;font-size:11px;font-weight:600;line-height:1.32;letter-spacing:-0.1px;color:#fff}
+html.neon .bb-go b{font-size:12px;font-weight:800;letter-spacing:0;color:#3dff9a}
+html.neon .bb-go span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media (max-width:1099px){html.neon .bb-near .bb-w{display:none}html.neon .tile-home .bb-near .th-txt{padding-top:15px}}
+@media (max-width:359px){html.neon .bb-go{font-size:10px;letter-spacing:-0.2px}html.neon .bb-go b{font-size:11px}}
+@media (min-width:1100px){html.neon .bb-go{font-size:12.5px;letter-spacing:0}html.neon .bb-go b{font-size:13.5px}html.neon .bb-go span{display:inline}}
+@media (max-width:599px){
+  html.neon .bb-top{min-height:22px;margin-bottom:5px}
+  html.neon .bb-k{padding:2px 7px 2px 5px;border-radius:8px;font-size:12px}
+  html.neon .nb .bb-k .og-i{width:14px;height:14px;margin-right:4px}
+  html.neon .nb-ride .bb-top .bb-deal{font-size:12.5px}
+  html.neon .bb-c .nb-when em{align-self:flex-start;font-size:12.5px}
+  html.neon .bb-g .bb-day{margin:8px 3px -1px;font-size:13.5px}
+  html.neon .bb-day b{font-size:16px}
+  html.neon .bb-del,html.neon .bb-ask button{min-height:40px;border-radius:12px;font-size:13.5px}
+  html.neon .bb-ask{padding:8px;font-size:12px}
+  html.neon .bb-ask b{font-size:13.5px}
+}
+@media (max-width:389px){html.neon .bb-ch button{font-size:13px}html.neon .bb-ch{gap:5px}html.neon .bb-ab{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);gap:6px}}
+@media (max-width:374px){html.neon .bb-ab{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)}html.neon .nb-form .bb-ab .form-input{padding-left:8px;padding-right:4px}}
+/* Найвужчі: «Звідки» й «Куди» — одне під одним, ⇄ збоку на обидва поля */
+@media (max-width:359px){
+  html.neon .bb-ab{grid-template-columns:minmax(0,1fr) 42px;gap:10px 8px}
+  html.neon .bb-ab>div{grid-column:1}
+  html.neon .bb-sw{grid-column:2;grid-row:1/3;height:auto;align-self:stretch;margin-top:23px}
+  html.neon .bb-sw svg{transform:rotate(90deg)}
+}
+@media (max-width:359px){html.neon .bb-2.bb-me{grid-template-columns:minmax(0,1fr);gap:0}html.neon .bb-seg button{font-size:13px}html.neon .bb-ch{grid-template-columns:repeat(2,auto)}}

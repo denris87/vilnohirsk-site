@@ -739,7 +739,7 @@ async function adSend(data) {
 
 async function submitGenericForm(event, formId, modalId, btnId, type, maxPhotos) {
   event.preventDefault(); if (cabBlockedSubmit() || !validateCaptcha(formId)) return;
-  if (CAB_LOGIN_ONLY[type] && !cabUser) { closeModalForm(null, modalId); cabLoginFirst(type); return; } // вийшли з кабінету, поки заповнювали
+  if (CAB_LOGIN_ONLY[type] && !cabUser) { fmLeave(modalId, () => cabLoginFirst(type)); return; } // вийшли з кабінету, поки заповнювали
   const btn = document.getElementById(btnId); const origText = btn.innerText; btn.innerText = maxPhotos ? 'Обробка фото...' : 'Відправка...'; btn.disabled = true; btn.style.opacity = '0.7';
   try {
     const form = document.getElementById(formId); const formData = new FormData(form); const sheetData = { formType: type };
@@ -854,14 +854,15 @@ const STAT_MODALS = { 'feedback-modal': 'support', 'donate-modal': 'donate' };
 function openModalForm(formId, modalId) {
   if (STAT_MODALS[modalId]) siteStat(STAT_MODALS[modalId], 'window');
   if (modalId) {
-    const form = document.getElementById(formId); if(form) form.reset(); if(formId) setupCaptcha(formId);
+    const form = document.getElementById(formId); if(form && !(BB_NEW && form.dataset.draft)) form.reset(); if(formId) setupCaptcha(formId);
     // Не даємо вибрати минулу дату (поїздка BlaBlaCar, термін дії акції тощо)
     if (form) form.querySelectorAll('input[type="date"]').forEach(d => { d.min = getKyivDateISO(); });
     // Попутки: дата — число й місяць зі списків (рік підставляється сам), час — лише :00 і :30
-    if (formId === 'custom-blabla-form') { fillRideDate(); fillRideTimes(); }
+    if (formId === 'custom-blabla-form') { if (BB_NEW) bbFormReady(); else { fillRideDate(); fillRideTimes(); } }
     if (formId === 'custom-estate-form') syncEstatePrice();
     if (form) cabFillForm(form); // ім'я й телефон з «Моїх даних» у кабінеті — у порожні поля
     document.getElementById(modalId).classList.add('active');
+    if (BB_NEW) { fmOn = [formId, modalId]; fmStep(); }
   } else {
     document.getElementById(formId).classList.add('active');
   }
@@ -869,15 +870,48 @@ function openModalForm(formId, modalId) {
 }
 
 // Закрытие модалки с защитой от разблокировки скролла когда другая модалка открыта
-function closeModalForm(event, modalId) { 
+function closeModalForm(event, modalId, byBack) { 
     if (!event || event.target.classList.contains('close-modal-btn') || event.target.id === modalId) { 
         document.getElementById(modalId).classList.remove('active'); 
         // Разблокируем скролл только если нет других активных модалок
         const hasOtherActive = document.querySelector('.custom-modal-overlay.active') || document.querySelector('.image-modal.active');
         if (!hasOtherActive) {
-            document.body.style.overflow = ''; 
+            document.body.style.overflow = '';
         }
-    } 
+        fmClosed(modalId, byBack);
+    }
+}
+
+// ---- Форма — окремий крок в історії (після ревізії 28.12.2026; поки що лише в беті: fmOn буває лише там) ----
+// «Назад» телефону закриває саму форму. Раніше він закривав розділ під нею, форма лишалась на екрані, а другий «Назад» виводив із сайту
+const FM_STEP = Date.now(); // наш крок; з іншим числом — лишився від сторінки до оновлення
+let fmOn = null, fmWas = null; // відкрита форма й остання закрита: [formId, modalId]
+let fmPop = 0, fmNext = [];    // форму закрили на екрані — її крок саме знімається; що зробити, щойно він зніметься
+function fmStep() {
+  try { if (!history.state || history.state.form !== FM_STEP) history.pushState(Object.assign({}, history.state, { form: FM_STEP }), ''); } catch (e) {}
+}
+function fmClosed(modalId, byBack) {
+  if (!fmOn || fmOn[1] !== modalId) return;
+  const a = document.activeElement;
+  if (a && document.getElementById(modalId).contains(a)) a.blur(); // разом із формою — і клавіатура телефону
+  fmWas = fmOn; fmOn = null;
+  if (!byBack && !fmPop && history.state && history.state.form === FM_STEP) { fmPop = setTimeout(fmDone, 2000); history.back(); }
+}
+function fmDone() {
+  clearTimeout(fmPop); fmPop = 0;
+  if (fmOn) fmStep(); // одразу відкрили іншу форму («Ідея» з «Підтримати») — крок потрібен новий
+  fmNext.splice(0).forEach(go => go());
+}
+// Далі робимо щось своє з історією (кабінет, розділ) — лише коли крок форми вже знято: інакше «Назад» повертав би не туди
+function fmAfter(go) { if (fmPop) fmNext.push(go); else go(); }
+function fmLeave(modalId, go) { closeModalForm(null, modalId); fmAfter(go); }
+// Крок по історії, який стосується форми (викликає popstate): true — далі нічого не робити
+function fmOwnsPop(st) {
+  if (fmPop) { fmDone(); return true; }
+  if (fmOn) { closeModalForm(null, fmOn[1], true); return true; }
+  // «Вперед» — знову та сама форма, з тим самим текстом
+  if (st.form === FM_STEP && fmWas && !!st.tileSection === document.documentElement.classList.contains('section-open')) { openModalForm(fmWas[0], fmWas[1]); return true; }
+  return false;
 }
 
 function closeAllShopDropdowns() { document.querySelectorAll('.shop-details-dropdown.open').forEach(el => { el.classList.remove('open'); if (el.parentElement) el.parentElement.classList.remove('tile-active'); }); document.querySelectorAll('.shops-tile-grid').forEach(grid => { grid.style.paddingBottom = '0px'; }); }
@@ -1063,6 +1097,7 @@ function switchAppTab(tabId, btn, group) {
   if (tabId === 'problems-tab') { try { prOpen(); } catch(e) { logSectionError('проблеми міста', e); } }
   if (tabId === 'utilities-tab' && typeof kuOpen === 'function') { try { kuOpen(); } catch(e) { logSectionError('комунальні послуги', e); } }
   if (TP_NEW && (tabId === 'long-trains' || tabId === 'buses')) tpEnter(tabId);
+  if (BB_NEW && tabId === 'blablacar') bbEnter();
   if (tabId === 'long-trains') { renderLtDelays(); loadLtDelays(); } // затримки поїздів — одразу, далі раз на 5 с
   // затримки електричок від Укрзалізниці — одразу (давні з пам'яті браузера спершу прибираємо), далі раз на 5 с
   if (tabId === 'trains') { if (TR_NEW) trOpen = ''; renderDelaysBanner(); loadLtDelays(); }
@@ -1153,7 +1188,7 @@ function tileMergeParts(key) {
 // а не те, на чому людина зупинилась минулого разу (23.12.2026: «чтобы… всегда показывала первую ветку раздела»).
 // Поки людина в розділі, її вибір лишається
 const SEC_RESET = {
-  'blablacar': () => { if (!document.getElementById('btn-show-drivers').classList.contains('active')) switchBlaBlaList('drivers', true); },
+  'blablacar': () => { if (BB_NEW) bbKind = 'all'; else if (!document.getElementById('btn-show-drivers').classList.contains('active')) switchBlaBlaList('drivers', true); },
   'estate-tab': () => secFirstTag('estate-categories', filterEstate),
   'flea-market-tab': () => secFirstTag('flea-categories', filterFleaMarket),
   'city-guide-tab': () => { if (phonebookFilter !== 'all') pbSetFilter('all'); }
@@ -1221,6 +1256,8 @@ const SV_NEW = document.documentElement.classList.contains('beta-mode');
 const TR_NEW = NX && document.documentElement.classList.contains('beta-mode');
 // «Транспорт» (потяги й автобуси) після ревізії — так само; нове — одним блоком перед loadLongTrainsData (tp…, tb…)
 const TP_NEW = NX && document.documentElement.classList.contains('beta-mode');
+// «Попутники» після ревізії — так само; нове — одним блоком перед switchBlaBlaList (bb…), а крок форми в історії — після closeModalForm (fm…)
+const BB_NEW = NX && document.documentElement.classList.contains('beta-mode');
 
 function tileSourceTab(tabId) {
   return document.querySelector(`.tab-btn[onclick*="'${tabId}'"], .tab-alert[onclick*="'${tabId}'"]`);
@@ -1266,6 +1303,7 @@ window.addEventListener('popstate', (e) => {
   if (document.getElementById('image-modal').classList.contains('active')) { closeImageModal(null, true); return; } // «Назад» над фото на весь екран — закрити лише фото
   const st = e.state || {};
   if (SV_NEW && svitloOwnsPop(st)) return; // вікно «Графік світла»: закрити лише його, а сайт чи кабінет під ним лишається
+  if (BB_NEW && fmOwnsPop(st)) return; // форма: закрити лише її, а розділ чи кабінет під нею лишається
   if (typeof ogOwnsPop === 'function' && ogOwnsPop(st)) return; // вікно вакансії чи товару (js/ogoloshennya.js)
   if (typeof prOwnsPop === 'function' && prOwnsPop(st)) return; // «Проблеми міста»: крок назад усередині розділу (js/problems.js)
   const root = document.documentElement;
@@ -1614,7 +1652,7 @@ function ensureAuth() {
       cabAuth = firebase.auth();
       cabAuth.languageCode = 'uk'; // листи (підтвердження, відновлення пароля) і вікно Google — українською
       cabState = 'ready';
-      cabAuth.onAuthStateChanged(u => { const first = !cabKnown; cabUser = u; cabKnown = true; cabConfirmDelete = false; if (!u) { cabMode = 'in'; cabEmailOpen = false; } cabAuthMark(!!u); cabAds = cabAdsBlank(); cabSup = cabSupBlank(); cabResetBanned(u); if (typeof kvOwner === 'function') kvOwner(); if (KB) kbAuthDone(u, first); renderAccount(); if (u) { cabLoadAds(); cabHello(document.documentElement.classList.contains('cabinet-open')); cabSupAuto(); if (cabAfter && !KB) cabRunAfter(); } });
+      cabAuth.onAuthStateChanged(u => { const first = !cabKnown; cabUser = u; cabKnown = true; cabConfirmDelete = false; if (!u) { cabMode = 'in'; cabEmailOpen = false; } cabAuthMark(!!u); cabAds = cabAdsBlank(); if (BB_NEW) { if (!u) bbOwn.clear(); bbRender(); } cabSup = cabSupBlank(); cabResetBanned(u); if (typeof kvOwner === 'function') kvOwner(); if (KB) kbAuthDone(u, first); renderAccount(); if (u) { cabLoadAds(); cabHello(document.documentElement.classList.contains('cabinet-open')); cabSupAuto(); if (cabAfter && !KB) cabRunAfter(); } });
     } catch (e) { cabState = 'error'; logSectionError('кабінет', e); renderAccount(); }
   };
   if (typeof firebase.auth === 'function') { start(); return; }
@@ -2159,7 +2197,8 @@ function cabFillForm(form) {
   if (p.phone) form.querySelectorAll('input[type="tel"][name="phone"], #input-phone').forEach(i => { if (!i.value || i.value === '+380') i.value = p.phone; });
   const n = form.querySelector('#input-name, input[name="person"]');
   if (n && name && !n.value) n.value = name.slice(0, 30);
-  if (form.id === 'custom-feedback-form') supportModeInit(); // техпідтримка: куди відповісти (за замовчуванням) і підказка
+  // техпідтримка: куди відповісти (за замовчуванням) і підказка; у недописаному зверненні вибір і фото лишаються
+  if (form.id === 'custom-feedback-form') { if (BB_NEW && form.dataset.draft && !supportDraft && supportMode()) supportReplyRender(false); else supportModeInit(); }
 }
 function cabMeSave(form) {
   const name = form.querySelector('#cab-me-name').value.trim().replace(/\s+/g, ' ').slice(0, 30);
@@ -2335,6 +2374,7 @@ async function cabLoadAds(quiet) {
   if (!(quiet && rides.state === 'error' && cabAds.state === 'ready')) Object.assign(cabAds, rides);
   if (!(quiet && ads.adsState === 'error' && cabAds.adsState === 'ready')) Object.assign(cabAds, ads);
   renderCabinet();
+  if (BB_NEW) bbRender(); // у «Попутниках» на своїх поїздках — «Видалити»
 }
 async function cabFetchRides(token) {
   try {
@@ -2364,7 +2404,7 @@ async function cabAdsToken() {
   if (!cabUser) return '';
   try { return await cabUser.getIdToken(); } catch (e) { return ''; }
 }
-function cabAdsChanged() { if (KB) kbAdsChanged(); if (cabUser) cabLoadAds(true); } // подали оголошення — оновити «Мої оголошення» і лічильник на плитці
+function cabAdsChanged() { if (KB) fmAfter(kbAdsChanged); if (cabUser) cabLoadAds(true); } // подали оголошення — оновити «Мої оголошення» і лічильник на плитці
 
 // Попутки: коли поїздка зникає (так само рахує й сервер попуток, за київським часом).
 // Час «з … до …» — через годину після кінця проміжку: «з 12:00 до 12:30» — о 13:30, «з 23:30 до 00:30» — о 01:30 наступного дня.
@@ -2474,6 +2514,7 @@ function cabSheetAdHtml(a) {
 async function cabAdsAction(act, btn) {
   if (act === 'ads-reload') return cabLoadAds();
   if (act === 'ride-new-driver' || act === 'ride-new-passenger') {
+    if (BB_NEW) { bbNew(act.slice(9)); return; }
     openModalForm('custom-blabla-form', 'blabla-modal');
     document.getElementById('input-type').value = act === 'ride-new-driver' ? 'driver' : 'passenger';
     const nm = document.getElementById('input-name'); if (nm && !nm.value && cabUser) nm.value = cabName(cabUser).slice(0, 30);
@@ -2490,6 +2531,7 @@ async function cabAdsAction(act, btn) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
     } catch (e) { showToast('❌ Не вдалося видалити поїздку. Спробуйте ще раз.', 'error'); return; }
     cabAds.rides = cabAds.rides.filter(x => String(x._id) !== id); cabAds.confirm = '';
+    if (BB_NEW) { bbGone.add(id); bbAsk = ''; bbRender(); }
     renderCabinet();
     delete memoryDataCache['blabla_api']; loadBlaBlaCarData(); // список у «Попутниках» — одразу без неї
     showToast('Поїздку видалено', 'info');
@@ -5633,7 +5675,7 @@ function longTrainPlate(x, today) {
 // Відкрити для всіх: TP_NEW → NX і прибрати старі гілки (loadLongTrainsData, loadBusesData, renderLtDelays), а з ними ltdTicketHtml,
 // ltdStopsAtVil, longTrain…, renderTrainVariants, LT_VARIANT_COLORS, HIGHLIGHTED_TRAINS, findTrainHighlight, LONG_TRAINS_PINNED, toggleTransportDetails, nxPairs, nxRouteHtml
 // =========================================================================
-const TP_SRC = {
+const TP_SRC = { // і «Попутники» — TP_SRC.rides (ttl — скільки хвилин відповідь ще свіжа, good — чи вона правильна)
   trains: { url: 'https://grateful-enthusiasm-production-c1cc.up.railway.app/schedule', key: 'long_trains_api', name: 'потяги', list: 'long-trains-list', again: 'tpAgainTrains', set: tpSet, draw: tpRender },
   buses: { url: 'https://vilnohirskbuses-production.up.railway.app/api/buses', key: 'buses_api', name: 'автобуси', list: 'buses-list', again: 'tpAgainBuses', set: tbSet, draw: tbRender }
 };
@@ -5647,8 +5689,8 @@ function tpLoad(k) {
   if (!s.busy) s.busy = (async () => {
     let bad = null;
     try {
-      const d = await fetchCachedJson(s.url, s.key, 30);
-      if (!d || !Array.isArray(d[k]) || !d[k].length) throw new Error('порожня відповідь');
+      const d = await fetchCachedJson(s.url, s.key, s.ttl || 30);
+      if (!(s.good ? s.good(d) : d && Array.isArray(d[k]) && d[k].length)) throw new Error('порожня відповідь');
       s.set(d);
       s.ok = true; s.tries = 0;
       clearTimeout(s.timer); s.timer = 0;
@@ -6150,7 +6192,7 @@ if (TP_NEW) {
   ['long-trains', 'buses'].forEach(id => { const s = document.getElementById(id); if (s) s.addEventListener('click', tpTap); });
   const again = (now) => Object.keys(TP_SRC).forEach(k => { if (!TP_SRC[k].ok) { if (now) tpAgain(k); else tpLoad(k); } });
   setInterval(() => { if (!document.hidden) { tpRender(); tbRender(); } }, 30 * 1000); // «через … хв», «вже поїхав»
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { tpRender(); tbRender(); if (TP_SRC.trains.tries || TP_SRC.buses.tries) again(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { tpRender(); tbRender(); if (Object.keys(TP_SRC).some(k => TP_SRC[k].tries)) again(); } });
   window.addEventListener('online', () => again(true));
 }
 
@@ -6679,6 +6721,335 @@ async function loadBusesData(){
   }catch(e){ logSectionError('автобуси', e); invalidateRender('render_buses'); document.getElementById("buses-list").innerHTML='<div class="empty-msg">Помилка завантаження</div>'; } 
 }
 
+// =========================================================================
+// === «ПОПУТНИКИ» ПІСЛЯ РЕВІЗІЇ 28.12.2026 — поки що лише в беті (BB_NEW) ===
+// Замість двох вкладок — один список за днями: найближча поїздка вгорі, сьогоднішні минулі — тьмяні, у самому кінці; водіїв і пасажирів
+// розділяє вибір «Усі / Водії / Пасажири». У водія й пасажира — своя форма (bbForm). Назви міст показуємо однаково, хоч би як їх
+// написали («М. ВІЛЬНОГІРСЬК», «Вольногорск»): поїздку з такою назвою сайт раніше не показував. Подана поїздка з'являється в списку
+// одразу, а хто ввійшов у кабінет, тут же може її й видалити. Завантаження — спільне з «Транспортом» (tpLoad).
+// Відкрити для всіх: BB_NEW → NX і прибрати старе — гілку в loadBlaBlaCarData, switchBlaBlaList, submitBlaBlaForm, updateBlaBlaToggleCounts,
+// fillRideTimes, syncRideTimeTo, rideTimeOptions, nxRide й nxRidesHtml (rozdily.js), розмітку #blablacar і форми в index.html, стилі .blabla-…
+// =========================================================================
+const BB_HOME = 'Вільногірськ', BB_QUICK = ['Дніпро', 'Кам’янське', 'Кривий Ріг', 'Київ'];
+// Місто → родовий відмінок («з Дніпра»); ті, що є в електричок, автобусів і поїздів, — звідти
+const BB_GEN = Object.assign({ 'Кременчук': 'Кременчука', 'Полтава': 'Полтави', 'Кропивницький': 'Кропивницького', 'Черкаси': 'Черкас', 'Олександрія': 'Олександрії', 'Павлоград': 'Павлограда',
+  'Нікополь': 'Нікополя', 'Миколаїв': 'Миколаєва', 'Вінниця': 'Вінниці', 'Синельникове': 'Синельникового', 'Божедарівка': 'Божедарівки' }, TB_TO, TRAIN_TO_GEN);
+Object.keys(TP_CITY).forEach(c => { BB_GEN[c] = TP_CITY[c][0]; });
+// Як ще пишуть ті самі міста: російською, по-старому, латинкою
+const BB_ALSO = { 'Дніпро': 'днепр днепра днепро днипро днепропетровск дніпропетровськ dnipro dnepr', 'Кам’янське': 'каменское каменского каменское каменськое каменське камянское камянск камянськ каменск днепродзержинск дніпродзержинськ kamianske kamyanske',
+  'Кривий Ріг': 'кривой-рог кривого-рога кривий-рог кривой-ріг kryvyi-rih krivoy-rog', 'Київ': 'киев киева киів kyiv kiev', 'П’ятихатки': 'пятихаток', 'Верхньодніпровськ': 'верхнеднепровск верхнеднепровска верхнедніпровськ',
+  'Жовті Води': 'желтые-воды желтых-вод', 'Верхівцеве': 'верховцево', 'Запоріжжя': 'запорожье запорожья', 'Харків': 'харьков харькова', 'Львів': 'львов', 'Одеса': 'одесса одессы', 'Кременчук': 'кременчуг кременчуга',
+  'Кропивницький': 'кропивницкий кировоград кіровоград', 'Черкаси': 'черкассы черкасс', 'Олександрія': 'александрия александрии', 'Нікополь': 'никополь никополя', 'Миколаїв': 'николаев николаева', 'Вінниця': 'винница винницы',
+  'Синельникове': 'синельниково', 'Лихівка': 'лиховка лиховки' };
+// Малі літери, а латинські двійники («Bільногірськ» з англійською B) — кирилицею; довжина рядка та сама
+const BB_TWIN = { a: 'а', b: 'в', c: 'с', e: 'е', h: 'н', i: 'і', k: 'к', m: 'м', o: 'о', p: 'р', t: 'т', x: 'х', y: 'у' };
+const bbLow = (s) => { const t = String(s == null ? '' : s).toLowerCase(); return /[а-яёіїєґ]/.test(t) ? t.replace(/[a-z]/g, c => BB_TWIN[c] || c) : t; };
+const bbKey = (s) => bbLow(s).replace(/[^a-zа-яёіїєґ]/g, '').replace(/[ьъ]/g, '').replace(/ё|є/g, 'е').replace(/ї/g, 'і').replace(/ы/g, 'и').replace(/ґ/g, 'г');
+const BB_CITY = {};
+Object.keys(BB_GEN).forEach(c => { [c, BB_GEN[c]].concat((BB_ALSO[c] || '').split(' ')).forEach(w => { if (w) BB_CITY[bbKey(w)] = c; }); });
+// Саме слово «Вільногірськ» — з будь-якими помилками: «Вольногорск», «Вілногірськ», «Vilnogirsk»
+const BB_VIL = /(?:в[іиїыое]л[ьъ’'ʼ]?[\s-]?н[оае]?[гґ][а-яёіїєґ’'ʼ]*|v[iyou]l['’ʼ]?n[oa]?[hg][a-z]*)/;
+const bbHome = (s) => isVilnohirsk(s) || BB_VIL.test(bbLow(s));
+
+// Назва міста для людей: «М. ВІЛЬНОГІРСЬК» → «Вільногірськ», «кривий ріг» → «Кривий Ріг», «Днепр» → «Дніпро».
+// Незнайому лишаємо, як написали, — хіба що великі літери ставимо на місце
+function bbCity(v) {
+  let s = ogClean(v).replace(/\s+/g, ' ').replace(/['ʼ`´]/g, '’');
+  if (/[А-ЯЁІЇЄҐ]{4}/.test(s) && s === s.toUpperCase()) s = s.toLowerCase();
+  return s.split(/(\s*[,;/+()→]\s*|\s+[-–—]\s+)/).map((part, i) => {
+    if (i % 2) return part;
+    const p = part.replace(/^(?:[мг]\.\s*|[мг]\s+|(?:місто|мисто|город)\s+)/i, '').replace(/^(?:із|зі|з|до|від|из|от)\s+/i, ''), low = bbLow(p), vil = BB_VIL.exec(low);
+    if (BB_CITY[bbKey(p)]) return BB_CITY[bbKey(p)];
+    if (vil) return p.slice(0, vil.index) + BB_HOME + p.slice(vil.index + vil[0].length);
+    return i || !/^[а-яёіїєґ]/.test(p) || p.split(' ').length > 3 ? p : p.replace(/(^|[\s-])(?!над|під|біля|через|вул)([а-яёіїєґ])(?=[а-яёіїєґ’]{2})/g, (m, a, c) => a + c.toUpperCase());
+  }).join('').trim();
+}
+const bbFrom = (c) => { const g = BB_GEN[c]; return g ? (/^(?:Льв|Зв|Ст)/.test(g) ? 'зі ' : /^[ЗС]/.test(g) ? 'із ' : 'з ') + g : ''; };
+
+// ---- Дані ----
+let bbList = null;                              // остання вдала відповідь сервера
+let bbAdded = [];                               // подані щойно звідси: видно одразу, ще до нового списку
+const bbGone = new Set(), bbOwn = new Set();    // щойно видалені звідси; подані звідси з входом у кабінет
+const bbDots = new Set(), bbSeen = new Set();   // з точкою «Нове»; ті, чию точку вже бачили
+let bbKind = 'all', bbAsk = '', bbHot = '';     // кого показуємо; яку поїздку питаємо «Видалити?»; щойно подана
+TP_SRC.rides = { url: BLABLA_API + '/api/rides', key: 'blabla_api', ttl: 2, name: 'попутники', list: 'bb-list', again: 'bbAgain', good: (d) => Array.isArray(d) || (!!d && Array.isArray(d.rides)), set: bbSet, draw: bbRender };
+function bbAgain() { tpAgain('rides'); }
+function bbSet(d) {
+  const now = kyivWallNow();
+  bbList = (Array.isArray(d) ? d : d.rides).filter(x => x && !rideExpired(x, now));
+  markNewItems(bbList, 'blablacar');
+  checkNotification('blablacar', bbList);
+  bbAdded = bbAdded.filter(a => !bbList.some(x => String(x._id) === String(a._id)));
+  bbList.forEach(x => { const id = String(x._id); if (x.isNewItem && !bbSeen.has(id)) bbDots.add(id); });
+}
+// Поїздки за днями й часом, минулі — наприкінці: { x, id, kind, day, at — початок, past — час уже минув }. Учорашня, що ще триває («23:30 – 00:30»), — у «Сьогодні»
+function bbRides() {
+  const now = kyivWallNow(), today = getKyivDateISO();
+  return bbAdded.concat(bbList || []).filter(x => !bbGone.has(String(x._id)) && !rideExpired(x, now) && (bbHome(x.from) || bbHome(x.to))).map(x => {
+    const d = parseScheduleDate(x.date), t = (String(x.time || '').match(/\d{1,2}:\d{2}/g) || []).map(ltdMinOf), a = t.length ? t[0] : null, z = t.length ? t[t.length - 1] : null;
+    const base = d ? Date.UTC(+d.iso.slice(0, 4), d.iso.slice(5, 7) - 1, +d.iso.slice(8)) : 0, end = base + (z + (z < a ? 1440 : 0)) * 60000;
+    return { x, id: String(x._id), kind: x.type === 'passenger' ? 'passenger' : 'driver', day: !d ? '9' : d.iso < today ? today : d.iso, at: base + (a == null ? 1439 : a) * 60000, past: !!d && a != null && now > end };
+  }).sort((p, q) => p.past - q.past || (p.day < q.day ? -1 : p.day > q.day ? 1 : p.at - q.at));
+}
+const bbMine = (id) => !!cabUser && (bbOwn.has(id) || cabAds.rides.some(x => String(x._id) === id));
+const bbWeek = (iso) => UA_WEEKDAYS_FULL[new Date(iso + 'T00:00:00Z').getUTCDay()];
+// Через скільки днів: 0 — сьогодні, 1 — завтра
+const bbAway = (iso) => Math.round((new Date(iso + 'T00:00:00Z') - new Date(getKyivDateISO() + 'T00:00:00Z')) / 864e5);
+
+// ---- Розділ і плитка на головній ----
+function bbRender() {
+  if (!bbList && !bbAdded.length) return; // ще вантажиться або не завантажилось: на екрані — відповідне повідомлення
+  const rows = bbRides(), n = (k) => rows.filter(r => r.kind === k && !r.past).length;
+  updateBlaBlaTabBadge(n('driver'), n('passenger'));
+  try { bbTile(rows); } catch (e) { logSectionError('плитка «Попутники»', e); }
+  try { bbSection(rows, n); } catch (e) { logSectionError('попутники', e); }
+}
+// Плитка: найближча поїздка — «завтра 07:00» і «→ Кривий Ріг»
+function bbTile(rows) {
+  const el = document.querySelector('#tile-home [data-tab="blablacar"] .th-d'), r = rows.find(z => !z.past && z.day !== '9');
+  if (!el) return;
+  if (!el.dataset.t) el.dataset.t = el.innerHTML;
+  let html = el.dataset.t;
+  if (r) {
+    const from = bbCity(r.x.from), to = bbCity(r.x.to), way = bbHome(from) ? '→ ' + to : bbFrom(from) || from + ' →';
+    html = `<span class="bb-w">${html}</span><span class="bb-go"><span>${['сьогодні', 'завтра', 'післязавтра'][bbAway(r.day)] || trDate(r.day)} <b>${escapeHTML((String(r.x.time).match(/\d{1,2}:\d{2}/) || [''])[0])}</b></span> <span>${escapeHTML(way)}</span></span>`;
+  }
+  if (el.dataset.v !== html) { el.dataset.v = html; el.innerHTML = html; el.closest('.th-tile').classList.toggle('bb-near', !!r); }
+}
+function bbSection(rows, n) {
+  const seg = document.getElementById('bb-seg'), list = document.getElementById('bb-list');
+  if (!seg || !list) return;
+  tpPatch(seg, bbSegs(n));
+  const parts = [], show = rows.filter(r => bbKind === 'all' || r.kind === bbKind);
+  let day = '';
+  if (!show.some(r => !r.past)) parts.push(['no', nxEmpty(bbKind === 'passenger' ? 'user' : 'car', bbKind === 'all' ? 'Поїздок поки немає' : bbKind === 'driver' ? 'Пропозицій немає' : 'Запитів немає')]);
+  show.forEach(r => {
+    const d = r.past ? 'past' : r.day;
+    if (d !== day) { day = d; parts.push(['d' + d, bbDay(r)]); }
+    parts.push([r.id, bbCard(r)]);
+    if (bbDots.has(r.id) && bbIsOpen()) bbSeen.add(r.id);
+  });
+  let box = list.querySelector('.bb-g');
+  if (!box) { list.className = ''; list.innerHTML = '<div class="nb-list nb-two bb-g"></div>'; box = list.firstElementChild; }
+  tpPatch(box, parts);
+}
+const bbSegs = (n) => [['all', 'Усі'], ['driver', 'Водії'], ['passenger', 'Пасажири']].map(k =>
+  [k[0], `<button type="button" data-tp="seg" data-k="${k[0]}" aria-pressed="${bbKind === k[0]}">${k[1]}${n ? ` <b>${k[0] === 'all' ? n('driver') + n('passenger') : n(k[0])}</b>` : ''}</button>`]);
+function bbDay(r) {
+  if (r.past) return '<h3 class="bb-day"><b>Раніше сьогодні</b></h3>';
+  if (r.day === '9') return `<h3 class="bb-day"><b>${escapeHTML(rideDateText(r.x.date) || 'Дату не вказано')}</b></h3>`;
+  const n = bbAway(r.day), wd = bbWeek(r.day), date = trDate(r.day), near = ['Сьогодні', 'Завтра', 'Післязавтра'][n];
+  return `<h3 class="bb-day"><b>${near || wd.charAt(0).toUpperCase() + wd.slice(1)}</b> ${near ? wd + ', ' : ''}${date}</h3>`;
+}
+function bbCard(r) {
+  const x = r.x, drv = r.kind === 'driver', id = escapeHTML(r.id), n = ogClean(x.seats), say = ogClean(x.comment);
+  const own = !bbMine(r.id) ? '' : bbAsk === r.id
+    ? `<div class="bb-ask"><b>Видалити поїздку?</b><span>Її більше не буде видно в «Попутниках».</span><button type="button" class="bb-yes" data-tp="yes" data-k="${id}" data-id="${id}">Так, видалити</button><button type="button" data-tp="no" data-k="${id}">Скасувати</button></div>`
+    : `<button type="button" class="bb-del" data-tp="del" data-k="${id}">${ogIcon('bin')}Видалити</button>`;
+  return `<article class="nb nb-ride bb-c${r.past ? ' bb-past' : ''}${bbHot === r.id ? ' bb-hot' : ''}" data-id="${id}" style="--rgb:${NX_RGB.blablacar}">
+    <div class="bb-top"><span class="bb-k${drv ? '' : ' bb-p'}">${ogIcon(drv ? 'car' : 'user')}${drv ? 'Водій' : 'Пасажир'}</span>${drv ? `<span class="og-price${x.price > 0 ? '' : ' bb-deal'}">${x.price > 0 ? ogMoney(x.price + ' грн') : 'Договірна'}</span>` : ''}</div>
+    <h3><span>${nxSoft(escapeHTML(bbCity(x.from)))}</span> <span><i>→</i> ${nxSoft(escapeHTML(bbCity(x.to)))}${bbDots.has(r.id) ? NEW_BADGE_HTML : ''}</span></h3>
+    <div class="nb-when"><span>${ogIcon('time')}${escapeHTML(ogClean(x.time).replace(/\s*[-–—]\s*/g, ' – '))}</span>${r.past ? '<em>час минув</em>' : ''}</div>
+    <div class="nb-who"><span>${ogIcon('user')}${escapeHTML(ogClean(x.name))}</span>${n ? `<span>${drv ? 'Місць' : 'Потрібно місць'}: <b>${escapeHTML(n)}</b></span>` : ''}</div>
+    ${say ? `<p class="nb-say">${nl2br(say)}</p>` : ''}
+    <div class="nb-calls">${ogCallsHtml(x.phone)}</div>${own}
+  </article>`;
+}
+// Розділ відкрили: список — свіжий, а точки «Нове», які людина вже бачила минулого разу, гаснуть
+function bbEnter() {
+  bbAsk = bbHot = '';
+  bbSeen.forEach(id => bbDots.delete(id));
+  bbRender();
+  tpLoad('rides');
+}
+const bbIsOpen = () => { const s = document.getElementById('blablacar'); return !!s && s.classList.contains('active') && document.documentElement.classList.contains('section-open'); };
+function bbTap(e) {
+  const b = e.target.closest && e.target.closest('[data-tp]');
+  if (!b) return;
+  const act = b.dataset.tp, k = b.dataset.k;
+  if (act === 'yes') { cabAdsAction('ride-del-yes', b); return; } // питання, сервер і повідомлення — ті самі, що в «Моїх оголошеннях»
+  if (act === 'seg') { if (bbKind === k) return; bbKind = k; bbAsk = ''; if (k !== 'all') siteStat(`blablacar_${k}s`, 'blablacar_sub'); }
+  else bbAsk = act === 'del' ? k : '';
+  if (bbList || bbAdded.length) bbRender(); else tpPatch(document.getElementById('bb-seg'), bbSegs());
+}
+
+// ---- Форма: своя для водія й для пасажира ----
+// kind → [значок, заголовок, час, місця, скільки місць обрано спершу]
+const BB_FORM = { driver: ['car', 'Пропоную поїздку', 'Час виїзду', 'Вільних місць', '2'], passenger: ['user', 'Шукаю поїздку', 'О котрій зручно', 'Скільки вас', '1'] };
+const bbEl = (id) => document.getElementById(id);
+function bbNew(kind) {
+  const f = BB_FORM[kind], h = bbEl('form-modal-title');
+  h.innerHTML = ogIcon(f[0]) + '<span></span>'; h.lastChild.textContent = f[1];
+  bbEl('input-type').value = kind;
+  bbEl('label-time').textContent = f[2]; bbEl('label-seats').textContent = f[3];
+  bbEl('group-price').hidden = kind !== 'driver';
+  openModalForm('custom-blabla-form', 'blabla-modal');
+}
+function bbFormInit(form) {
+  // Анти-спам, «Опублікувати» й примітку про чат беремо з попередньої форми
+  const rest = ['.captcha-group', '#form-submit-btn', '.form-note'].map(s => form.querySelector(s));
+  const pick = (name, list) => list.map(v => `<label><input type="radio" name="${name}" value="${v[0]}" required><span>${v[1]}</span></label>`).join('');
+  const word = 'required maxlength="30" pattern=".*\\S.*" autocomplete="off"';
+  form.innerHTML = `<input type="hidden" id="input-type" value="driver"><input type="hidden" id="input-date">
+    <div class="form-group"><div class="bb-ab">
+      <div><label class="form-label" for="input-from">Звідки</label><input type="text" class="form-input" id="input-from" value="${BB_HOME}" placeholder="${BB_HOME}" ${word}></div>
+      <button type="button" class="bb-sw" data-bb="swap" aria-label="Поміняти місцями «Звідки» й «Куди»"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h15M15 4.5l4 4-4 4M20 15.5H5M9 11.5l-4 4 4 4"/></svg></button>
+      <div><label class="form-label" for="input-to">Куди</label><input type="text" class="form-input" id="input-to" placeholder="Місто" ${word}></div></div>
+      <div class="bb-ch" role="group" aria-label="Швидкий вибір міста">${BB_QUICK.map(c => `<button type="button" data-bb="${c}">${c}</button>`).join('')}</div>
+      <p class="bb-bad" id="bb-bad" role="alert" hidden></p></div>
+    <div class="form-group" role="radiogroup" aria-labelledby="bb-when"><span class="form-label" id="bb-when">Коли</span>
+      <div class="bb-s bb-s3">${pick('bbday', [['0', 'Сьогодні'], ['1', 'Завтра'], ['x', 'Інша дата']])}</div>
+      <div class="bb-2 bb-other" id="bb-other" hidden><select class="form-input" id="input-day" required aria-label="Число"></select><select class="form-input" id="input-month" required aria-label="Місяць"></select></div>
+      <span class="ride-date-hint" id="input-date-hint" aria-live="polite"></span></div>
+    <div class="form-group"><label class="form-label" id="label-time" for="input-time-from"></label>
+      <div class="bb-2"><select class="form-input" id="input-time-from" required></select><select class="form-input" id="input-time-to" aria-label="До котрої (не обов’язково)"></select></div></div>
+    <div class="form-group" role="radiogroup" aria-labelledby="label-seats"><span class="form-label" id="label-seats"></span><div class="bb-s bb-s4">${pick('bbseats', [1, 2, 3, 4].map(n => [n, n]))}</div></div>
+    <div class="form-group" id="group-price"><label class="form-label" for="input-price">Ціна (грн)</label><input type="tel" class="form-input" id="input-price" placeholder="Договірна" maxlength="6" inputmode="numeric" autocomplete="off"></div>
+    <div class="bb-2 bb-me"><div class="form-group"><label class="form-label" for="input-name">Ім'я</label><input type="text" class="form-input" id="input-name" required maxlength="30" pattern=".*\\S.*" autocomplete="given-name"></div>
+      <div class="form-group"><label class="form-label" for="input-phone">Телефон</label><input type="tel" class="form-input" id="input-phone" pattern="^\\+380[0-9]{9}$" value="+380" placeholder="+380971234567" required autocomplete="tel" oninput="formatUAPhone(this)"></div></div>
+    <div class="form-group"><label class="form-label" for="input-comment">Коментар</label><textarea class="form-input" id="input-comment" rows="2" maxlength="1000"></textarea></div>`;
+  rest.forEach(el => { if (el) form.appendChild(el); });
+  form.addEventListener('input', bbFormSync);
+  form.addEventListener('change', bbFormSync);
+  form.addEventListener('reset', () => { delete form.dataset.seats; bbEl('bb-bad').hidden = true; });
+  form.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bb]'), from = bbEl('input-from'), to = bbEl('input-to');
+    if (!b) return;
+    if (b.dataset.bb === 'swap') { const v = from.value; from.value = to.value; to.value = v; }
+    else {
+      const other = bbHome(to.value) && !bbHome(from.value) ? from : to, home = other === from ? to : from; // місто стає туди, де не Вільногірськ
+      other.value = b.dataset.bb;
+      if (!home.value.trim()) home.value = BB_HOME;
+    }
+    form.dataset.draft = '1';
+    bbFormSync({ type: 'change' });
+  });
+  bbEl('input-to').addEventListener('invalid', () => { bbWay(true); });
+}
+// Форму відкрили: порожню — з початковими значеннями, а недописану — такою, якою її лишили
+function bbFormReady() {
+  const form = bbEl('custom-blabla-form');
+  if (!form.dataset.draft || !bbEl('input-day').options.length) fillRideDate();
+  if (!form.dataset.seats) form.querySelector(`[name="bbseats"][value="${BB_FORM[bbEl('input-type').value][4]}"]`).checked = true;
+  bbFormSync();
+}
+function bbFormSync(e) {
+  const form = bbEl('custom-blabla-form'), t = e && e.target, id = t ? t.id : '', done = !!e && e.type === 'change', today = getKyivDateISO();
+  if (done && (id === 'input-from' || id === 'input-to')) t.value = bbCity(t.value);
+  if (id === 'input-price' && /\D/.test(t.value)) t.value = t.value.replace(/\D/g, '');
+  if (t && t.name === 'bbseats') form.dataset.seats = '1';
+  // Дату рахуємо в мить вибору. Поки форма стояла відкрита, настав новий день — «Завтра» вже інше, тож просимо обрати ще раз
+  let day = form.querySelector('[name="bbday"]:checked');
+  if (form.dataset.day !== today) { form.dataset.day = today; if (day && day.value !== 'x') { day.checked = false; day = null; } }
+  const other = !!day && day.value === 'x', hint = bbEl('input-date-hint');
+  bbEl('bb-other').hidden = !other;
+  ['input-day', 'input-month'].forEach(k => { bbEl(k).disabled = !other; });
+  if (other) syncRideDate();
+  else {
+    const iso = day ? getKyivDateISO(+day.value) : '', wd = iso && bbWeek(iso);
+    bbEl('input-date').value = iso;
+    hint.textContent = iso ? `${wd.charAt(0).toUpperCase() + wd.slice(1)}, ${trDate(iso)}` : ''; hint.classList.remove('bad');
+  }
+  bbTimes();
+  bbWay(done);
+}
+// Час кожні 30 хвилин; сьогодні — лише той, що ще не минув, а «до» — лише пізніший за «з»
+function bbTimes() {
+  const now = getKyivNow(), from = bbEl('input-time-from'), min = bbEl('input-date').value === getKyivDateISO() ? Math.floor((now.getHours() * 60 + now.getMinutes()) / 30) * 30 : 0;
+  const fill = (sel, word, start) => {
+    let html = `<option value="">${word} …</option>`;
+    for (let m = start; m < 1440; m += 30) html += `<option value="${ltdHmOf(m)}">${word} ${ltdHmOf(m)}</option>`;
+    if (sel.dataset.v === html) return;
+    const keep = sel.value;
+    sel.dataset.v = html; sel.innerHTML = html;
+    if (keep && html.includes(`"${keep}"`)) sel.value = keep;
+  };
+  fill(from, 'з', min);
+  fill(bbEl('input-time-to'), 'до', from.value ? ltdMinOf(from.value) + 30 : min + 30);
+}
+// Маршрут: одне з міст — Вільногірськ. show — людина дописала поле чи надсилає форму (поки друкує, не заважаємо)
+function bbWay(show) {
+  const from = bbCity(bbEl('input-from').value), to = bbCity(bbEl('input-to').value), a = bbHome(from), b = bbHome(to), bad = bbEl('bb-bad');
+  const why = !from || !to ? '' : !a && !b ? 'Тут лише поїздки з Вільногірська або до нього' : (a && b) || from === to ? 'Звідки й куди — те саме місто' : '';
+  bbEl('input-to').setCustomValidity(why);
+  if (!why || show) { bad.textContent = why; bad.hidden = !why; }
+  document.querySelectorAll('.bb-ch button').forEach(c => { c.setAttribute('aria-pressed', c.dataset.bb === (b && !a ? from : to)); });
+}
+async function bbSend(event) {
+  event.preventDefault();
+  const form = bbEl('custom-blabla-form'), btn = bbEl('form-submit-btn'), v = (id) => ogClean(bbEl(id).value);
+  bbFormSync(); // поки форма стояла відкрита, обраний час чи день міг минути
+  if (!form.checkValidity()) { form.reportValidity(); return; }
+  if (btn.disabled || cabBlockedSubmit() || !validateCaptcha('custom-blabla-form')) return;
+  const kind = v('input-type'), ride = { type: kind, name: v('input-name'), from: bbCity(v('input-from')), to: bbCity(v('input-to')), date: v('input-date'), time: [v('input-time-from'), v('input-time-to')].filter(Boolean).join(' - '),
+    seats: Number(form.querySelector('[name="bbseats"]:checked').value), price: kind === 'driver' ? Number(v('input-price')) || 0 : 0, phone: v('input-phone'), comment: v('input-comment') };
+  const label = btn.textContent;
+  btn.textContent = 'Відправка...'; btn.disabled = true; btn.style.opacity = '0.7';
+  let saved = null, bad = '';
+  const token = await cabAdsToken(); // є вхід у кабінет — сервер запам'ятає, чия поїздка, і її можна буде видалити самому
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const r = await fetchWithTimeout(TP_SRC.rides.url, { method: 'POST', headers: headers, body: JSON.stringify(ride) }, 30000), d = await r.json().catch(() => null);
+    if (r.ok) saved = d || {}; else bad = (d && d.error) || 'Помилка сервера при збереженні';
+  } catch (e) {
+    // Зв'язок обірвався, і невідомо, чи поїздка дійшла. Не надсилаємо вдруге (у чаті був би дубль), а дивимось у список
+    saved = await bbFind(ride);
+    if (!saved) bad = 'Немає зв’язку. Перевірте інтернет і спробуйте ще раз — усе написане лишилось у формі';
+  }
+  btn.textContent = label; btn.disabled = false; btn.style.opacity = '1';
+  if (!saved) { showToast('❌ ' + bad, 'error'); return; }
+  showToast('✅ Ваше оголошення успішно додано!', 'success');
+  if (saved._id) {
+    bbHot = String(saved._id); bbAdded.unshift(saved); bbSeen.add(bbHot);
+    if (token) bbOwn.add(bbHot);
+  }
+  if (bbKind !== kind) bbKind = 'all';
+  closeModalForm(null, 'blabla-modal'); form.reset();
+  bbRender();
+  const card = bbIsOpen() && document.querySelector('#bb-list .bb-hot');
+  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  delete memoryDataCache.blabla_api; tpLoad('rides');
+  if (token) cabAdsChanged(); // «Мої оголошення»
+}
+async function bbFind(ride) {
+  try {
+    const r = await fetchWithTimeout(TP_SRC.rides.url + '?_nocache=' + Date.now(), { cache: 'no-store' }, 8000), d = await r.json();
+    return (Array.isArray(d) ? d : d.rides).find(x => ['type', 'date', 'time', 'phone', 'from', 'to'].every(k => String(x[k]) === String(ride[k]))) || null;
+  } catch (e) { return null; }
+}
+
+if (BB_NEW) {
+  const sec = document.getElementById('blablacar'), form = document.getElementById('custom-blabla-form'), acts = sec && sec.querySelector('.blabla-actions');
+  if (acts && form) {
+    [].slice.call(sec.children).forEach(c => { if (c !== acts) c.remove(); });
+    [].slice.call(acts.children).forEach((b, i) => { b.onclick = () => bbNew(i ? 'passenger' : 'driver'); });
+    acts.insertAdjacentHTML('afterend', `<div class="bb-seg" id="bb-seg" role="group" aria-label="Кого показати"></div><div id="bb-list" class="empty-msg">Завантаження...</div>`
+      + `<div class="nb nb-tip bb-foot"><b>Поїздка вже не потрібна?</b> Видаліть її самі: «Мій кабінет» → «Мої оголошення».<br>Подані без входу — напишіть нам у Telegram ${NX_TG}.</div>`
+      + `<div class="nb-note">Більше поїздок — у чаті <a href="https://t.me/blablacarvln" target="_blank" rel="noopener">@blablacarvln</a></div>`);
+    tpPatch(document.getElementById('bb-seg'), bbSegs());
+    sec.addEventListener('click', bbTap);
+    bbFormInit(form);
+  }
+  // Час іде: «час минув», найближча поїздка на плитці. Поки розділ відкритий, список оновлюється раз на 2 хвилини
+  const tick = () => { if (document.hidden) return; bbRender(); if (bbIsOpen()) tpLoad('rides'); };
+  setInterval(tick, 30 * 1000);
+  document.addEventListener('visibilitychange', () => { tick(); if (!document.hidden) tpLoad('rides'); });
+
+  // Усі форми: Esc закриває, набране лишається (openModalForm не скидає форму з data-draft), доки її не надішлють
+  document.querySelectorAll('.custom-modal-overlay .close-modal-btn').forEach(b => { b.setAttribute('aria-label', 'Закрити'); });
+  const draft = (e) => { const f = e.target && e.target.form; if (f && f.closest('.custom-modal-overlay')) f.dataset.draft = '1'; };
+  document.addEventListener('input', draft);
+  document.addEventListener('change', draft);
+  document.addEventListener('reset', (e) => { delete e.target.dataset.draft; });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !fmOn || alarmTorch || document.querySelector('.image-modal.active')) return;
+    e.stopPropagation();
+    const drop = document.querySelector(`#${fmOn[1]} details[open]`); // розгорнутий список у «Шукаю роботу» — спершу він
+    if (drop) drop.open = false; else closeModalForm(null, fmOn[1]);
+  }, true);
+}
+
 function switchBlaBlaList(type, auto) { // auto — перемкнув сам сайт, а не людина
   document.querySelectorAll('.blabla-tab-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('blabla-drivers-list').style.display = 'none'; document.getElementById('blabla-passengers-list').style.display = 'none';
@@ -6688,6 +7059,7 @@ function switchBlaBlaList(type, auto) { // auto — перемкнув сам с
 }
 
 async function submitBlaBlaForm(event) {
+  if (BB_NEW) return bbSend(event);
   event.preventDefault(); if (cabBlockedSubmit() || !validateCaptcha('custom-blabla-form')) return;
   const submitBtn = document.getElementById('form-submit-btn'); const originalBtnText = submitBtn.innerText; submitBtn.innerText = 'Відправка...'; submitBtn.disabled = true; submitBtn.style.opacity = '0.7';
   const formData = { type: document.getElementById('input-type').value, name: document.getElementById('input-name').value, from: document.getElementById('input-from').value, to: document.getElementById('input-to').value, date: document.getElementById('input-date').value, time: document.getElementById('input-time-to').value ? `${document.getElementById('input-time-from').value} - ${document.getElementById('input-time-to').value}` : document.getElementById('input-time-from').value, seats: parseInt(document.getElementById('input-seats').value, 10), price: document.getElementById('input-price').value ? parseInt(document.getElementById('input-price').value, 10) : 0, phone: document.getElementById('input-phone').value, comment: document.getElementById('input-comment').value };
@@ -6837,6 +7209,7 @@ function updateBlaBlaToggleCounts(driversCount, passengersCount) {
 }
 
 async function loadBlaBlaCarData() {
+  if (BB_NEW) return tpLoad('rides');
   try {
     const raw = await fetchCachedJson(BLABLA_API + '/api/rides', 'blabla_api', 2);
     // Минулі поїздки не показуємо, навіть якщо список узято з кешу або сервер ще не встиг їх прибрати
@@ -7658,9 +8031,10 @@ document.addEventListener('click', (e) => {
   // Інший спосіб входу — у кабінеті; текст звернення (і фото) збережемо до наступного відкриття вікна
   const t = document.getElementById('beta-feedback-text'), tp = document.querySelector('#custom-feedback-form input[name="topic"]:checked');
   supportDraft = { text: t ? t.value : '', topic: tp ? tp.value : '', photos: supPhotos.slice() };
-  closeModalForm(null, 'feedback-modal');
-  if (!KB || !document.documentElement.classList.contains('cabinet-open')) openCabinet();
-  if (KB) cabShowView('me');
+  fmLeave('feedback-modal', () => {
+    if (!KB || !document.documentElement.classList.contains('cabinet-open')) openCabinet();
+    if (KB) cabShowView('me');
+  });
 }, true);
 async function supportSignIn(btn) {
   ensureAuth();
@@ -7719,7 +8093,7 @@ async function submitSupport(event) {
     const got = d && d.status === 'ok' ? Number(d.photos) || 0 : 0;
     if (photos.length && got < photos.length) showToast(got ? `Дійшли не всі фото (${got} з ${photos.length}) — опишіть словами, що на решті` : 'Фото не дійшли — опишіть, будь ласка, словами, що не так', 'info');
     supPhotos = []; supPhotosRender();
-    textEl.value = ''; contactEl.value = '';
+    textEl.value = ''; contactEl.value = ''; delete form.dataset.draft;
     form.querySelectorAll('input[name="topic"], input[name="replyTo"]').forEach(i => { i.checked = false; });
     closeModalForm(null, 'feedback-modal'); setupCaptcha('custom-feedback-form');
     if (inCab) { try { localStorage.setItem('sup_threads', '1'); } catch (e) {} cabSupLoad(true); } // плитка й листування — з новим зверненням
@@ -8855,6 +9229,7 @@ function pushGo(topic, fresh) {
   if (typeof ogHide === 'function') ogHide(true);
   closeSvitloModal(true); closeFuelModal();
   ['daily-zsu-modal', 'donate-modal'].forEach(id => closeModalForm(null, id));
+  if (fmPop) { fmNext.push(() => pushGo(topic, fresh)); return; } // спершу знімається крок закритого вікна
   if (root.classList.contains('cabinet-open')) closeTileSection(true);
   secFresh(go[0]); // рубрика, обрана раніше, сховала б нове оголошення
   openTileSection(go[0], go[1]);

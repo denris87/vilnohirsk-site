@@ -341,7 +341,8 @@ function kbBackThen(go) {
   const st = history.state || {};
   let done = false;
   const next = () => { if (done) return; done = true; window.removeEventListener('popstate', next); kbHold = 0; if (kbOpen()) kbRender(); setTimeout(go, 60); };
-  if (st.tileSection !== 'cabinet' || !(st.sub === 'me' || st.back)) { cabShowView('home', true); next(); return; }
+  // st.form — поверх відкрита форма (fm… в app.js): її крок не чіпаємо
+  if (st.form || st.tileSection !== 'cabinet' || !(st.sub === 'me' || st.back)) { cabShowView('home', true); next(); return; }
   kbHold = Date.now() + 2000;
   window.addEventListener('popstate', next);
   setTimeout(next, 2000);
@@ -412,7 +413,7 @@ function kbDrawAds(at) {
 function kbRide(x) {
   const on = cabRideActive(x), drv = x.type !== 'passenger', t = v => String(v == null ? '' : v);
   return { on: on, id: t(x._id), act: 'ride', ico: drv ? 'car' : 'user', rgb: KB_SEC.blablacar, kind: drv ? 'Поїздка · водій' : 'Поїздка · пасажир', st: on ? ['on', 'Опубліковано'] : ['off', 'Минула'],
-    title: `${t(x.from)} → ${t(x.to)}`, meta: [rideDateText(x.date), t(x.time), x.seats ? `${t(x.seats)} ${drv ? 'місц.' : 'потр. місц.'}` : '', drv ? (x.price > 0 ? `${t(x.price)} грн` : 'ціна договірна') : ''], note: t(x.comment),
+    title: (BB_NEW ? [bbCity(x.from), bbCity(x.to)] : [t(x.from), t(x.to)]).join(' → '), meta: [rideDateText(x.date), t(x.time), x.seats ? `${t(x.seats)} ${drv ? 'місц.' : 'потр. місц.'}` : '', drv ? (x.price > 0 ? `${t(x.price)} грн` : 'ціна договірна') : ''], note: t(x.comment),
     ask: ['Видалити поїздку?', 'Її більше не буде видно в «Попутниках».'] };
 }
 function kbSheetAd(a) {
