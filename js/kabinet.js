@@ -165,9 +165,12 @@ function kbTrain() {
   if (!u) return null; // розклад ще вантажиться
   const pins = myTrains(), all = trainsTileRows() || [], next = Array.isArray(trainsTileTomorrow) ? trainsTileRows(trainsTileTomorrow) : all;
   const own = r => pins.includes(r.num), mine = all.concat(next).some(own), fit = r => !mine || own(r);
-  const r = u.next.find(fit), t = next.find(fit);
-  return r ? { r: r, left: r.t + r.delay - u.nowMin, mine: mine } : t ? { r: t, tomorrow: true, mine: mine } : {};
+  const r = u.next.find(fit), t = next.find(x => !x.off && fit(x));
+  // Своя ще мала бути сьогодні, але її скасували — кажемо про це, а не мовчки показуємо наступну
+  const lost = mine ? all.find(x => x.off && own(x) && x.t >= u.nowMin && (!r || x.t < r.t)) : null;
+  return r ? { r: r, left: r.t + r.delay - u.nowMin, mine: mine, lost: lost } : t ? { r: t, tomorrow: true, mine: mine, lost: lost } : { lost: lost };
 }
+const kbLost = (t, day) => (t && t.lost ? `<em>${day || ''}${t.lost.time} ${TR_OFF[t.lost.off]}</em>` : '');
 function kbTrainWhen(t) {
   if (!t) return 'розклад';
   if (!t.r) return 'сьогодні немає';
@@ -254,7 +257,7 @@ function kbTilesHtml(t) {
   // «Мої звернення» («Проблеми міста») — лише тим, хто вже щось повідомив: іншим порожня плитка ні до чого
   const pr = u && typeof prCabTileHtml === 'function' && prCabTileHtml() && typeof PR !== 'undefined' && PR.mineUid === u.uid && PR.mine ? PR.mine.length : 0;
   const bn = !!u && kbBonus(); // «Бонуси» за звернення — поруч, по пів рядка
-  return tile('view-mytrains', 'train', 'Електричка', kbTrainWhen(t), KB_RGB.mytrains)
+  return tile('view-mytrains', 'train', 'Електричка', kbLost(t) || kbTrainWhen(t), KB_RGB.mytrains)
     + tile('view-ads', 'horn', 'Оголошення', u ? kbAdsText() : known ? 'лише з входом' : '…', KB_RGB.ads)
     + tile('view-push', 'bell', 'Сповіщення', on ? `${n} ${pluralUk(n, 'тема', 'теми', 'тем')}` : bad ? 'заборонено' : 'вимкнено', KB_RGB.push)
     + tile('view-support', 'head', 'Підтримка', un ? `${un === 1 ? '' : un + ' '}${pluralUk(un, 'нова відповідь', 'нові відповіді', 'нових відповідей')}` : sup ? `${sup} ${pluralUk(sup, 'звернення', 'звернення', 'звернень')}` : 'питання чи ідея', KB_RGB.support, un ? `<i class="kb-badge">${un > 9 ? '9+' : un}</i>` : '')
@@ -433,12 +436,12 @@ function kbDrawTrains(at) {
   kbPut(at('end'), `<button type="button" class="cab-btn cab-btn-ghost cab-wide" data-act="kb-trains">${ogIcon('train')}Увесь розклад із зупинками</button>`);
   if (!u || !rows) { kbPut(at('next'), kbWait()); kbPut(at('list'), ''); return; }
   const r = t.r;
-  kbPut(at('next'), r ? `<div class="kb-card kb-next"><div><small>${t.tomorrow ? 'Завтра перша' : 'Найближча'}${t.mine ? ' ваша' : ''}</small><b>${r.time}</b></div><div><b>${escapeHTML(trainsToText(r.to))}</b><small>${kbTrainWhen(t)}${!t.tomorrow && r.delay ? ` · прибуде о ${svitloClock((r.t + r.delay) % 1440)}` : ''}</small></div></div>` : '');
+  kbPut(at('next'), r ? `<div class="kb-card kb-next"><div><small>${t.tomorrow ? 'Завтра перша' : 'Найближча'}${t.mine ? ' ваша' : ''}</small><b>${r.time}</b></div><div><b>${escapeHTML(trainsToText(r.to))}</b><small>${kbTrainWhen(t)}${!t.tomorrow && r.delay ? ` · прибуде о ${svitloClock((r.at != null ? r.at : r.t + r.delay) % 1440)}` : ''}${t.lost ? `<br>${kbLost(t, 'сьогодні ')}` : ''}</small></div></div>` : '');
   // Сьогоднішні вже пішли — одразу завтрашні
   const later = !u.next.length && Array.isArray(trainsTileTomorrow) ? trainsTileRows(trainsTileTomorrow) : null, list = later && later.length ? later : rows, tmr = list !== rows;
   kbPut(at('list'), kbH('train', tmr ? 'Завтра з Вільногірська' : 'Сьогодні з Вільногірська') + (list.length ? `<p class="kb-say">Позначте зірочкою ті, якими їздите, — під будинком буде найближча з них.</p><div class="kb-grid">${list.map(x => {
     const on = pins.includes(x.num), left = x.t + x.delay - u.nowMin, past = !tmr && left < 0;
-    const st = tmr ? '' : x.delay ? ` · <em>+${svitloDur(x.delay)}</em>` : past ? ' · пішла' : left < 60 ? ` · ${left <= 0 ? 'зараз' : `через ${left} хв`}` : '';
+    const st = x.off ? ` · <em>${TR_OFF[x.off]}</em>` : tmr ? '' : x.delay ? ` · <em>+${svitloDur(x.delay)}</em>` : past ? ' · пішла' : left < 60 ? ` · ${left <= 0 ? 'зараз' : `через ${left} хв`}` : '';
     return `<button type="button" class="kb-tile kb-tr${on ? ' on' : ''}${past ? ' past' : ''}" data-act="tr-pin" data-num="${escapeHTML(x.num)}" aria-pressed="${on}" aria-label="${escapeHTML(`${x.time}, ${trainsToText(x.to)}, № ${x.num}`)}${on ? ' — ваша' : ''}" style="--rgb:${KB_RGB.mytrains}"><span><b>${x.time}</b><span>${escapeHTML(x.to)}</span><small>№ ${escapeHTML(x.num)}${st}</small></span>${ogIcon('star')}</button>`; }).join('')}</div>`
     : '<div class="kb-card kb-mid"><p>Сьогодні рейсів у розкладі немає.</p></div>'));
 }

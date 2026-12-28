@@ -756,3 +756,71 @@ html.neon .nx-short{display:none}
 /* Усередині розділу все світиться його кольором, тип видно з підпису (27.12.2026). Лишаються зелені й червоні повідомлення
    («Затримок немає», «Що заборонено публікувати?», затримки, помилки) і жовтий рядок «Вільногірськ» у розкладі. Кольори карток — js/rozdily.js.
    «Комунальні послуги» — виняток: у них кольори послуг (css/komunalni.css) */
+
+/* ===== «Електрички» після ревізії 28.12.2026 (поки лише в беті: розмітку tr-… малює app.js) =====
+   Дві колонки за напрямком і на телефоні, і на комп'ютері; зупинки рейсу — під його парою карток на всю ширину */
+html.neon .tr-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left}
+html.neon .tr-g h3{margin:0;font-weight:800;line-height:1.25;color:#fff}
+html.neon .tr-g .tr-day{grid-column:1/-1;margin:2px 3px 0;font-size:17px}
+html.neon .tr-g .tr-h{margin:2px 3px -2px;font-size:15px}
+html.neon .tr-h i{font-style:normal;color:rgb(var(--sec))}
+html.neon .tr-c{--rgb:var(--sec);-webkit-appearance:none;appearance:none;display:flex;flex-direction:column;width:100%;min-width:0;box-sizing:border-box;margin:0;padding:10px 11px 9px;scroll-margin-top:10px;
+  border:1.5px solid rgba(var(--rgb),0.72);border-radius:16px;background:radial-gradient(130px 84px at 100% 0,rgba(var(--rgb),0.2),transparent),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.1),0 0 14px rgba(var(--rgb),0.28),0 6px 14px rgba(0,0,0,0.2);
+  font:inherit;text-align:left;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 0.14s ease,box-shadow 0.2s ease}
+html.neon .tr-c *{pointer-events:none}
+html.neon .tr-c:active{transform:scale(0.98)}
+html.neon .tr-c:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (hover:hover){html.neon .tr-c:hover{box-shadow:0 0 0 2px rgba(var(--rgb),0.24),0 0 24px rgba(var(--rgb),0.5),0 6px 14px rgba(0,0,0,0.2)}}
+html.neon .tr-a{display:flex;align-items:center;justify-content:space-between;width:100%}
+html.neon .tr-n{flex:0 0 auto;min-width:0;padding:3px 8px;border:1px solid rgba(var(--rgb),0.6);border-radius:9px;background:rgba(var(--rgb),0.14);font-size:13.5px;font-weight:700;line-height:1.35;font-variant-numeric:tabular-nums}
+html.neon .tr-t{flex:0 0 auto;margin-left:6px;font-size:21px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;color:#3dff9a;text-shadow:0 0 12px rgba(0,255,128,0.5)}
+html.neon .tr-b{display:block;margin-top:7px;font-size:13px;font-weight:500;line-height:1.3;color:rgba(255,255,255,0.84);overflow-wrap:break-word}
+html.neon .tr-b+.tr-b{margin-top:3px}
+html.neon .tr-w{font-weight:600;color:#ffc46b}
+html.neon .tr-tag{display:flex;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:7px;border-top:1px solid rgba(var(--rgb),0.35);font-size:12.5px;font-weight:800;line-height:1.35;color:rgb(var(--rgb))}
+html.neon .tr-tag .og-i{width:15px;height:15px;margin-right:5px;stroke-width:2.3}
+html.neon .tr-tag>span{flex:1 1 100%;font-weight:600;color:#fff}
+html.neon .tr-s{display:flex;align-items:flex-end;justify-content:space-between;width:100%;margin-top:auto;padding-top:4px;font-size:13.5px;font-weight:700;line-height:1.3}
+html.neon .tr-s>span{min-width:0}
+html.neon .tr-s .og-i{flex:0 0 auto;width:16px;height:16px;margin-left:6px;color:rgba(var(--rgb),0.95);stroke-width:2.6;transition:transform 0.2s ease}
+html.neon .tr-c.tr-on{border-color:rgb(var(--rgb));box-shadow:0 0 0 2px rgba(var(--rgb),0.3),0 0 26px rgba(var(--rgb),0.62),0 6px 14px rgba(0,0,0,0.2)}
+html.neon .tr-c.tr-on .tr-s .og-i{transform:rotate(180deg)}
+/* За 10 хвилин і менше — яскравіша; уже пішла — тиха; скасована й та, що запізнюється, — червоні; з рядком «Змін» — жовтогарячий номер */
+html.neon .tr-c.tr-soon{border-color:rgb(var(--rgb));box-shadow:0 0 0 2px rgba(var(--rgb),0.24),0 0 24px rgba(var(--rgb),0.58),0 6px 14px rgba(0,0,0,0.2)}
+html.neon .tr-c.tr-soon .tr-s>span{color:#3dff9a}
+html.neon .tr-c.tr-off,html.neon .tr-c.tr-late,html.neon .tr-c.tr-end{--rgb:255,107,107}
+html.neon .tr-c.tr-new{--rgb:0,255,156}
+html.neon .tr-c.tr-off .tr-s>span,html.neon .tr-c.tr-late .tr-s>span,html.neon .tr-c.tr-late .tr-t{color:#ff9a9a}
+html.neon .tr-c.tr-late .tr-t{text-shadow:0 0 12px rgba(255,107,107,0.6)}
+html.neon .tr-c.tr-off .tr-t{color:rgba(255,255,255,0.62);text-shadow:none}
+html.neon .tr-c.tr-wait .tr-t{color:#fff;text-shadow:0 0 12px rgba(var(--rgb),0.6)}
+html.neon .tr-c.tr-chg:not(.tr-off):not(.tr-late):not(.tr-new):not(.tr-end) .tr-n{border-color:rgba(255,181,71,0.75);background:rgba(255,181,71,0.16)}
+html.neon .tr-c.tr-past:not(.tr-on){border-color:rgba(var(--rgb),0.34);background:#0f1c33;box-shadow:0 6px 14px rgba(0,0,0,0.2)}
+html.neon .tr-c.tr-past:not(.tr-off) .tr-t{color:rgba(255,255,255,0.6);text-shadow:none}
+html.neon .tr-c.tr-past:not(.tr-off) .tr-b,html.neon .tr-c.tr-past:not(.tr-off) .tr-s>span{color:rgba(255,255,255,0.62)}
+/* Зупинки рейсу й текст змін над ними */
+html.neon .tr-d{display:block;grid-column:1/-1;min-width:0;margin:0 0 4px;padding:9px;border:1px solid rgba(var(--sec),0.45);border-radius:17px;background:#0b1628;box-shadow:0 0 14px rgba(var(--sec),0.2);animation:tr-in 0.22s ease}
+html.neon .tr-d[hidden]{display:none}
+html.neon .tr-d .tr-note{--rgb:255,181,71;margin:0 0 9px}
+html.neon .tr-x .station-name-text,html.neon .tr-x .time-passed{text-decoration:line-through;opacity:0.62}
+html.neon .tr-f{margin:0;padding:8px 3px;font-size:13px;font-weight:600;line-height:1.35;color:rgba(255,255,255,0.8)}
+html.neon .tr-f:empty{padding:0}
+@keyframes tr-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html.neon .tr-d{animation:none}html.neon .tr-c,html.neon .tr-s .og-i{transition:none}}
+@media (min-width:600px){
+  html.neon .tr-g{gap:12px}
+  html.neon .tr-g .tr-h{font-size:16.5px}
+  html.neon .tr-c{padding:12px 14px 11px;border-radius:18px}
+  html.neon .tr-n{font-size:15px}
+  html.neon .tr-t{font-size:23px}
+  html.neon .tr-b{font-size:14.5px}
+  html.neon .tr-tag{font-size:14px}
+  html.neon .tr-tag>span{flex:0 1 auto;margin-left:6px}
+  html.neon .tr-s{font-size:15px}
+  html.neon .tr-d{padding:13px 12px}
+}
+@media (max-width:374px){
+  html.neon .tr-c{padding:9px 9px 8px}
+  html.neon .tr-n{padding:3px 6px;font-size:13px}
+  html.neon .tr-t{font-size:19.5px}
+}
