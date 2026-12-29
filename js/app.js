@@ -28,7 +28,6 @@
 })();
 
 const APP_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxRH8Fg2WThVyFqO3AoMS9cNsz_-G8jI4AkP2Pn6i4PrKnWkB3C6sBcc_6Qhnq_LiAR/exec';
-const ESTATE_CSV_URL = 'https://docs.google.com/spreadsheets/d/10MgSaPFFh0mDE094UkrG1BQwHabmGvSg124F5B4T1lg/gviz/tq?tqx=out:csv&gid=622618191';
 const PROMOS_API_URL = 'https://vilnohirsk-promos-api-production.up.railway.app/api/promos';
 
 // === КОНФИГУРАЦИЯ FIREBASE (для push-уведомлений) ===
@@ -47,8 +46,6 @@ let currentDataSignature = {};
 // будут появляться новые вакансии. чтобы люди понимали что пришла новая вакансия»): скільки всього — під
 // назвою, а в куті — «+N», скільки з'явилося з минулого заходу (ті самі, що позначені «Нове» в розділі).
 var jobsTileState = { total: 0, fresh: 0 };
-let allFleaMarketItems = []; let fleaRenderLimit = 20; let currentFleaSort = 'new';
-let allEstateItems = []; let estateRenderLimit = 20; let currentEstateSort = 'new';
 let allPromoItems = [];
 let phonebookRawData = [];
 let isPageVisible = true;
@@ -714,10 +711,47 @@ async function adSend(data) {
   return '❌ Помилка сервера. Спробуйте трохи пізніше';
 }
 
+// Фото у формах «Нерухомість», «Барахолка», «Знахідки»: видно, що вибрано, зайве можна прибрати, а ще фото — додати.
+// Зменшуємо одразу (1000 px), тож надсилається швидко. Саме поле вибору файлів — у формі, тут воно сховане за кнопкою «Додати»
+const AD_PHOTOS = 5;
+const adPics = {}; // форма → { box, list: [data:image/jpeg;base64,…], need: без фото не можна, busy: фото саме обробляються }
+function adPicsInit(formId) {
+  const form = document.getElementById(formId), input = form && form.querySelector('input[name="photos"]');
+  if (!input) return;
+  const p = adPics[formId] = { box: document.createElement('div'), list: [], need: input.required, busy: false };
+  p.box.className = 'sup-phs';
+  input.required = false; input.style.display = 'none'; input.parentNode.insertBefore(p.box, input);
+  p.box.addEventListener('click', (e) => {
+    const rm = e.target.closest('[data-rm]');
+    if (rm) { p.list.splice(Number(rm.dataset.rm), 1); adPicsDraw(p); }
+    else if (e.target.closest('.sup-ph-add') && !p.busy) input.click();
+  });
+  input.addEventListener('change', () => { const files = Array.from(input.files || []); input.value = ''; if (files.length) adPicsAdd(p, files); });
+  form.addEventListener('reset', () => { p.list = []; adPicsDraw(p); });
+  adPicsDraw(p);
+}
+function adPicsDraw(p) {
+  p.box.innerHTML = p.list.map((src, i) => `<div class="sup-ph"><img src="${src}" alt="Фото ${i + 1}"><button type="button" class="sup-ph-rm" data-rm="${i}" aria-label="Прибрати фото ${i + 1}">${SUP_ICO_X}</button></div>`).join('')
+    + (p.list.length < AD_PHOTOS ? `<button type="button" class="sup-ph sup-ph-add"${p.busy ? ' disabled' : ''}>${SUP_ICO_CAMERA}<span>${p.busy ? 'Обробляємо…' : 'Додати'}</span></button>` : '');
+}
+async function adPicsAdd(p, files) {
+  const list = p.list; // форму очистили, поки обробляли, — нового списку не чіпаємо
+  p.busy = true; adPicsDraw(p);
+  for (const f of files) {
+    if (list.length >= AD_PHOTOS) { showToast(`Не більше ${AD_PHOTOS} фото`, 'info'); break; }
+    try { list.push(await shrinkPhoto(f, 1000)); adPicsDraw(p); }
+    catch (e) { showToast('Не вдалося прочитати фото — оберіть інше (JPG чи PNG)', 'error'); }
+  }
+  p.busy = false; adPicsDraw(p);
+}
+
 async function submitGenericForm(event, formId, modalId, btnId, type, maxPhotos) {
   event.preventDefault(); if (cabBlockedSubmit() || !validateCaptcha(formId)) return;
+  const pics = adPics[formId];
+  if (pics && pics.busy) { showToast('Зачекайте, фото ще обробляються', 'info'); return; }
+  if (pics && pics.need && !pics.list.length) { showToast('Додайте хоча б одне фото', 'error'); pics.box.scrollIntoView({ block: 'center' }); return; }
   if (CAB_LOGIN_ONLY[type] && !cabUser) { fmLeave(modalId, () => cabLoginFirst(type)); return; } // вийшли з кабінету, поки заповнювали
-  const btn = document.getElementById(btnId); const origText = btn.innerText; btn.innerText = maxPhotos ? 'Обробка фото...' : 'Відправка...'; btn.disabled = true; btn.style.opacity = '0.7';
+  const btn = document.getElementById(btnId); const origText = btn.innerText; btn.innerText = maxPhotos && !pics ? 'Обробка фото...' : 'Відправка...'; btn.disabled = true; btn.style.opacity = '0.7';
   try {
     const form = document.getElementById(formId); const formData = new FormData(form); const sheetData = { formType: type };
     
@@ -730,7 +764,8 @@ async function submitGenericForm(event, formId, modalId, btnId, type, maxPhotos)
         }
     }
     
-    if (maxPhotos > 0) {
+    if (pics) sheetData.photosBase64 = pics.list.map(x => x.split(',')[1]);
+    else if (maxPhotos > 0) {
       const photos = form.querySelector('input[name="photos"]').files; if (photos.length > maxPhotos) throw new Error(`Максимум ${maxPhotos} фото!`);
       let b64 = []; for (let i = 0; i < photos.length; i++) b64.push(await compressAndGetBase64(photos[i])); sheetData.photosBase64 = b64;
     }
@@ -1143,14 +1178,10 @@ const SEC_RESET = {
   'garbage-tab': () => { if (NF) nfFresh(); },
   'alert-phoenix': () => { if (FX) fxReset(); },
   'blablacar': () => { bbKind = 'all'; },
-  'estate-tab': () => secFirstTag('estate-categories', filterEstate),
-  'flea-market-tab': () => secFirstTag('flea-categories', filterFleaMarket),
+  'estate-tab': () => { if (ADS.estate.cat !== AD_ALL) adsPick('estate', 'cat', AD_ALL); },
+  'flea-market-tab': () => { if (ADS.flea.cat !== AD_ALL) adsPick('flea', 'cat', AD_ALL); },
   'city-guide-tab': () => { if (phonebookFilter !== 'all') pbSetFilter('all'); }
 };
-function secFirstTag(boxId, filter) {
-  const t = document.querySelector('#' + boxId + ' .flea-category-tag');
-  if (t && !t.classList.contains('active')) filter(t.innerText.trim(), t);
-}
 function secFresh(tabId) {
   const key = tileMergeOf(tabId);
   (key ? tileMergeParts(key).map(p => p[0]) : [tabId]).forEach(id => {
@@ -2262,8 +2293,16 @@ const CAB_AD_ST = {
   rejected:   ['cab-ad-st-bad',  'Відхилено',    'Не пройшло перевірку. Виправте текст і подайте знову.'],
   removed:    ['cab-ad-st-off',  'Знято',        'Оголошення прибрано з розділу.'],
   blocked:    ['cab-ad-st-bad',  'Заблоковано',  'Оголошення заблоковано адміністратором.'],
+  old:        ['cab-ad-st-off',  'Термін минув', 'Оголошення було видно 90 днів. Досі актуальне — подайте нове.'],
   other:      ['cab-ad-st-off',  '',             '']
 };
+// Нерухомість, барахолку і знахідки на сайті видно AD_DAYS днів — далі оголошення лишається тільки тут
+function cabAdsAged(list) {
+  return list.map(a => {
+    const t = ADS[a.kind] && a.state === 'published' ? new Date(a.date).getTime() : NaN;
+    return t && adAge(cabKyivDay(t)) > AD_DAYS ? Object.assign({}, a, { state: 'old' }) : a;
+  });
+}
 function cabAdsBlank() { return { state: 'idle', rides: [], adsState: 'idle', ads: [], confirm: '' }; }
 let cabAds = cabAdsBlank(); // state — поїздки, adsState — оголошення: idle | loading | ready | error | noserver | auth
 let cabAdsSeq = 0;
@@ -2298,7 +2337,7 @@ async function cabFetchRides(token) {
 async function cabFetchSheetAds(token) {
   try {
     const d = await cabScript({ formType: 'cabinet_my_ads', idToken: token });
-    if (d.status === 'ok' && Array.isArray(d.ads)) return { adsState: 'ready', ads: typeof rbAds === 'function' ? rbAds(d.ads) : d.ads, banned: d.banned }; // rbAds — «Шукаю роботу» (js/robota.js)
+    if (d.status === 'ok' && Array.isArray(d.ads)) return { adsState: 'ready', ads: cabAdsAged(typeof rbAds === 'function' ? rbAds(d.ads) : d.ads), banned: d.banned }; // rbAds — «Шукаю роботу» (js/robota.js)
     if (d.status === 'auth') return { adsState: 'auth' };
     throw new Error(d.message || 'status ' + d.status);
   } catch (e) { logSectionError('мої оголошення', e); return { adsState: 'error' }; }
@@ -2398,6 +2437,7 @@ function cabSheetAdsCardHtml() {
 function cabAdPrice(a) {
   const p = String(a.price || '').trim();
   if (!p || p === '-') return '';
+  if (a.kind === 'flea' && /^0+\D*$/.test(p)) return 'Віддам';
   return (a.kind === 'flea' || a.kind === 'job') && /^\d[\d\s.,]*$/.test(p) ? p + ' грн' : p;
 }
 function cabSheetAdHtml(a) {
@@ -4290,188 +4330,113 @@ async function loadPromosData() {
   } catch (e) { logSectionError('акції', e); invalidateRender('render_promos'); document.getElementById('promos-list-content').innerHTML = `<div class="empty-msg" style="color:#ff4d4d; line-height: 1.4;">Помилка зв'язку з сервером акцій</div>`; }
 }
 
-function renderEstateList(items, hasMore = false) {
-  const cont = document.getElementById('estate-list-content');
-  if (!items || !items.length) { cont.innerHTML = NX ? nxEmpty('home', 'Оголошень у цій категорії немає') : '<div class="empty-msg">Оголошень у цій категорії немає</div>'; return; }
-  const sortedItems = [...items.filter(item => item.isVip).reverse(), ...items.filter(item => !item.isVip)];
-  let html = `<div class="og-g og-gf">${sortedItems.map((item, n) => ogEstateCard(item, 'estate-detail-' + n)).join('')}</div>`; // js/ogoloshennya.js
-  if (hasMore) { html += `<button class="load-more-btn" onclick="estateRenderLimit+=20; const tagE=document.querySelector('#estate-categories .flea-category-tag.active'); filterEstate(tagE?tagE.innerText:'Всі',tagE);">Показати ще ▾</button>`; }
-  cont.innerHTML = html;
+// === «Нерухомість», «Барахолка», «Знахідки» (ревізія 29.12.2026) ===
+// Дані — аркуші однієї таблиці Google, рядок пише скрипт сайту (Code.gs): номери колонок — ті самі, що там. На сайті — лише
+// «Одобрено» і не старші за AD_DAYS; далі автор бачить у кабінеті «Термін минув». Картки й вікно для читання — js/ogoloshennya.js
+const AD_SHEET = 'https://docs.google.com/spreadsheets/d/10MgSaPFFh0mDE094UkrG1BQwHabmGvSg124F5B4T1lg/gviz/tq?tqx=out:csv&gid=';
+const AD_DAYS = 90;
+const AD_ALL = 'Всі';
+const FLEA_CATS = ['Одяг', 'Дитяче', 'Електроніка', 'Меблі', 'Інструменти', 'Авто']; // ті самі, що у формі; усе інше — «Інше»
+const adPhotos = v => v.split(',').map(p => p.trim()).filter(Boolean);
+const adHas = (list, key, word) => list.filter(x => String(x[key]).toLowerCase().includes(word)).length;
+// status, read — номери колонок (з 0); bar — вибір і порядок над списком; cats, of — з чого вибирати і що це за оголошення
+const ADS = {
+  estate: {
+    gid: '622618191', loader: 'loadEstateData', list: 'estate-list-content', bar: 'estate-categories', ico: 'home', status: 1,
+    read: c => ({ dealType: c(2) || 'Оренда', propertyType: c(3) || 'Квартира', rooms: c(4) || '-', price: c(5).replace(/[\u200b-\u200d\ufeff]/g, '').trim() || 'Договірна', description: c(6) || 'Без опису', phone: c(7) || 'Не вказано', photos: adPhotos(c(8)), isVip: isVipFlag(c(9)) }),
+    cats: ['Оренда', 'Продаж'], of: x => (/продаж/i.test(x.dealType) ? 'Продаж' : 'Оренда'),
+    card: (x, id) => ogEstateCard(x, id),
+    badge: list => updateEstateTabBadge(adHas(list, 'dealType', 'оренд'), adHas(list, 'dealType', 'продаж'), list.length)
+  },
+  flea: {
+    gid: '111977759', loader: 'loadFleaMarketData', list: 'flea-market-list-content', bar: 'flea-categories', ico: 'box', status: 9,
+    read: c => ({ title: c(1) || 'Без назви', price: c(2), description: c(3) || 'Без опису', phone: c(4) || 'Не вказано', photos: adPhotos(c(5)), category: c(6) || 'Різне', condition: c(7) || 'Не вказано', location: c(8) || 'Вільногірськ', vip: c(10) }),
+    cats: FLEA_CATS.concat('Інше'), of: x => FLEA_CATS.find(k => x.category.toLowerCase().includes(k.toLowerCase())) || 'Інше',
+    card: (x, id) => ogFleaCard(x, id),
+    badge: list => updateFleaTabBadge(adHas(list, 'condition', 'нов'), adHas(list, 'condition', 'вжив'), list.length)
+  },
+  lost: {
+    gid: '624471689', loader: 'loadLostFoundData', list: 'lost-found-list-content', ico: 'search', status: 8,
+    read: c => ({ title: c(1) || 'Без назви', type: c(2) || 'Знайдено', description: c(3) || 'Без опису', phone: c(4) || 'Не вказано', photos: adPhotos(c(5)), category: c(6) || 'Інше', location: c(7) || 'Вільногірськ' }),
+    card: (x, id) => (typeof ogLostCard === 'function' ? ogLostCard : nxLostCard)(x, id),
+    badge: list => { const found = adHas(list, 'type', 'знайд'); updateLostTabBadge(found, list.length - found); }
+  }
+};
+// items: null — ще не завантажились; cat, sort — що вибрала людина; limit — скільки карток показуємо
+Object.keys(ADS).forEach(k => Object.assign(ADS[k], { items: null, cat: AD_ALL, sort: 'new', limit: 20 }));
+
+// Скільки днів минуло від дня «2026-12-29» (за Києвом)
+function adAge(iso) { return Math.max(0, Math.round((Date.parse(getKyivDateISO()) - Date.parse(iso)) / 864e5)); }
+// Коли подано: у таблиці «29.12.2026 5:50:46» — час там на годину менший за київський, і без поправки подане одразу після опівночі
+// вважалось би вчорашнім. Дату не розібрали — показуємо оголошення без неї
+function adAdded(v) {
+  const m = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\D+(\d{1,2}):(\d{2}))?/);
+  if (!m) return null;
+  const iso = new Date(Date.UTC(+m[3], m[2] - 1, +m[1], m[4] ? +m[4] + 1 : 12, +m[5] || 0)).toISOString().slice(0, 10);
+  return { age: adAge(iso), at: iso.split('-').reverse().join('.') };
+}
+// Ціна числом; «Договірна» чи порожньо — null
+function adSum(v) {
+  const m = String(v).replace(/(\d)[\s.,](?=\d{3}(?!\d))/g, '$1').match(/\d+/);
+  return m ? Number(m[0]) : null;
+}
+// Порядок: нові — як прийшли; «Дешевші» й «Дорожчі» — за ціною, без ціни — в кінці. Оренда й продаж, гривні й долари не змішуються:
+// 9 000 $ за квартиру не дешевше за 12 000 грн на місяць. VIP — завжди першими
+function adSort(kind, items, mode) {
+  const k = mode === 'cheap' ? 1 : mode === 'expensive' ? -1 : 0, home = kind === 'estate';
+  return items.map((x, i) => {
+    const sum = adSum(x.price);
+    return { x, i, vip: x.isVip === true || isVipFlag(x.vip) ? 0 : 1, sum: home && !sum ? null : sum, lot: home ? (ADS.estate.of(x) === 'Продаж' ? 2 : 0) + (/грн|₴/i.test(x.price) ? 0 : 1) : 0 };
+  }).sort((a, b) => a.vip - b.vip || (k && ((a.sum === null) - (b.sum === null) || k * (a.lot - b.lot) || k * (a.sum - b.sum))) || a.i - b.i).map(r => r.x);
 }
 
-function filterEstate(category, element) {
-  document.querySelectorAll('#estate-categories .flea-category-tag').forEach(tag => { tag.classList.remove('active'); }); if(element) { element.classList.add('active'); }
-  let filtered = allEstateItems.filter(item => category === 'Всі' || (item.dealType && item.dealType.includes(category)));
-  if (currentEstateSort === 'cheap') filtered.sort((a,b) => (parseInt(String(a.price||"").replace(/\D/g,""))||0) - (parseInt(String(b.price||"").replace(/\D/g,""))||0));
-  else if (currentEstateSort === 'expensive') filtered.sort((a,b) => (parseInt(String(b.price||"").replace(/\D/g,""))||0) - (parseInt(String(a.price||"").replace(/\D/g,""))||0));
-  renderEstateList(filtered.slice(0, estateRenderLimit), filtered.length > estateRenderLimit);
+function adsLoad(kind) {
+  const a = ADS[kind], box = document.getElementById(a.list);
+  if (box && !a.items && !box.querySelector('.empty-msg')) box.innerHTML = '<div class="empty-msg">Завантаження…</div>'; // зокрема після «Спробувати ще раз»
+  if (cardsReady(kind, () => adsLoad(kind), () => adsFail(kind))) return adsFetch(kind);
 }
-
-// Обробник селекта сортування нерухомості (виклик з index.html).
-// Раніше inline-код писав window.currentEstateSort, але глобальні let-змінні
-// не є властивостями window — сортування взагалі не працювало.
-function setEstateSort(v) {
-  currentEstateSort = v; estateRenderLimit = 20;
-  const t = document.querySelector('#estate-categories .flea-category-tag.active');
-  filterEstate(t ? t.innerText.trim() : 'Всі', t);
-}
-
-async function loadEstateData() {
-  if (!cardsReady('estate', loadEstateData, () => showSectionFailure('estate-list-content', 'loadEstateData', 'estate'))) return;
+function adsFail(kind) { if (!ADS[kind].items) { invalidateRender('render_' + kind); showSectionFailure(ADS[kind].list, ADS[kind].loader, kind); } }
+async function adsFetch(kind) {
+  const a = ADS[kind];
   try {
-    // Кэшируем на 3 минуты вместо 0 — Google Sheets всё равно не отдаёт мгновенно новые данные
-    const csvText = await fetchCachedText(ESTATE_CSV_URL, 'estate_csv', 3);
-    Papa.parse(csvText, {
-      header: true, skipEmptyLines: true,
-      complete: function(results) {
-        const approvedItems = results.data.filter(row => { const keys = Object.keys(row); let status = row['Статус'] || row['Status'] || row['status'] || row[keys[1]]; return status && String(status).trim().toLowerCase() === 'одобрено'; }).map(row => {
-          const keys = Object.keys(row); let rawPhoto = row['Фото'] || row['photos'] || row['Photos'] || row[keys[8]] || ''; let photoUrls = String(rawPhoto).split(',').map(p => p.trim()).filter(p => p);
-          const v = String(row['VIP'] || row['vip'] || row[keys[9]] || '').trim().toLowerCase();
-          const priceKey = keys.find(k => k && k.toLowerCase().includes('ціна')) || keys[5];
-          let rawPrice = priceKey ? row[priceKey] : '';
-          // Чистим невидимые символы (NBSP, zero-width space), нормализуем пробелы
-          let cleanPrice = String(rawPrice || '').replace(/\u00a0/g, ' ').replace(/[\u200b-\u200d\ufeff]/g, '').trim();
-          // Fallback: если цена пустая — пытаемся выдернуть число из описания (на случай если юзер вписал цену туда)
-          if (!cleanPrice) {
-            const descText = String(row["Опис"] || row[keys[6]] || '');
-            const priceMatch = descText.match(/(\d[\d\s.,]{2,})\s*(\$|usd|у\.?о\.?|грн|₴)/i);
-            if (priceMatch) cleanPrice = priceMatch[1].replace(/[\s,]/g, '').trim();
-          }
-          return { dealType: row["Тип угоди"] || row[keys[2]] || 'Оренда', propertyType: row["Об'єкт"] || row["Тип об'єкта"] || row[keys[3]] || 'Квартира', rooms: row["Кімнат"] || row[keys[4]] || '-', price: cleanPrice || 'Договірна', description: row["Опис"] || row[keys[6]] || 'Без опису', phone: row["Телефон"] || row[keys[7]] || 'Не вказано', photos: photoUrls, isVip: isVipFlag(v) };
-        });
-        const localItems = approvedItems.reverse();
-        markNewItems(localItems, 'estate');
-        checkNotification('estate', localItems);
-        const rentCount = localItems.filter(i => i.dealType && i.dealType.toLowerCase().includes('оренд')).length;
-        const saleCount = localItems.filter(i => i.dealType && i.dealType.toLowerCase().includes('продаж')).length;
-        updateEstateTabBadge(rentCount, saleCount, localItems.length);
-        allEstateItems = localItems;
-        if (dataChanged('render_estate', localItems)) {
-          const activeTag = document.querySelector('#estate-categories .flea-category-tag.active'); filterEstate(activeTag ? activeTag.innerText.trim() : 'Всі', activeTag);
-        }
-      }
-    });
-  } catch (e) { logSectionError('нерухомість', e); invalidateRender('render_estate'); document.getElementById('estate-list-content').innerHTML = `<div class="empty-msg" style="color:#ff4d4d;">Помилка завантаження</div>`; }
+    const rows = Papa.parse(await fetchCachedText(AD_SHEET + a.gid, kind + '_csv', 3), { skipEmptyLines: true }).data;
+    const items = rows.slice(1).map(row => {
+      const c = i => String(row[i] == null ? '' : row[i]).trim(), added = adAdded(c(0));
+      if (c(a.status).toLowerCase() !== 'одобрено' || (added && added.age > AD_DAYS)) return null;
+      return Object.assign(a.read(c), { added: added ? added.at : '' });
+    }).filter(Boolean).reverse();
+    markNewItems(items, kind); checkNotification(kind, items);
+    a.badge(items);
+    a.items = items;
+    if (dataChanged('render_' + kind, [getKyivDateISO(), items])) adsDraw(kind); // без змін — не перемальовуємо; новий день — «сьогодні» стає «вчора»
+  } catch (e) { logSectionError(kind, e); adsFail(kind); }
 }
-
-function renderFleaMarketList(items, hasMore = false) {
-  const cont = document.getElementById('flea-market-list-content');
-  // Исправлена опечатка "gross" → "які" и оформление правил барахолки
-  const rulesHtml = `<div style="margin-bottom: 12px; background: linear-gradient(145deg, rgba(255, 77, 77, 0.05), rgba(0,0,0,0.2)); border: 1px solid rgba(255, 77, 77, 0.3); border-radius: 16px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.2);"><div onclick="const content = this.nextElementSibling; const icon = this.querySelector('.rules-icon'); if(content.style.maxHeight === '0px' || !content.style.maxHeight){ content.style.maxHeight = '400px'; content.style.padding = '0 15px 15px 15px'; icon.style.transform = 'rotate(180deg)'; } else { content.style.maxHeight = '0px'; content.style.padding = '0 15px 0 15px'; icon.style.transform = 'rotate(0deg)'; }" style="padding: 12px 15px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 12px; color: #ff6b6b;"><span style="display: flex; align-items: center; gap: 8px;"><span style="font-size: 16px;">⚠️</span> Що заборонено публікувати?</span><span class="rules-icon" style="font-size: 14px; transition: transform 0.3s;">▼</span></div><div style="max-height: 0px; padding: 0 15px; overflow: hidden; transition: all 0.3s ease; font-size: 11px; color: rgba(255,255,255,0.85); line-height: 1.5;"><div style="border-top: 1px dashed rgba(255, 77, 77, 0.3); padding-top: 10px;"><ul style="margin: 5px 0 10px 0; padding-left: 20px;"><li>Будь-які <b>товари військового призначення</b> (військова форма, амуніція, бронежилети, зброя, тепловізори тощо).</li><li><b>Алкогольні напої</b> та <b>тютюнові вироби</b> (включаючи електронні сигарети, вейпи, рідини).</li><li>Продаж <b>живих тварин</b>.</li><li>Товари, продаж яких порушує <b>законодавство України</b> (ліки, наркотичні речовини, піротехніка, крадені речі, підроблені документи, спецзасоби).</li></ul><div style="color: #ff4d4d; font-weight: 800; text-align: center; margin-bottom: 5px; text-transform: uppercase;">❌ Такі оголошення будуть видалені!</div></div></div></div>`;
-  
-  if (!items || !items.length) { cont.innerHTML = NX ? nxRules(rulesHtml) + nxEmpty('box', 'Оголошень у цій категорії немає') : rulesHtml + '<div class="empty-msg">Оголошень у цій категорії немає</div>'; return; }
-  const sortedItems = [...items.filter(item => isVipFlag(item.vip)).reverse(), ...items.filter(item => !isVipFlag(item.vip))];
-  let html = (NX ? nxRules(rulesHtml) : rulesHtml) + `<div class="og-g og-gf">${sortedItems.map((item, n) => ogFleaCard(item, 'flea-detail-' + n)).join('')}</div>`;
-  if (hasMore) { html += `<button class="load-more-btn" onclick="fleaRenderLimit+=20; const tagF=document.querySelector('#flea-categories .flea-category-tag.active'); filterFleaMarket(tagF?tagF.innerText:'Всі',tagF);">Показати ще ▾</button>`; }
-  cont.innerHTML = html;
+function adsDraw(kind) {
+  const a = ADS[kind], box = document.getElementById(a.list);
+  if (!box || !a.items) return;
+  const have = (a.cats || []).filter(c => a.items.some(x => a.of(x) === c));
+  if (have.length < 2 || !have.includes(a.cat)) a.cat = AD_ALL;
+  adsBar(kind, have.length > 1 ? [AD_ALL].concat(have) : []);
+  const list = adSort(kind, a.items.filter(x => a.cat === AD_ALL || a.of(x) === a.cat), a.sort);
+  if (!list.length) { box.innerHTML = NX ? nxEmpty(a.ico, 'Оголошень поки немає') : '<div class="empty-msg">Оголошень поки немає</div>'; return; }
+  box.innerHTML = `<div class="og-g og-gf">${list.slice(0, a.limit).map((x, n) => a.card(x, `${kind}-detail-${n}`)).join('')}</div>`
+    + (list.length > a.limit ? `<button type="button" class="load-more-btn" onclick="adsMore('${kind}')">Показати ще ▾</button>` : '');
 }
-
-function filterFleaMarket(category, element) {
-  document.querySelectorAll('#flea-categories .flea-category-tag').forEach(tag => { tag.classList.remove('active'); }); if(element) { element.classList.add('active'); }
-  let filtered = allFleaMarketItems.filter(item => category === 'Всі' || (item.category && item.category.includes(category)));
-  if (currentFleaSort === 'cheap') filtered.sort((a,b) => (parseInt(String(a.price||"").replace(/\D/g,""))||0) - (parseInt(String(b.price||"").replace(/\D/g,""))||0));
-  else if (currentFleaSort === 'expensive') filtered.sort((a,b) => (parseInt(String(b.price||"").replace(/\D/g,""))||0) - (parseInt(String(a.price||"").replace(/\D/g,""))||0));
-  renderFleaMarketList(filtered.slice(0, fleaRenderLimit), filtered.length > fleaRenderLimit);
+// Вибір і порядок над списком — лише коли є з чого вибирати: категорій щонайменше дві, оголошень більше трьох
+function adsBar(kind, cats) {
+  const a = ADS[kind], el = document.getElementById(a.bar);
+  if (!el) return;
+  const html = cats.map(c => `<button type="button" class="flea-category-tag" onclick="adsPick('${kind}','cat','${c}')">${c}</button>`).join('')
+    + (a.items.length > 3 ? `<select class="form-input" aria-label="Порядок оголошень" onchange="adsPick('${kind}','sort',this.value)"><option value="new">Спочатку нові</option><option value="cheap">Дешевші</option><option value="expensive">Дорожчі</option></select>` : '');
+  if (a.barHtml !== html) { a.barHtml = html; el.innerHTML = html; el.className = 'flea-categories-wrapper og-cats og-cats' + cats.length; el.style.display = html ? '' : 'none'; }
+  cats.forEach((c, i) => { el.children[i].classList.toggle('active', c === a.cat); el.children[i].setAttribute('aria-pressed', String(c === a.cat)); });
+  const order = el.querySelector('select'); if (order) order.value = a.sort;
 }
-
-// Обробник селекта сортування барахолки (виклик з index.html) — див. setEstateSort.
-function setFleaSort(v) {
-  currentFleaSort = v; fleaRenderLimit = 20;
-  const t = document.querySelector('#flea-categories .flea-category-tag.active');
-  filterFleaMarket(t ? t.innerText.trim() : 'Всі', t);
-}
-
-// Стоп-фрази для барахолки: оголошення про пошук працівників/вакансії автоматично ховаємо
-const FLEA_JOB_PATTERNS = [
-  /шука(є|ю|ємо)[а-яії']*\s+(\S+\s+){0,4}?(робіт|працівник|персонал|кадр|команд|майстр|водія|водій|кур'?єр|вантажник|продавц|охоронц|менедж|оператор|спеціаліст|помічник|підсобн|різноробоч|швач|маляр|столяр|муляр|зварник|чобот)/i,
-  /шука(є|ю|ємо)[а-яії']*\s+(\S+\s+){0,4}?на\s+роботу/i,
-  /потріб(ен|на|но|ні)\s+(\S+\s+){0,3}?(робіт|працівник|персонал|майстр|водій|водія|кур'?єр|вантажник|продавц|охоронц|менедж|оператор|спеціаліст|помічник|підсобн|різноробоч|швач|маляр|столяр|муляр|зварник)/i,
-  /(запрошу|пропону|візьм|приймає?м|набирає?м|наймає?м)\S*\s+(\S+\s+){0,3}?(на\s+роботу|працівник|робітник|персонал|команд|кадр)/i,
-  /вакансі/i,
-  /(требу|нужен|нужна|нужны|ищем|ищу)\s+(\S+\s+){0,3}?(работник|сотрудник|персонал|водител|курьер|продавц|охранник)/i,
-  /робота[ -]?вахта/i,
-  /з\.?\s?п\.?\s+\d/i,
-  /(прийом|приём|набір|набор)\s+на\s+роботу/i
-];
-
-function isFleaJobListing(item){
-  if(!item) return false;
-  const text = ((item.title || '') + ' ' + (item.description || '')).toLowerCase();
-  return FLEA_JOB_PATTERNS.some(re => re.test(text));
-}
-
-async function loadFleaMarketData() {
-  if (!cardsReady('flea', loadFleaMarketData, () => showSectionFailure('flea-market-list-content', 'loadFleaMarketData', 'flea'))) return;
-  try {
-    const csvUrl = 'https://docs.google.com/spreadsheets/d/10MgSaPFFh0mDE094UkrG1BQwHabmGvSg124F5B4T1lg/gviz/tq?tqx=out:csv&gid=111977759';
-    // Кэшируем на 3 минуты — нагрузка на Google Sheets уменьшается
-    const csvText = await fetchCachedText(csvUrl, 'flea_csv', 3);
-    Papa.parse(csvText, {
-      header: true, skipEmptyLines: true,
-      complete: function(results) {
-        const approvedItems = results.data.filter(row => { const keys = Object.keys(row); let status = row['Статус'] || row['Status'] || row['status'] || row[keys[keys.length - 1]]; return status && String(status).trim().toLowerCase() === 'одобрено'; }).map(row => {
-          const keys = Object.keys(row); let rawPhoto = row['Фото (Тип запитання: Завантаження файлу)'] || row['Фото'] || row['photos'] || row['Photos'] || row[keys[5]] || ''; let photoUrls = String(rawPhoto).split(',').map(p => p.trim()).filter(p => p);
-          return { title: row['Назва товару (Коротка відповідь)'] || row['Назва товару'] || row['Title'] || row['title'] || row[keys[1]] || 'Без назви', price: row['Ціна (Коротка відповідь)'] || row['Ціна'] || row['Price'] || row['price'] || row[keys[2]] || '', description: row['Опис (Абзац)'] || row['Опис'] || row['Description'] || row[keys[3]] || 'Без опису', phone: row['Телефон (Коротка відповідь)'] || row['Телефон'] || row['Phone'] || row[keys[4]] || 'Не вказано', photos: photoUrls, category: row['Категорія товару'] || row['Категорія'] || row['Category'] || row['category'] || row[keys[6]] || 'Різне', condition: row['Стан товару'] || row['Стан'] || row['Condition'] || row['condition'] || row[keys[7]] || 'Не вказано', location: row['Місто/Область, де знаходиться товар'] || row['Місто'] || row['Location'] || row['location'] || row[keys[8]] || 'Вільногірськ', vip: row['VIP'] || row['vip'] || row['Vip'] || '' };
-        });
-        const localItems = approvedItems
-          .filter(item => isVilnohirsk(item.location))
-          .filter(item => !isFleaJobListing(item))
-          .reverse();
-        markNewItems(localItems, 'flea');
-        checkNotification('flea', localItems);
-        const newCount = localItems.filter(i => i.condition && i.condition.toLowerCase().includes('нов')).length;
-        const usedCount = localItems.filter(i => i.condition && (i.condition.toLowerCase().includes('вжив') || i.condition.toLowerCase().includes('б/у'))).length;
-        updateFleaTabBadge(newCount, usedCount, localItems.length);
-        allFleaMarketItems = localItems;
-        if (dataChanged('render_flea', localItems)) {
-          const activeTag = document.querySelector('#flea-categories .flea-category-tag.active'); filterFleaMarket(activeTag ? activeTag.innerText.trim() : 'Всі', activeTag);
-        }
-      }
-    });
-  } catch (e) { logSectionError('барахолка', e); invalidateRender('render_flea'); document.getElementById('flea-market-list-content').innerHTML = `<div class="empty-msg" style="color:#ff4d4d;">Помилка завантаження</div>`; }
-}
-
-async function loadLostFoundData() {
-  if (!papaReady('lost', loadLostFoundData, () => showSectionFailure('lost-found-list-content', 'loadLostFoundData', 'lost'))) return;
-  try {
-    const csvUrl = 'https://docs.google.com/spreadsheets/d/10MgSaPFFh0mDE094UkrG1BQwHabmGvSg124F5B4T1lg/gviz/tq?tqx=out:csv&gid=624471689';
-    const csvText = await fetchCachedText(csvUrl, 'lost_csv', 3);
-    Papa.parse(csvText, {
-      header: true, skipEmptyLines: true,
-      complete: function(results) {
-        const getValue = (row, possibleNames) => { const key = Object.keys(row).find(k => possibleNames.some(n => k.toLowerCase().includes(n))); return key ? String(row[key]).trim() : ''; };
-        const approvedItems = results.data.filter(row => { let status = getValue(row, ['статус', 'status']); if (!status) { const keys = Object.keys(row); status = String(row[keys[keys.length - 1]]).trim(); } return status.toLowerCase() === 'одобрено'; }).map(row => {
-          let rawPhoto = getValue(row, ['фото', 'photo', 'photos', 'світлина']); let photoUrls = rawPhoto.split(',').map(p => p.trim()).filter(p => p);
-          return { title: getValue(row, ['назва', 'title', 'речі']) || 'Без назви', type: getValue(row, ['що сталося', 'type', 'тип']) || 'Знайдено', description: getValue(row, ['опис', 'обставини', 'desc']) || 'Без опису', phone: getValue(row, ['телефон', 'phone', 'контакт']) || 'Не вказано', photos: photoUrls, category: getValue(row, ['категорія', 'category']) || 'Інше', location: getValue(row, ['локація', 'місто', 'location', 'адреса']) || 'Вільногірськ' };
-        });
-        const localItems = approvedItems.reverse();
-        markNewItems(localItems, 'lost');
-        checkNotification('lost', localItems);
-        const foundCount = localItems.filter(i => i.type && i.type.toLowerCase().includes('знайд')).length;
-        const lostCount = localItems.length - foundCount;
-        updateLostTabBadge(foundCount, lostCount);
-        if (!dataChanged('render_lost', localItems)) return; // без змін — не закриваємо відкриті картки
-        const cont = document.getElementById('lost-found-list-content');
-        if (!localItems.length) { cont.innerHTML = NX ? nxEmpty('search', 'Оголошень немає') : '<div class="empty-msg">Оголошень немає</div>'; return; }
-        if (NX) { cont.innerHTML = `<div class="og-g og-gf">${localItems.map((item, i) => nxLostCard(item, 'lost-detail-' + i)).join('')}</div>`; return; }
-        let html = '<div class="shops-tile-grid">';
-        localItems.forEach((item, i) => {
-          const id = 'lost-detail-' + i; 
-          let thumbUrl = item.photos.length > 0 ? getDriveImageUrl(item.photos[0]) : '';
-          const thumb = thumbUrl ? `<img alt="Фото загубленої речі" src="${escapeHTML(thumbUrl)}" loading="lazy" decoding="async" onload="this.style.opacity='1'" style="opacity:0; transition:opacity 0.3s ease;">` : `<span style="font-size:28px;">🔍</span>`; 
-          const badgeColor = item.type.toLowerCase().includes('знайд') ? '#00ff9c' : '#ff4d4d';
-          let photosHtml = ''; if (item.photos.length > 0) { photosHtml = `<div class="gallery-preview" onclick="openImageModal(JSON.parse(decodeURIComponent('${packForAttr(item.photos.map(getDriveImageUrl))}')), 0, event)"><img alt="Фото загубленої речі" src="${escapeHTML(getDriveImageUrl(item.photos[0]))}" loading="lazy" decoding="async" onload="if(recalcDropdownHeight) recalcDropdownHeight(this); this.style.opacity='1'" style="opacity:0; transition:opacity 0.3s ease;"><div class="gallery-text">🔍 Галерея (${item.photos.length} фото)</div></div>`; }
-          
-          const dropdownHtml = buildDropdown(id, photosHtml, [ {icon: '📌', label: 'Категорія', value: escapeHTML(item.category)}, {icon: '📍', label: 'Локація', value: escapeHTML(item.location)}, {icon: '📝', label: 'Опис', value: nl2br(item.description)}, {icon: '📞', label: 'Контакти', value: phoneLinkHtml(item.phone)} ]);
-          
-          const dot = item.isNewItem ? NEW_BADGE_HTML : '';
-          html += `<div class="shop-tile" onclick="toggleShop('${id}', this)"><div class="shop-tile-photo">${thumb}</div><div class="shop-tile-cat">${escapeHTML(item.category)}</div><div class="card-row" style="margin-bottom: 6px;"><span class="card-price" style="color:${badgeColor}; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; word-break: break-word; line-height: 1.2; display: block;">${escapeHTML(item.type)}</span></div><div class="shop-tile-name">${escapeHTML(item.title)}${dot}</div><div class="shop-tile-chevron">Опис ▾</div>${dropdownHtml}</div>`;
-        });
-        cont.innerHTML = html + '</div>';
-      }
-    });
-  } catch (e) { logSectionError('загублені речі', e); invalidateRender('render_lost'); document.getElementById('lost-found-list-content').innerHTML = `<div class="empty-msg" style="color:#ff4d4d;">Помилка завантаження</div>`; }
-}
+function adsPick(kind, what, value) { ADS[kind][what] = value; ADS[kind].limit = 20; adsDraw(kind); }
+function adsMore(kind) { ADS[kind].limit += 20; adsDraw(kind); }
+function loadEstateData() { return adsLoad('estate'); }
+function loadFleaMarketData() { return adsLoad('flea'); }
+function loadLostFoundData() { return adsLoad('lost'); }
 
 // Зміна розкладу електрички з певної дати — необов'язкові поля поїзда в schedule.yaml
 // (репозиторій vilnohirsk-trains), сервер передає їх як є:
@@ -8141,6 +8106,7 @@ const initApp = () => {
   }, 1000);
 };
 
+['custom-estate-form', 'custom-flea-form', 'custom-lost-form'].forEach(adPicsInit); // фото в оголошеннях: мініатюри замість поля з файлами
 if (typeof nfJoin === 'function') nfJoin(); // «Новини міста» — окрема вкладка (js/novyny.js)
 if (typeof rbJoin === 'function') rbJoin(); // розділ «Робота» (js/robota.js) — до запуску: сайт може одразу відкрити його зі сповіщення
 if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initApp); } else { initApp(); }

@@ -67,11 +67,9 @@ const NX_PUSH = {
 function nxFrame(tabId) { document.documentElement.style.setProperty('--sec', NX_RGB[tabId] || NX_RGB.cabinet); }
 
 // ---- Спільне ----
-// «Що заборонено публікувати?» у «Барахолці»: той самий текст правил, що й у звичайній версії, — у картці, що розгортається
-function nxRules(html) {
-  const list = (html.match(/<ul[^>]*>([\s\S]*?)<\/ul>/) || [])[1] || '', end = (html.match(/<\/ul><div[^>]*>([^<]*)<\/div>/) || [])[1] || '';
-  return `<details class="nb nb-rules" style="--rgb:255,107,107"><summary>${ogIcon('alert')}<span>Що заборонено публікувати?</span>${ogIcon('down')}</summary><ul>${list}</ul><p>${end.replace(/^[^А-ЯІЇЄҐ]+/, '')}</p></details>`;
-}
+// Сторінка, відкрита саме під час оновлення, може мати ще старий app.js: він кличе ці дві назви
+function nxRules() { return ''; }
+function nxLostCard(item, id) { return ogLostCard(item, id); }
 function nxEmpty(icon, text) { return `<div class="nb nb-empty">${ogIcon(icon)}<span>${escapeHTML(text)}</span></div>`; }
 const NX_TG = '<a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a>';
 // Лише для ширших екранів (.nx-full) — на телефоні карток дві в ряд, і довге там коротшає.
@@ -108,27 +106,10 @@ function nxGalleryHtml(photos) {
   }).join('')}</div>`;
 }
 
-// ---- «Знахідки»: картка й вікно для читання — як у барахолки. Картки всіх оголошень — кольору свого розділу ----
-if (typeof OG_VIEWS !== 'undefined') {
-  OG_VIEWS.lost = nxLostView;
+// ---- Картки всіх оголошень — кольору свого розділу ----
+if (typeof OG_COLORS !== 'undefined') {
   [['jobs-tab', 'dcz', 'workua', 'local'], ['flea-market-tab', 'device', 'wear', 'box'], ['estate-tab', 'rent', 'sale'], ['lost-found-tab', 'found', 'lost'], ['shopping-tab', 'shop'], ['alert-promos', 'promo']]
     .forEach(x => x.slice(1).forEach(k => { OG_COLORS[k] = NX_RGB[x[0]]; }));
-}
-const nxLostKind = item => (/втрач|загуб/i.test(item.type) ? 'lost' : 'found');
-function nxLostCard(item, id) {
-  const kind = nxLostKind(item), more = ogOwnText(item.description).replace(/\s+/g, ' ');
-  ogItems.set(id, { kind: 'lost', item });
-  return ogPicCard(id, { kind, icon: kind === 'lost' ? 'search' : 'box', photos: item.photos || [], src: ogClean(item.type), by: ogEmpty(item.category) ? '' : ogClean(item.category), name: ogCap(item.title), more, fresh: item.isNewItem, go: 'Деталі' });
-}
-function nxLostView(item) {
-  const kind = nxLostKind(item);
-  return {
-    color: kind, photos: (item.photos || []).map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
-    top: `<span class="og-src">${ogIcon(kind === 'lost' ? 'search' : 'box')}${escapeHTML(ogClean(item.type))}</span>`,
-    title: ogCap(item.title), under: '', price: '', text: ogPlainHtml(ogOwnText(item.description)),
-    facts: ogFactsHtml([['Категорія', ogClean(item.category), 'tag'], ['Локація', ogClean(item.location), 'pin']]), foot: '',
-    calls: ogCallsHtml(item.phone)
-  };
 }
 
 // ---- Допомога ЗСУ ----
@@ -157,11 +138,9 @@ function nxStatic() {
   const $ = s => document.querySelector(s);
   const put = (s, html) => { const el = $(s); if (el) { el.removeAttribute('style'); el.innerHTML = html; } return el; };
   const add = (text, call) => `<button type="button" class="nb-add" onclick="${call}">${ogIcon('plus')}${text}</button>`;
-  const login = `<div class="nb-note">${ogIcon('lock')}Подати оголошення можна після входу в «Мій кабінет»</div>`;
-  put('#estate-tab>div:first-child', add('Додати оголошення', "cabAdNew('estate', event)") + login);
-  put('#lost-found-tab>div:first-child', add('Повідомити про знахідку/втрату', "cabAdNew('lost', event)") + login);
-  put('#flea-market-tab>div:first-child', add('Додати оголошення', "cabAdNew('flea', event)") + login);
-  put('#flea-market-tab>div:nth-child(2)', `<div class="nb nb-tip"><b>Продали товар?</b> Видаліть оголошення самі: «Мій кабінет» → «Мої оголошення».<br>Старі оголошення, подані без входу, — напишіть нам у Telegram ${NX_TG} і вкажіть назву товару.</div>`);
+  put('#estate-tab>div:first-child', add('Додати оголошення', "cabAdNew('estate', event)"));
+  put('#lost-found-tab>div:first-child', add('Повідомити про знахідку/втрату', "cabAdNew('lost', event)"));
+  put('#flea-market-tab>div:first-child', add('Додати оголошення', "cabAdNew('flea', event)"));
   put('#jobs-tab>div:first-child', add('Додати вакансію', "openModalForm('custom-job-form', 'job-modal')"));
   put('#jobs-tab>div:nth-child(2)', '<div class="nb-note">Актуальні вакансії у Вільногірську</div>');
   put('#alert-volunteers>div:first-child', `<div class="nb-note">Тут публікуються перевірені збори від місцевих волонтерів. Підтримуйте ЗСУ! ${NX_FLAG}</div>`);

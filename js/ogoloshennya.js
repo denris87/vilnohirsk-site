@@ -1,5 +1,5 @@
 // «Вакансії», «Барахолка» й «Нерухомість» (22.12.2026), «Магазини» й «Акції» (23.12.2026): неонові картки й вікно
-// для читання — замість шторки, що накривала сусідні картки й читалась важко.
+// для читання — замість шторки, що накривала сусідні картки й читалась важко. «Знахідки» — теж тут (29.12.2026).
 // Файл стоїть ПЕРЕД app.js: збережені дані той малює одразу, тож картки мають бути вже готові.
 
 const OG_ICONS = {
@@ -11,6 +11,10 @@ const OG_ICONS = {
   device: 'M7.2 2.9h9.6v18.2H7.2zM10.8 18.2h2.4',
   wear: 'M8.6 3.8 3.2 6.7l2 4.2 2.2-1v10.4h9.2V9.9l2.2 1 2-4.2-5.4-2.9c-.5 1.6-1.8 2.5-3.4 2.5s-2.9-.9-3.4-2.5z',
   box: 'M12 3.4 4 7.6v8.8l8 4.2 8-4.2V7.6zM4.3 7.8 12 12l7.7-4.2M12 12v8.3',
+  kid: 'M3.6 11.6h15.8a7.9 7.9 0 0 1-15.8 0zM11.5 11.6V3.7a7.9 7.9 0 0 1 7.9 7.9M19.4 11.6l1.9-3.6M8.2 19a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8zM14.8 19a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8z',
+  car: 'M4.6 11.8 6.2 7a2 2 0 0 1 1.9-1.4h7.8A2 2 0 0 1 17.8 7l1.6 4.8M5 11.8h14a1.6 1.6 0 0 1 1.6 1.6v4H3.4v-4A1.6 1.6 0 0 1 5 11.8zM6 17.4v2M18 17.4v2M7 14.6v.01M17 14.6v.01',
+  // знахідки
+  search: 'M10.7 4.2a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20',
   // нерухомість
   home: 'M3.4 11.2 12 3.9l8.6 7.3M5.6 9.5v10.7h12.8V9.5M9.7 20.2v-6h4.6v6',
   key: 'M8.2 11.4a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM11.4 12.7 20.2 3.9M16.4 7.7l3 3M13.4 10.7l2 2',
@@ -46,12 +50,12 @@ const OG_ICONS = {
   close: 'M6 6l12 12M18 6 6 18'
 };
 // Кольори типів — для запасного вигляду без неону; у неоні їх замінює js/rozdily.js кольором розділу
-const OG_COLORS = { dcz: '56,189,248', workua: '46,229,157', local: '255,204,0', device: '86,156,255', wear: '255,104,190', box: '46,229,197', rent: '0,184,255', sale: '255,77,121', shop: '0,255,156', promo: '255,159,67' };
+const OG_COLORS = { dcz: '56,189,248', workua: '46,229,157', local: '255,204,0', device: '86,156,255', wear: '255,104,190', box: '46,229,197', rent: '0,184,255', sale: '255,77,121', found: '224,86,253', lost: '224,86,253', shop: '0,255,156', promo: '255,159,67' };
 const OG_MONTHS = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
 // Рядки, якими центр зайнятості закінчує кожен опис: «Освіта: …», «Графік: …»
 const OG_FACTS = { 'Освіта': 'study', 'Досвід': 'star', 'Вимоги': 'list', 'Графік': 'week', 'Характер': 'paper', 'Умови': 'shield', 'Соцпакет': 'gift' };
 
-const ogItems = new Map(); // картка (data-og) → { kind: 'job' | 'flea' | 'estate' | 'shop' | 'promo', item }
+const ogItems = new Map(); // картка (data-og) → { kind: 'job' | 'flea' | 'estate' | 'lost' | 'shop' | 'promo', item }
 // Малюнок магазину — за словом у його розділі; чого тут немає — сумка
 const OG_SHOPS = [[/кав|кафе/i, 'cup'], [/зоо/i, 'paw'], [/будів/i, 'hammer'], [/рибал/i, 'fish'], [/мебл/i, 'sofa'], [/страхо|страху/i, 'shield'], [/копі/i, 'print'], [/комп.?ют|сервісц|сервісний/i, 'screen']];
 let ogWin = null;          // відкрите вікно: { el, id, data, photos, from, at }; from — картка, at — коли відкрили
@@ -95,8 +99,15 @@ function ogPhones(v) {
   if (!calls.length && digits.length === 9) { add(digits); rest = ''; } // таблиця з'їла перший нуль
   else if (!calls.length && digits.length > 4) { calls.push({ tel: rest.replace(/[^0-9+]/g, ''), show: s }); rest = ''; }
   rest = rest.replace(/^[\s,;:/|+()-]+|[\s,;:/|+()-]+$/g, '').replace(/\s+/g, ' ');
-  return { calls: calls.slice(0, 3), rest: ogEmpty(rest) ? '' : rest };
+  return { calls: calls.slice(0, 3), rest: ogEmpty(rest) || rest === '380' ? '' : rest }; // «+380» — номер так і не дописали
 }
+// Куди телефонувати: поле «Телефон», а як номера там немає — той, що людина написала в самому тексті
+function ogPhoneOr(phone, text) {
+  if (ogPhones(phone).calls.length) return phone;
+  const seen = ogClean(text).match(/(?:^|\D)(?:3[\s-]?8[\s(-]*)?0[\s-]?\d{2}[\s().-]*\d(?:[\s().-]*\d){6}(?!\d)/g);
+  return seen ? seen.map(x => x.replace(/^\D+/, '')).join(', ') : phone;
+}
+const ogDateTag = (cls, date) => (date ? `<span class="${cls}">${escapeHTML(date)}</span>` : '');
 // Опис із центру зайнятості: обов'язки (points) й рядки «Освіта: …» (facts). Чого не впізнали — лишається в описі
 function ogParseJob(text) {
   const out = { body: [], facts: [], place: '', no: '' };
@@ -148,7 +159,8 @@ function ogTile(label, icon, html, wide, cls) { return `<div class="og-fact${wid
 function ogFactsHtml(facts) {
   const list = facts.filter(f => !ogEmpty(f[1])), long = f => f[1].length > 32 || f[1].includes('\n');
   const small = list.filter(f => !long(f)), big = list.filter(long);
-  const tile = (f, wide) => ogTile(f[0], f[2], escapeHTML(ogCap(f[1])), wide);
+  const up = v => (/^с\.\s/.test(v) ? v : ogCap(v)); // «с. Кринички» — так і лишається
+  const tile = (f, wide) => ogTile(f[0], f[2], escapeHTML(up(f[1])), wide);
   const html = small.map((f, i) => tile(f, small.length % 2 === 1 && i === small.length - 1)).join('') + big.map(f => tile(f, true)).join('');
   return html ? `<dl class="og-facts">${html}</dl>` : '';
 }
@@ -183,7 +195,7 @@ function ogJobsHtml(jobs, key) { return `<div class="og-g og-gj">${jobs.map((job
 function ogPicCard(id, o) {
   const n = o.photos.length, url = n ? getDriveImageUrl(o.photos[0]) : '';
   return `<button type="button" class="og-c og-cf${o.cls ? ' ' + o.cls : ''}${o.vip ? ' og-vip' : ''}" style="--rgb:${OG_COLORS[o.kind]}" data-og="${escapeHTML(id)}" aria-haspopup="dialog">
-    <span class="og-pic">${ogIcon(o.icon)}${url && o.fit ? `<img class="og-bg" alt="" src="${escapeHTML(url)}" loading="lazy" decoding="async">` : ''}${url ? `<img alt="" src="${escapeHTML(url)}" loading="lazy" decoding="async">` : ''}${url && o.mark ? `<span class="og-mark">${ogIcon(o.icon)}</span>` : ''}${n > 1 ? `<span class="og-count">${ogIcon('photo')}${n}</span>` : ''}</span>
+    <span class="og-pic">${ogIcon(o.icon)}${url && o.fit ? `<img class="og-bg" alt="" src="${escapeHTML(url)}" loading="lazy" decoding="async">` : ''}${url ? `<img alt="" src="${escapeHTML(url)}" loading="lazy" decoding="async">` : ''}${url && o.mark ? `<span class="og-mark">${ogIcon(o.icon)}</span>` : ''}${ogDateTag('og-when', o.date)}${n > 1 ? `<span class="og-count">${ogIcon('photo')}${n}</span>` : ''}</span>
     <span class="og-in">
       <span class="og-src">${escapeHTML(o.src)}${o.by ? `<i>${escapeHTML(o.by)}</i>` : ''}</span>
       ${o.price ? `<span class="og-price">${o.price}</span>` : ''}
@@ -194,21 +206,33 @@ function ogPicCard(id, o) {
     ${o.vip ? '<span class="og-vb">VIP</span>' : ''}
   </button>`;
 }
-function ogFleaKind(item) { const c = ogClean(item.category).toLowerCase(); return c.includes('електрон') ? 'device' : c.includes('одяг') ? 'wear' : 'box'; }
+// Малюнок барахолки — за категорією
+const OG_FLEA = [[/електрон/i, 'device'], [/одяг/i, 'wear'], [/дитяч/i, 'kid'], [/мебл/i, 'sofa'], [/інструм/i, 'hammer'], [/авто/i, 'car']];
+function ogFleaIcon(item) { const k = OG_FLEA.find(x => x[0].test(ogClean(item.category))); return k ? k[1] : 'box'; }
+function ogFleaKind(item) { const i = ogFleaIcon(item); return i === 'device' || i === 'wear' ? i : 'box'; }
 function ogFleaPrice(item) {
   const s = ogClean(item.price);
   if (!s) return 'Ціна договірна';
+  if (/^0+\D*$/.test(s)) return 'Віддам';
   return ogMoney(/\d/.test(s) && !/грн|₴|\$|€|дол/i.test(s) ? s + ' грн' : s);
 }
 function ogFleaCard(item, id) {
   ogItems.set(id, { kind: 'flea', item });
-  const kind = ogFleaKind(item);
-  return ogPicCard(id, { kind, icon: kind, vip: isVipFlag(item.vip), photos: item.photos, src: ogClean(item.category), by: ogEmpty(item.condition) ? '' : ogClean(item.condition), price: ogFleaPrice(item), name: ogCap(item.title), fresh: item.isNewItem, go: 'Опис' });
+  return ogPicCard(id, { kind: ogFleaKind(item), icon: ogFleaIcon(item), date: ogDate(item.added), vip: isVipFlag(item.vip), photos: item.photos, src: ogClean(item.category), by: ogEmpty(item.condition) ? '' : ogClean(item.condition), price: ogFleaPrice(item), name: ogCap(item.title), fresh: item.isNewItem, go: 'Опис' });
 }
 function ogEstateKind(item) { return /оренд/i.test(item.dealType) ? 'rent' : 'sale'; }
 // Валюта вже в ціні («4000 грн», «15000 $»); у найстаріших оголошень її немає — тоді долари
-function ogEstatePrice(item) { const s = ogClean(item.price); return ogMoney(/\d/.test(s) && !/\$|€|грн|₴|дол/i.test(s) ? s + ' $' : s || 'Договірна'); }
-function ogEstateName(item) { return ogCap(item.propertyType) + ' у Вільногірську'; }
+function ogEstatePrice(item) { const s = ogClean(item.price).replace(/^0+\D*$/, ''); return ogMoney(/\d/.test(s) && !/\$|€|грн|₴|дол/i.test(s) ? s + ' $' : s || 'Договірна'); }
+// «на місяць» — лише в оренди з ціною
+function ogMonth(item) { return ogEstateKind(item) === 'rent' && /[1-9]/.test(ogClean(item.price)) ? ' <small>на&nbsp;місяць</small>' : ''; }
+// «3-кімнатна квартира», «Будинок, 4 кімнати», «Гараж»: раніше всі звались «Квартира у Вільногірську»
+function ogEstateName(item) {
+  const type = ogCap(item.propertyType), rooms = ogClean(item.rooms), n = /^\d+$/.test(rooms) ? Number(rooms) : 0;
+  if (/комерц/i.test(type)) return 'Комерційне приміщення';
+  if (/гараж|кімнат/i.test(type) || ogEmpty(rooms)) return type;
+  if (/квартир/i.test(type) && n) return `${n}-кімнатна квартира`;
+  return `${type}, ${rooms} ${n ? pluralUk(n, 'кімната', 'кімнати', 'кімнат') : 'кімнат'}`;
+}
 // Опис, який подала людина («Без опису» підставляє сайт)
 function ogOwnText(v) { return ogEmpty(v) || ogClean(v) === 'Без опису' ? '' : ogClean(v); }
 function ogEstateCard(item, id) {
@@ -216,7 +240,14 @@ function ogEstateCard(item, id) {
   // Назви в усіх схожі, тож на картці видно й початок опису: там адреса чи район
   const text = ogOwnText(item.description).replace(/([^\s.,;:!?])\s*\n\s*/g, '$1 · ').replace(/\s+/g, ' ').replace(/[\s,;·]+$/, '');
   const more = text.length > 110 ? text.slice(0, 110).replace(/\s\S*$/, '') + '…' : text;
-  return ogPicCard(id, { kind: ogEstateKind(item), icon: 'home', vip: item.isVip, photos: item.photos, src: ogClean(item.dealType), by: ogEmpty(item.rooms) ? '' : 'Кімнат: ' + ogClean(item.rooms), price: ogEstatePrice(item), name: ogEstateName(item), more, fresh: item.isNewItem, go: 'Деталі' });
+  return ogPicCard(id, { kind: ogEstateKind(item), icon: 'home', date: ogDate(item.added), vip: item.isVip, photos: item.photos, src: ogClean(item.dealType), price: ogEstatePrice(item) + ogMonth(item), name: ogEstateName(item), more, fresh: item.isNewItem, go: 'Деталі' });
+}
+// Знахідки: «Знайдено» чи «Втрачено»
+function ogLostKind(item) { return /втрач|загуб/i.test(item.type) ? 'lost' : 'found'; }
+function ogLostCard(item, id) {
+  const kind = ogLostKind(item);
+  ogItems.set(id, { kind: 'lost', item });
+  return ogPicCard(id, { kind, icon: kind === 'lost' ? 'search' : 'box', date: ogDate(item.added), photos: item.photos, src: ogClean(item.type), by: ogEmpty(item.category) ? '' : ogClean(item.category), name: ogCap(item.title), more: ogOwnText(item.description).replace(/\s+/g, ' '), fresh: item.isNewItem, go: 'Деталі' });
 }
 function ogShopIcon(shop) { const k = OG_SHOPS.find(x => x[0].test(ogClean(shop.category))); return k ? k[1] : 'bag'; }
 function ogShopPhotos(shop) { return (Array.isArray(shop.photos) && shop.photos.length ? shop.photos : [shop.photo || shop.image]).filter(p => ogClean(p)); }
@@ -250,24 +281,35 @@ function ogJobView(job) {
     calls: ogCallsHtml(ogClean(job.phone) || tel, safeHttpUrl(url))
   };
 }
+// Локація — лише коли це не саме місто: «Вільногірськ» скрізь однаковий
+function ogPlace(item) { const p = ogClean(item.location); return ['Локація', /^(м\.?\s*)?в[іио]льно(гірськ|горськ|горск|гірск)[ау]?\.?$/i.test(p) ? '' : p, 'pin']; }
 function ogFleaView(item) {
-  const kind = ogFleaKind(item);
   return {
-    color: kind, photos: item.photos.map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
-    top: `<span class="og-src">${ogIcon(kind)}${escapeHTML(ogClean(item.category))}</span>`,
+    color: ogFleaKind(item), photos: item.photos.map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
+    top: `<span class="og-src">${ogIcon(ogFleaIcon(item))}${escapeHTML(ogClean(item.category))}</span>${ogDateTag('og-date', ogDate(item.added))}`,
     title: ogCap(item.title), under: '', price: ogFleaPrice(item), text: ogPlainHtml(ogOwnText(item.description)),
-    facts: ogFactsHtml([['Стан', ogClean(item.condition), 'spark'], ['Локація', ogClean(item.location), 'pin']]), foot: '',
-    calls: ogCallsHtml(item.phone)
+    facts: ogFactsHtml([['Стан', ogClean(item.condition), 'spark'], ogPlace(item)]), foot: '',
+    calls: ogCallsHtml(ogPhoneOr(item.phone, item.description))
   };
 }
 function ogEstateView(item) {
-  const kind = ogEstateKind(item);
+  const kind = ogEstateKind(item), name = ogEstateName(item), type = ogClean(item.propertyType);
   return {
     color: kind, photos: item.photos.map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
-    top: `<span class="og-src">${ogIcon(kind === 'rent' ? 'key' : 'home')}${escapeHTML(ogClean(item.dealType))}</span>`,
-    title: ogEstateName(item), under: '', price: ogEstatePrice(item), text: ogPlainHtml(ogOwnText(item.description)),
-    facts: ogFactsHtml([["Тип об'єкта", ogClean(item.propertyType), 'home'], ['Кімнат', ogClean(item.rooms), 'rooms'], ['Локація', ogClean(item.location) || 'Вільногірськ', 'pin']]), foot: '',
-    calls: ogCallsHtml(item.phone)
+    top: `<span class="og-src">${ogIcon(kind === 'rent' ? 'key' : 'home')}${escapeHTML(ogClean(item.dealType))}</span>${ogDateTag('og-date', ogDate(item.added))}`,
+    title: name, under: '', price: ogEstatePrice(item) + ogMonth(item), text: ogPlainHtml(ogOwnText(item.description)),
+    facts: name === ogCap(type) ? '' : ogFactsHtml([["Тип об'єкта", type, 'home'], ['Кімнат', ogClean(item.rooms), 'rooms']]), foot: '',
+    calls: ogCallsHtml(ogPhoneOr(item.phone, item.description))
+  };
+}
+function ogLostView(item) {
+  const kind = ogLostKind(item);
+  return {
+    color: kind, photos: item.photos.map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
+    top: `<span class="og-src">${ogIcon(kind === 'lost' ? 'search' : 'box')}${escapeHTML(ogClean(item.type))}</span>${ogDateTag('og-date', ogDate(item.added))}`,
+    title: ogCap(item.title), under: '', price: '', text: ogPlainHtml(ogOwnText(item.description)),
+    facts: ogFactsHtml([['Категорія', ogClean(item.category), 'tag'], ogPlace(item)]), foot: '',
+    calls: ogCallsHtml(ogPhoneOr(item.phone, item.description))
   };
 }
 // Графік роботи — рівною табличкою «дні — години»; порожню «Перерва:» не показуємо
@@ -313,7 +355,7 @@ function ogPromoView(item) {
     calls: ogCallsHtml(item.phone, safeHttpUrl(url) || safeHttpUrl(item.link), 'Перейти на сайт')
   };
 }
-const OG_VIEWS = { job: ogJobView, flea: ogFleaView, estate: ogEstateView, shop: ogShopView, promo: ogPromoView };
+const OG_VIEWS = { job: ogJobView, flea: ogFleaView, estate: ogEstateView, lost: ogLostView, shop: ogShopView, promo: ogPromoView };
 function ogPhotosHtml(photos, title) {
   if (!photos.length) return '';
   const n = photos.length, alt = i => escapeHTML(`${title} — фото ${i + 1} з ${n}`);

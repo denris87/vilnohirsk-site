@@ -458,8 +458,8 @@ html.neon .nb-win .sup-hint{font-size:13.5px;color:rgba(255,255,255,0.76)}
 html.neon .nb-win .sup-hint.sup-hint-ok{color:#3dff9a}
 html.neon .nb-win .sup-hint.sup-hint-bad{color:#ff9aa2}
 html.neon .nb-win .sup-fine{font-size:13px;color:rgba(255,255,255,0.74)}
-html.neon .nb-win button.sup-ph-add{border:1.5px dashed rgba(var(--rgb),0.7);background:#0a1425;color:#fff;font-size:13.5px}
-html.neon .nb-win button.sup-ph-add svg{color:rgb(var(--rgb));filter:drop-shadow(0 0 5px rgba(var(--rgb),0.85))}
+html.neon .nb-form button.sup-ph-add{border:1.5px dashed rgba(var(--rgb),0.7);background:#0a1425;color:#fff;font-size:13.5px}
+html.neon .nb-form button.sup-ph-add svg{color:rgb(var(--rgb));filter:drop-shadow(0 0 5px rgba(var(--rgb),0.85))}
 
 /* «Ціни на пальне» — вікно, яке відкриває сповіщення */
 html.neon .nb-fuel-sub{margin:-10px 0 16px;font-size:14px;font-weight:600;line-height:1.35;color:rgba(255,255,255,0.8)}
