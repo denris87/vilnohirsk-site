@@ -11,6 +11,9 @@
 #    2. Встав його в кінець списку й впиши свої дані.
 #    3. Відступи (пробіли) не міняй — тільки текст у лапках.
 #
+#  ФОТО: краще без військової форми. Номер частини, місце зникнення та
+#  телефони рідних на фото не показуємо — це може нашкодити людині.
+#
 #  ПОРЯДОК У ФАЙЛІ НЕ ВАЖЛИВИЙ: на сайті список сам шикується за абеткою
 #  по прізвищу, тож нову людину просто дописуй у кінець.
 #
@@ -173,7 +176,7 @@ phoenix:
     callsign: "Юха"
     photos:
       - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo-output%202.PNG?raw=true"
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-12_20-59-03.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-12_20-59-03.jpg"
     active: true
 
   - name: "Романюк Віталій Михайлович"
@@ -205,7 +208,7 @@ phoenix:
     date_missing: "23.04.2023"
     callsign: "Старий"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-12_21-11-34.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-12_21-11-34.jpg"
     active: true
 
   - name: "Кобилько Юрій Миколайович"
@@ -270,7 +273,7 @@ phoenix:
     date_missing: ""
     callsign: "Білий"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-10-15.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-10-15.jpg"
     active: true
 
   - name: "Булах Олег Володимирович"
@@ -335,7 +338,7 @@ phoenix:
     date_missing: "10.03.2023"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/IMG_6774.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/IMG_6774.jpg"
     active: true
 
   - name: "Коваль Олександр Сергійович"
@@ -361,7 +364,7 @@ phoenix:
     date_missing: "30.06.2025"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-27-21.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-27-21.jpg"
     active: true
 
   - name: "Єгоров Олександр Олександрович"
@@ -394,7 +397,7 @@ phoenix:
     date_missing: "26.07.2023"
     callsign: "Кіпіш"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/IMG_1104.JPG?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/IMG_1104.jpg"
     active: true
 
   - name: "Касьяненко Олег Валерійович"
@@ -402,7 +405,7 @@ phoenix:
     date_missing: "08.08.2026"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/IMG_1141.JPG?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/IMG_1141.jpg"
     active: true
 
   - name: "Шкуратько Володимир Володимирович"
@@ -427,7 +430,7 @@ phoenix:
     date_missing: "12.03.2026"
     callsign: "Ріо"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-12-10_20-00-30.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-12-10_20-00-30.jpg"
     active: true
 
   - name: "Пашан Валерій Володимирович"
