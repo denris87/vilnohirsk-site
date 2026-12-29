@@ -1,6 +1,9 @@
 // «Комунальні послуги» (22.12.2026): плитки світла, газу, води й квартплати — сайт постачальника та показання
 // лічильника (коли й куди передавати) — і скільки що коштує. Назви, сайти, тарифи, строки — data/komunalni.yaml,
 // вантажимо, лише коли розділ відкрили.
+// Нове (29.12.2026) — поки що в беті (?tiles=1): свій файл даних komunalni-beta.yaml, способи передачі світла й газу,
+// аварійні телефони, дні показань на плитці головної, три спроби завантаження. Решта бачить усе, як було
+const KU_NEW = document.documentElement.classList.contains('beta-mode');
 
 // Неонові малюнки: колір послуги й контур, який світиться. Єдиний розділ, де картки не кольору розділу, а кожна свого:
 // 27.12.2026 їх робили одноколірними — «верни предыдушую расветку. она прикольнее была»
@@ -18,9 +21,13 @@ const KU_ICONS = {
   box: ['255,190,61', 'M4 10.2h16v9.6H4zM4 10.2l2.5-5.8h11l2.5 5.8M8.7 7.3h6.6'],
   telegram: ['84,196,255', 'M20.9 4 3.1 11l5.5 2.1 9.6 6.7zM20.9 4 8.6 13.1l1 5.9 2.9-3.2'],
   cabinet: ['88,226,214', 'M12 4a3.9 3.9 0 1 0 0 7.8A3.9 3.9 0 0 0 12 4zM4.6 20.2c.4-3.5 3.5-5.6 7.4-5.6s7 2.1 7.4 5.6'],
+  app: ['255,150,84', 'M8.7 2.7h6.6a2.3 2.3 0 0 1 2.3 2.3v14a2.3 2.3 0 0 1-2.3 2.3H8.7A2.3 2.3 0 0 1 6.4 19V5a2.3 2.3 0 0 1 2.3-2.3zM10.7 18h2.6'],
+  // Доставка газу — труба з вентилем; аварійні телефони — сирена
+  pipe: ['255,178,120', 'M2.6 11.4h18.8M2.6 17.4h18.8M6.2 9.2v10.4M17.8 9.2v10.4M12 11.4V6.2M8.2 4.6h7.6'],
+  sos: ['255,96,96', 'M7 18v-6a5 5 0 0 1 10 0v6M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2zM12 12v6M12 2v1.6M4.6 4.9l1.2 1.2M19.4 4.9l-1.2 1.2M1.8 12h1.6M20.6 12h1.6'],
   other: ['46,229,157', 'M12 3.2a8.8 8.8 0 1 0 0 17.6 8.8 8.8 0 0 0 0-17.6zM12 8v4.4l3 1.8']
 };
-let kuData = null;   // { services, tariffs, note } з файлу
+let kuData = null;   // { services, tariffs, sos, note } з файлу
 let kuDrawn = 0;     // за який день намальовано розділ
 let kuCostOpen = false; // чи розгорнуто тарифи («Скільки коштує»)
 let kuWaysOpen = -1; // у якої плитки розгорнуто «Куди й як передати» (номер; -1 — у жодної)
@@ -88,11 +95,13 @@ function kuWays(s, i) {
   if (!kuHasWays(m)) return '';
   const group = (icon, title, html) => html ? `<div class="ku-wg" style="--rgb:${KU_ICONS[icon][0]}"><p>${kuNeon(icon)}${title}</p>${html}</div>` : '';
   const online = m.online.map(o => `<a class="ku-wa" style="--rgb:${KU_ICONS[o.icon][0]}" href="${escapeHTML(o.link)}" target="_blank" rel="noopener">${kuNeon(o.icon)}<span><b>${escapeHTML(o.name)}</b><small>${escapeHTML(o.note)}</small></span></a>`).join('');
+  const phone = (p) => p.note ? `<a class="ku-wa ku-wn ku-wp" href="${kuTel(p.number)}"><span><b>${escapeHTML(p.number)}</b><small>${escapeHTML(p.note)}</small></span></a>` : phoneLinkHtml(p.number, 'ku-wa ku-wn');
   return `<div class="ku-ww${i === kuWaysOpen ? ' ku-wo' : ''}" id="ku-ww${i}" style="--rgb:${KU_ICONS[s.icon][0]};--c2:${i % 2};--c4:${i % 4}"><div class="ku-wh">${kuNeon(s.icon)}<b>Куди й як передати</b><button type="button" class="ku-up" aria-label="Згорнути" onclick="kuWaysToggle(${i})">${KU_CHEVRON}</button></div>`
-    + group('phone', 'Телефоном', m.phones.length && `<div class="ku-wl">${m.phones.map(p => phoneLinkHtml(p, 'ku-wa ku-wn')).join('')}</div>`)
+    + group('phone', 'Телефоном', m.phones.length && `<div class="ku-wl">${m.phones.map(phone).join('')}</div>`)
     + group('chat', 'Онлайн', online && `<div class="ku-wl">${online}</div>`)
     + group('box', 'У скриньку', m.boxes.length && `<ul class="ku-wb">${m.boxes.map(b => `<li><b>${escapeHTML(b.name)}</b>${b.address ? ` <span>${escapeHTML(b.address)}</span>` : ''}</li>`).join('')}</ul>`) + '</div>';
 }
+function kuTel(number) { return 'tel:' + number.replace(/[^\d+]/g, ''); }
 function kuWaysToggle(i) {
   kuWaysOpen = kuWaysOpen === i ? -1 : i;
   const tiles = document.querySelectorAll('#utilities-content .ku-t'), box = document.getElementById('ku-ww' + i);
@@ -126,23 +135,28 @@ function kuTable(t) {
 // «Абонплата окремо, грн на місяць»: одиниця одна на всі рядки, тож стоїть у підписі
 function kuExtraName(t) { return escapeHTML(t.extraName) + (t.extraUnit ? `, <small>${escapeHTML(t.extraUnit)}</small>` : ''); }
 // Картка тарифу: одна ціна — пів ширини, день/ніч чи кілька рядків — на всю
-function kuTariff(t, i, day) {
+function kuTariff(t, i, day, alone) {
   const both = kuBoth(t, day), fresh = (list) => t.newFrom && !both ? list.map(r => ({ ...r, price: r.next })) : list, now = fresh(t.rows);
   const rows = (list) => list.map(r => kuRow(r.name, r.price, r.unit)).join('');
   const zones = t.zones.map(z => `<div style="--rgb:${KU_ICONS[z.icon][0]}" class="ku-z ku-${z.icon}">${kuNeon(z.icon)}<p><b>${escapeHTML(z.name)}</b><small>${escapeHTML(z.hours)}</small></p><strong>${escapeHTML(z.price)}</strong></div>`).join('');
-  return `<div class="ku-p${zones || t.rows.length ? ' ku-wide' : ''}" style="--rgb:${KU_ICONS[t.icon][0]};--i:${i}"><div class="ku-ph">${kuNeon(t.icon)}<b>${escapeHTML(t.name)}</b></div>`
-    + (zones ? `<div class="ku-zs">${zones}</div>` : both ? kuTable(t) : t.rows.length ? rows(now) + (t.total ? kuRow(t.total, kuSum(now), 'грн', ' ku-sum') : '') : `<strong>${escapeHTML(t.price)}</strong>`)
+  const long = t.zones.some(z => z.price.length > 5) ? ' ku-zl' : '', one = t.one ? `<div class="ku-one"><p><b>${escapeHTML(t.one.name)}</b><small>${escapeHTML(t.one.hours)}</small></p><strong>${escapeHTML(t.one.price)}</strong></div>` : '';
+  return `<div class="ku-p${zones || t.rows.length ? ' ku-wide' : alone ? ' ku-line' : ''}" style="--rgb:${KU_ICONS[t.icon][0]};--i:${i}"><div class="ku-ph">${kuNeon(t.icon)}<b>${escapeHTML(t.name)}</b></div>`
+    + one + (t.zonesName ? `<p class="ku-zn">${escapeHTML(t.zonesName)}</p>` : '')
+    + (zones ? `<div class="ku-zs${long}">${zones}</div>` : both ? kuTable(t) : t.rows.length ? rows(now) + (t.total ? kuRow(t.total, kuSum(now), 'грн', ' ku-sum') : '') : `<strong>${escapeHTML(t.price)}</strong>`)
     + (t.extra.length && !(both && t.extraNew) ? `<div class="ku-ex"><p>${kuExtraName(t)}</p>${rows(fresh(t.extra))}</div>` : '')
     + (t.unit ? `<div class="ku-u">${escapeHTML(t.unit)}</div>` : '') + (t.note ? `<small class="ku-pn">${escapeHTML(t.note)}</small>` : '') + '</div>';
 }
 // «Скільки коштує»: згорнуто — помітна картка, де по черзі спалахують послуги (kuStep у komunalni.css); натиснули — усі тарифи
 function kuCost(list, day) {
+  // Вузькі картки (одна ціна) стоять по дві; лишилась без пари — розтягуємо її рядком на всю ширину
+  let pair = 0;
+  const alone = list.map((t, i) => { const slim = (x) => !!x && !x.zones.length && !x.rows.length; pair = slim(t) ? pair + 1 : 0; return KU_NEW && pair % 2 === 1 && !slim(list[i + 1]); });
   const news = list.find(t => t.newName && kuBoth(t, day));
   const roll = (cls, html) => `<span class="ku-roll ${cls}" aria-hidden="true"><span>${list.map(t => `<i style="--rgb:${KU_ICONS[t.icon][0]}">${html(t)}</i>`).join('')}</span></span>`;
   return `<div class="ku-cost${kuCostOpen ? ' ku-open' : ''}" style="--n:${list.length}">${news ? `<span class="ku-new" style="--rgb:${KU_ICONS[news.icon][0]}">${escapeHTML(news.newName)} з\u00a0${kuDate(news.newFrom)}</span>` : ''}<button type="button" class="ku-cb" aria-expanded="${kuCostOpen}" onclick="kuCostToggle(!kuCostOpen)"><span class="ku-ci">`
     + roll('ku-ri', t => kuNeon(t.icon)) + '<span class="ku-ct"><b>Скільки коштує</b>' + roll('ku-rw', t => escapeHTML(t.name.charAt(0).toLowerCase() + t.name.slice(1)) + '?') + '<small>що і за що платити</small></span>'
     + `<span class="ku-show">Показати тарифи${KU_CHEVRON}</span><span class="ku-up">${KU_CHEVRON}</span></span></button>`
-    + `<div class="ku-ps">${list.map((t, i) => kuTariff(t, i, day)).join('')}</div><button type="button" class="ku-cl" onclick="kuCostToggle(false)">Згорнути тарифи${KU_CHEVRON}</button></div>`;
+    + `<div class="ku-ps">${list.map((t, i) => kuTariff(t, i, day, alone[i])).join('')}</div><button type="button" class="ku-cl" onclick="kuCostToggle(false)">Згорнути тарифи${KU_CHEVRON}</button></div>`;
 }
 function kuCostToggle(open) {
   const box = document.querySelector('.ku-cost');
@@ -153,24 +167,54 @@ function kuCostToggle(open) {
   if (open) siteStat('utilities_cost', 'utilities');
   kuBring(box, open ? 'start' : 'nearest', open);
 }
+// Аварійні телефони: весь рядок набирає номер
+function kuSos(sos) {
+  return sos.rows.length ? `<div class="ku-sos" style="--rgb:${KU_ICONS.sos[0]}"><p class="ku-sh">${kuNeon('sos')}<b>${escapeHTML(sos.name)}</b><small>${escapeHTML(sos.note)}</small></p>`
+    + sos.rows.map(r => `<a class="ku-sr" style="--rgb:${KU_ICONS[r.icon][0]}" href="${kuTel(r.phone)}">${kuNeon(r.icon)}<span><b>${escapeHTML(r.name)}</b><small>${escapeHTML(r.company)}</small></span><strong>${escapeHTML(r.phone)}</strong></a>`).join('') + '</div>' : '';
+}
+// Строки передачі, що тривають сьогодні, — разом ті, що закінчуються одного дня; найближчий — перший
+function kuTerms(list, today) {
+  const by = [];
+  list.forEach(s => {
+    const t = s.meter && kuNext(s.meter, today), same = t && by.filter(g => g.to === t.to)[0];
+    if (t && t.open) { if (same) same.list.push(s); else by.push({ to: t.to, list: [s] }); }
+  });
+  return by.sort((a, b) => a.to - b.to);
+}
+// Плитка на головній: у ці дні замість переліку послуг — що й до якого числа передати. Дата цифрами, як на плитці світла:
+// з місяцем словом рядок на телефоні не вміщається
+function kuShort(no) { const p = kuParts(no); return String(p.d).padStart(2, '0') + '.' + String(p.m + 1).padStart(2, '0'); }
+function kuHome() {
+  const box = document.querySelector('#tile-home .th-tile[data-tab="utilities-tab"] .th-d');
+  if (!box || !kuData) return;
+  if (box.dataset.was === undefined) box.dataset.was = box.innerHTML;
+  const terms = kuTerms(kuData.services, kuToday());
+  const html = terms.length ? '<span class="ku-ht">Показання:' + terms.map(g => `<b>${g.list.map(s => `<i style="--rgb:${KU_ICONS[s.icon][0]}">${escapeHTML(s.name.toLowerCase())}</i>`).join(', ')} до\u00a0${kuShort(g.to)}</b>`).join('') + '</span>' : box.dataset.was;
+  if (box.dataset.now !== html) { box.dataset.now = html; box.innerHTML = html; }
+}
 function kuRender() {
   const box = document.getElementById('utilities-content');
   if (!box || !kuData) return;
-  const day = kuDrawn = kuToday(), list = kuData.services;
-  box.innerHTML = `<div class="ku-ts">${list.map((s, i) => kuTile(s, i, day)).join('')}${list.map(kuWays).join('')}</div>`
+  const day = kuDrawn = kuToday(), list = kuData.services, tiles = list.map((s, i) => kuTile(s, i, day)), ways = list.map(kuWays);
+  // На телефоні плитки по дві, і картка «Куди й як передати» розкривається одразу під рядом своєї плитки
+  const grid = KU_NEW ? tiles.map((t, i) => t + (i % 2 ? ways[i - 1] + ways[i] : i === list.length - 1 ? ways[i] : '')) : tiles.concat(ways);
+  box.innerHTML = `<div class="ku-ts${KU_NEW ? ' ku-tn' : ''}">${grid.join('')}</div>`
     + (kuData.tariffs.length ? kuCost(kuData.tariffs, day) : '')
-    + (kuData.note ? `<p class="ku-note">${escapeHTML(kuData.note)}</p>` : '');
+    + kuSos(kuData.sos)
+    + (kuData.note && (!KU_NEW || kuTerms(list, day).length) ? `<p class="ku-note">${escapeHTML(kuData.note)}</p>` : '');
+  if (KU_NEW) kuHome();
 }
 
 // ---- Дані ----
 function kuParse(raw) {
   const str = (v) => v == null ? '' : String(v).trim(), url = (v) => /^https:\/\//.test(str(v)) ? str(v) : '';
+  const tel = (v) => typeof v === 'number' && v > 999 ? '0' + v : str(v); // без лапок файл губить перший нуль
   const day = (v) => Number.isInteger(v) && v >= 1 && v <= 31 ? v : 0;
   const list = (v) => (Array.isArray(v) ? v : []).filter(Boolean), icon = (v) => Object.keys(KU_ICONS).includes(v) ? v : 'other';
   const meter = (v) => {
     if (!v || typeof v !== 'object') return null;
     const t = { company: str(v.company), from: day(v.from), to: day(v.to), lastDays: day(v.last_days), readLastDay: v.read_last_day === true, how: str(v.how), link: url(v.link),
-      phones: list(v.phones).map(p => typeof p === 'number' ? '0' + p : str(p)).filter(p => p.replace(/\D/g, '').length > 8), // без лапок файл губить перший нуль
+      phones: list(v.phones).map(p => typeof p === 'object' ? { number: tel(p.number), note: str(p.note) } : { number: tel(p), note: '' }).filter(p => p.number.replace(/\D/g, '').length > 8),
       online: list(v.online).map(o => ({ name: str(o.name), icon: icon(o.icon), link: url(o.link), note: str(o.note) })).filter(o => o.name && o.link),
       boxes: list(v.boxes).map(b => typeof b === 'object' ? { name: str(b.name), address: str(b.address) } : { name: str(b), address: '' }).filter(b => b.name)
     };
@@ -189,20 +233,35 @@ function kuParse(raw) {
   const tariffs = list(raw && raw.tariffs).map(t => {
     const own = rows(t.rows), more = t.extra || {}, extraUnit = str(more.unit), extra = rows(more.rows).map(r => extraUnit ? { ...r, unit: '' } : r), from = parseScheduleDate(t.new_from);
     return {
-      name: str(t.name), icon: icon(t.icon), price: price(t.price), unit: str(t.unit), note: str(t.note), zones: rows(t.zones), rows: own, total: str(t.total),
+      name: str(t.name), icon: icon(t.icon), price: price(t.price), unit: str(t.unit), note: str(t.note), zones: rows(t.zones), zonesName: str(t.zones_name), one: rows([t.one])[0] || null, rows: own, total: str(t.total),
       newFrom: from && own.length && changes([...own, ...extra]) ? Date.parse(from.iso) / 864e5 : 0, newName: str(t.new_name),
       extraName: str(more.name), extraUnit, extra, extraNew: changes(extra)
     };
   }).filter(t => t.name && (t.price || t.zones.length || t.rows.length));
-  return { services, tariffs, note: str(raw && raw.note) };
+  const help = (raw && raw.sos) || {}, sos = {
+    name: str(help.name), note: str(help.note),
+    rows: list(help.rows).map(r => ({ name: str(r.name), icon: icon(r.icon), company: str(r.company), phone: tel(r.phone) })).filter(r => r.name && /\d{3}/.test(r.phone.replace(/\D/g, '')))
+  };
+  return { services, tariffs, sos, note: str(raw && raw.note) };
+}
+// Файл із сервера. Зв'язок обірвався — ще дві спроби, через 2 і 4 секунди, як у решті розділів
+async function kuGet(url, read) {
+  for (const wait of KU_NEW ? [2000, 4000, 0] : [0]) {
+    try {
+      const res = await (KU_NEW ? fetchWithTimeout : fetch)(url + '?v=' + Date.now());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await read(res);
+    } catch (e) { if (!wait) throw e; }
+    await sleep(wait);
+  }
 }
 async function loadUtilitiesData() {
   const failed = () => { if (!kuData) showSectionFailure('utilities-content', 'loadUtilitiesData', 'komunalni'); };
   if (!yamlReady('komunalni', loadUtilitiesData, failed)) return;
+  const box = document.getElementById('utilities-content');
+  if (KU_NEW && !kuData && box) box.innerHTML = '<div class="empty-msg">Завантаження...</div>'; // натиснули «Спробувати ще раз» — видно, що пробуємо
   try {
-    const res = await fetch('./data/komunalni.yaml?v=' + Date.now());
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = kuParse(jsyaml.load(await res.text()));
+    const data = kuParse(jsyaml.load(await kuGet(`./data/komunalni${KU_NEW ? '-beta' : ''}.yaml`, r => r.text())));
     if (!data.services.length) throw new Error('у файлі немає жодної послуги');
     const changed = dataChanged('render_utilities', data);
     if (kuData && !changed) return;
@@ -216,3 +275,9 @@ function kuOpen() { kuCostOpen = false; kuWaysOpen = -1; kuRender(); loadUtiliti
 { const t = document.getElementById('utilities-tab'); if (t && t.classList.contains('active')) kuOpen(); }
 // Телефон пролежав з відкритим розділом до наступного дня — перемальовуємо за новою датою
 document.addEventListener('visibilitychange', () => { if (!document.hidden && kuData && kuDrawn !== kuToday()) { if (typeof kvReset === 'function') kvReset(); kuRender(); } });
+// Плитці на головній теж потрібні строки: файл читаємо у фоні, коли сторінка вже завантажилась. Не вийшло — плитка лишається звичайною
+if (KU_NEW) {
+  const quiet = () => { if (!kuData && yamlReady('komunalni-home', quiet, () => {})) kuGet('./data/komunalni-beta.yaml', r => r.text()).then(t => { if (!kuData) { const d = kuParse(jsyaml.load(t)); if (d.services.length) { kuData = d; dataChanged('render_utilities', d); kuRender(); } } }).catch(e => logSectionError('плитка комунальних послуг', e)); };
+  const start = () => setTimeout(quiet, 900);
+  if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
+}

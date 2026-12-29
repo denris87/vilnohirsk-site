@@ -46,7 +46,11 @@ function kvQuery(raw) {
 }
 // Російські назви — лише з трьох літер: інакше «с» знаходило б і «Будівельників» (Строителей)
 function kvStreets(q) { return kvData.streets.filter(st => q.words.every(w => st.find.concat(w.length > 2 ? st.also : []).some(f => f.indexOf(w) === 0))); }
-function kvHouses(st, q) { return st.houses.filter(h => h.find.indexOf(q.house) === 0); }
+// «55/57» — і за другим числом, якщо будинку саме з таким номером на вулиці немає (поки що в беті, як і три спроби нижче)
+function kvHouses(st, q) {
+  const own = st.houses.filter(h => h.find.indexOf(q.house) === 0);
+  return own.length || !(typeof KU_NEW !== 'undefined' && KU_NEW) ? own : st.houses.filter(h => h.find.split('/').slice(1).some(no => no.indexOf(q.house) === 0));
+}
 
 // ---- Розмітка ----
 function kvTile(i) {
@@ -217,12 +221,15 @@ async function kvLoad() {
   mySet('kv_home', null); // до 26.12.2026 адреса запам'ятовувалась — прибираємо її з пристрою
   if (kvFail) { kvFail = false; kvDraw(); }
   try {
-    const res = await fetch('./data/kv-all.bin?v=' + Date.now());
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = kvParse(kvOpen(await res.arrayBuffer()));
+    const get = typeof kuGet === 'function' ? kuGet : async (url, read) => {
+      const res = await fetch(url + '?v=' + Date.now());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return read(res);
+    };
+    const data = kvParse(kvOpen(await get('./data/kv-all.bin', r => r.arrayBuffer())));
     if (!data.streets.length || !data.tax) throw new Error('у файлі немає жодного будинку');
     if (kvData) return;
-    kvData = data;
+    kvData = data; kvFail = false;
     kvDraw();
     kvBring();
   } catch (e) { logSectionError('кошторис будинку', e); if (!kvData) { kvFail = true; kvDraw(); } }
