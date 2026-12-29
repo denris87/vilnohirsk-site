@@ -242,6 +242,19 @@ html.neon .th-d .ku-ht{display:block;color:rgba(255,255,255,0.76)}
   .ku-line .ku-u{grid-column:1/-1;font-size:13.5px}
 }
 @media (min-width:700px){.ku-sos{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 11px} .ku-sh{grid-column:1/-1} .ku-sr{grid-template-columns:auto minmax(0,1fr);padding:9px 10px 10px 11px} .ku-sr .ku-neon{grid-row:1/3;width:32px;height:32px} .ku-sr strong{grid-column:2;margin-top:4px;font-size:18.5px} .ku-zl .ku-z strong{font-size:clamp(27px,4vw,31px)}}
+/* Комп'ютер: без порожніх місць — ціна сміття плиткою на всю висоту, як у сусідньої картки; телефон — на висоту «Онлайн» */
+@media (min-width:700px){
+  .ku-line .ku-ph{min-height:0}
+  .ku-line .ku-ph b{font-size:18px}
+  .ku-lz{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:72px;box-sizing:border-box;border-radius:15px;border:1px solid rgba(var(--rgb),0.38);background:linear-gradient(170deg,rgba(var(--rgb),0.3),rgba(var(--rgb),0.05) 80%)}
+  .ku-lz strong{font-size:44px}
+  .ku-line .ku-u{margin-top:9px;font-size:13.5px;text-align:center}
+  .ku-ww.ku-w2.ku-wo{grid-template-rows:auto auto;align-items:stretch}
+  .ku-w2 .ku-wg{display:flex;flex-direction:column}
+  .ku-w2 .ku-wl{flex:1 1 auto}
+  .ku-w2 .ku-wp{font-size:23px}
+  .ku-w2 .ku-wp small{margin-top:3px;font-size:13px}
+}
 
 /* Плитка на головній: чотири малюнки послуг квадратиком. Він ширший за малюнки інших плиток (28 px),
    тож виступає на 4 px у боки — і назва починається рівно під назвами сусідніх плиток */

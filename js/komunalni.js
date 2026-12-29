@@ -96,7 +96,7 @@ function kuWays(s, i) {
   const group = (icon, title, html) => html ? `<div class="ku-wg" style="--rgb:${KU_ICONS[icon][0]}"><p>${kuNeon(icon)}${title}</p>${html}</div>` : '';
   const online = m.online.map(o => `<a class="ku-wa" style="--rgb:${KU_ICONS[o.icon][0]}" href="${escapeHTML(o.link)}" target="_blank" rel="noopener">${kuNeon(o.icon)}<span><b>${escapeHTML(o.name)}</b><small>${escapeHTML(o.note)}</small></span></a>`).join('');
   const phone = (p) => p.note ? `<a class="ku-wa ku-wn ku-wp" href="${kuTel(p.number)}"><span><b>${escapeHTML(p.number)}</b><small>${escapeHTML(p.note)}</small></span></a>` : phoneLinkHtml(p.number, 'ku-wa ku-wn');
-  return `<div class="ku-ww${i === kuWaysOpen ? ' ku-wo' : ''}" id="ku-ww${i}" style="--rgb:${KU_ICONS[s.icon][0]};--c2:${i % 2};--c4:${i % 4}"><div class="ku-wh">${kuNeon(s.icon)}<b>Куди і як передати</b><button type="button" class="ku-up" aria-label="Згорнути" onclick="kuWaysToggle(${i})">${KU_CHEVRON}</button></div>`
+  return `<div class="ku-ww${i === kuWaysOpen ? ' ku-wo' : ''}${KU_NEW && !m.boxes.length ? ' ku-w2' : ''}" id="ku-ww${i}" style="--rgb:${KU_ICONS[s.icon][0]};--c2:${i % 2};--c4:${i % 4}"><div class="ku-wh">${kuNeon(s.icon)}<b>Куди і як передати</b><button type="button" class="ku-up" aria-label="Згорнути" onclick="kuWaysToggle(${i})">${KU_CHEVRON}</button></div>`
     + group('phone', 'Телефоном', m.phones.length && `<div class="ku-wl">${m.phones.map(phone).join('')}</div>`)
     + group('chat', 'Онлайн', online && `<div class="ku-wl">${online}</div>`)
     + group('box', 'У скриньку', m.boxes.length && `<ul class="ku-wb">${m.boxes.map(b => `<li><b>${escapeHTML(b.name)}</b>${b.address ? ` <span>${escapeHTML(b.address)}</span>` : ''}</li>`).join('')}</ul>`) + '</div>';
@@ -142,7 +142,7 @@ function kuTariff(t, i, day, alone) {
   const long = t.zones.some(z => z.price.length > 5) ? ' ku-zl' : '', one = t.one ? `<div class="ku-one"><p><b>${escapeHTML(t.one.name)}</b><small>${escapeHTML(t.one.hours)}</small></p><strong>${escapeHTML(t.one.price)}</strong></div>` : '';
   return `<div class="ku-p${zones || t.rows.length ? ' ku-wide' : alone ? ' ku-line' : ''}" style="--rgb:${KU_ICONS[t.icon][0]};--i:${i}"><div class="ku-ph">${kuNeon(t.icon)}<b>${escapeHTML(t.name)}</b></div>`
     + one + (t.zonesName ? `<p class="ku-zn">${escapeHTML(t.zonesName)}</p>` : '')
-    + (zones ? `<div class="ku-zs${long}">${zones}</div>` : both ? kuTable(t) : t.rows.length ? rows(now) + (t.total ? kuRow(t.total, kuSum(now), 'грн', ' ku-sum') : '') : `<strong>${escapeHTML(t.price)}</strong>`)
+    + (zones ? `<div class="ku-zs${long}">${zones}</div>` : both ? kuTable(t) : t.rows.length ? rows(now) + (t.total ? kuRow(t.total, kuSum(now), 'грн', ' ku-sum') : '') : alone ? `<div class="ku-lz"><strong>${escapeHTML(t.price)}</strong></div>` : `<strong>${escapeHTML(t.price)}</strong>`)
     + (t.extra.length && !(both && t.extraNew) ? `<div class="ku-ex"><p>${kuExtraName(t)}</p>${rows(fresh(t.extra))}</div>` : '')
     + (t.unit ? `<div class="ku-u">${escapeHTML(t.unit)}</div>` : '') + (t.note ? `<small class="ku-pn">${escapeHTML(t.note)}</small>` : '') + '</div>';
 }
