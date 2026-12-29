@@ -1,11 +1,10 @@
 // Розділ «Допомога ЗСУ» — ревізія 29.12.2026 («давай» на одинадцять пунктів): велика кнопка «Підтримати», обидві картки,
-// «Поділитися збором», зібрані збори не зникають, звіти волонтерів приходять із Telegram самі. Поки що бета: файл
-// вантажиться лише з ?tiles=1 (index.html, поруч із rozdily.js), решта бачить розділ, як було. Стоїть перед app.js:
-// той бачить (ZS), що файл на місці, і віддає сюди малювання. Вигляд — css/dopomoha.css.
+// «Поділитися збором», зібрані збори не зникають, звіти волонтерів приходять із Telegram самі. Для всіх — з
+// 29.12.2026. Стоїть перед app.js: той бачить (ZS), що файл на місці, і віддає сюди малювання. Вигляд — css/dopomoha.css.
 // Дані: data/zsu.yaml (збори — «Адмінка ВО» додає й оновлює їх із дописів каналу, server/src/zbory.js) і /public/zsu
 // (звіти, той самий сервер). Новий запис з active: true — це сповіщення підписникам «Новий збір».
 
-function zsOn() { return document.documentElement.classList.contains('beta-mode'); }
+function zsOn() { return true; }
 
 const ZS_API = 'https://dopysy-scheduler.dopysy-scheduler.workers.dev/public/zsu', ZS_PAGE = 'https://vilnohirsk.online/#volunteers';
 const ZS_BOX = 'volunteers-list-content';

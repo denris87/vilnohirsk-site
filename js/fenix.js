@@ -1,42 +1,26 @@
 // Розділ «ФЕНІКС» — ревізія 29.12.2026 («давай» на звіт): картка відкривається вікном із кнопкою «Маю інформацію»,
 // «Додати анкету», «Куди звернутися рідним», «Повернулися додому», легкі копії знімків; зникла мережа — список лишається.
-// Поки що бета: файл вантажиться лише з ?tiles=1 (index.html, поруч із rozdily.js), решта бачить розділ, як було. Стоїть
-// перед app.js: той бачить (FX), що файл на місці, і віддає сюди малювання. Вигляд — css/fenix.css.
+// Для всіх — з 29.12.2026. Стоїть перед app.js: той бачить (FX), що файл на місці, і віддає сюди малювання. Вигляд — css/fenix.css.
 // Дані: data/phoenix.yaml. Нове ім'я з active: true — це сповіщення підписникам. Повернувся додому: active: false
 // і returned: "30.12.2026" — лише за згодою рідних.
 
-function fxOn() { return document.documentElement.classList.contains('beta-mode'); }
+function fxOn() { return true; }
 
 const FX_BOX = 'phoenix-list-content', FX_TG = 'https://t.me/Anastasia_Krasulia';
 const fxWrite = text => escapeHTML(`${FX_TG}?text=${encodeURIComponent(text)}`); // Telegram відкриється з готовим листом
 let fxItems = null, fxHome = [];     // анкети й ті, хто повернувся; null — ще не завантажились
 let fxDown = false, fxFresh = 0;     // файл не відповів; скільки анкет додали з минулого заходу
 
-// Дата, якої бракує у файлі, — з допису каналу (t.me/volnogorsk/15544). У файл — коли відкриємо для всіх: зміна дати
-// знову позначила б анкету новою
-const FX_DATES = { 'Лінник Олександр Олександрович': '21.02.2023' };
 // «13.03.25» → «13.03.2025»; слова («у полоні») лишаються словами
 function fxDate(v) {
   const s = v instanceof Date ? v.toISOString() : ogClean(v), iso = /^(\d{4})-(\d\d)-(\d\d)/.exec(s), m = iso ? [0, iso[3], iso[2], iso[1]] : /^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4}|\d\d)$/.exec(s);
   return m ? `${m[1].padStart(2, '0')}.${m[2].padStart(2, '0')}.${m[3].length > 2 ? m[3] : (m[3] > '40' ? '19' : '20') + m[3]}` : s;
 }
-// Легкі копії знімків лежать на самому сайті. Копії ще немає (анкету щойно додали) — беремо знімок зі сховища, як у файлі
-const FX_RAW = {};
-function fxPhoto(u) {
-  const m = /\/denris87\/vilnohirsk-phoenix-api\/.*?([^\/?#]+)\.\w+(?:[?#].*)?$/.exec(u);
-  if (!m) return getDriveImageUrl(u);
-  let name = m[1]; try { name = decodeURIComponent(name); } catch (e) {}
-  const lite = './img/phoenix/' + name.replace(/[^\w.-]+/g, '-') + '.jpg';
-  FX_RAW[lite] = getDriveImageUrl(u);
-  return lite;
-}
-document.addEventListener('error', e => { const im = e.target, raw = im && im.tagName === 'IMG' && FX_RAW[im.getAttribute('src')]; if (raw) im.src = raw; }, true);
-
 function fxTake(x) {
-  const own = ogClean(x.name), name = (PHOENIX_NAMES[own] || own).replace(/\s+/g, ' '), she = /[іїв]вна$/i.test(name), captive = isPhoenixCaptive(x), gone = fxDate(FX_DATES[own] && !ogClean(x.date_missing) ? FX_DATES[own] : x.date_missing);
+  const own = ogClean(x.name), name = (PHOENIX_NAMES[own] || own).replace(/\s+/g, ' '), she = /[іїв]вна$/i.test(name), captive = isPhoenixCaptive(x), gone = fxDate(x.date_missing);
   return { name, callsign: ogClean(x.callsign), dob: fxDate(x.dob), gone: /\d/.test(gone) ? gone : '', captive, status: x.status, date_missing: x.date_missing,
     born: she ? 'Народилася' : 'Народився', state: captive ? 'У полоні' : she ? 'Зникла безвісти' : 'Зник безвісти', since: captive ? 'У полоні з' : she ? 'Зникла' : 'Зник',
-    photos: (Array.isArray(x.photos) ? x.photos : []).map(ogClean).filter(Boolean).map(fxPhoto), back: fxDate(x.returned), isNewItem: !!x.isNewItem };
+    photos: (Array.isArray(x.photos) ? x.photos : []).map(ogClean).filter(Boolean).map(u => getDriveImageUrl(u)), back: fxDate(x.returned), isNewItem: !!x.isNewItem };
 }
 
 // ===== Картки =====
@@ -130,7 +114,10 @@ async function fxLoad() {
   try {
     const data = jsyaml.load(await fetchCachedText('./data/phoenix.yaml', 'phoenix')) || {}, list = (Array.isArray(data.phoenix) ? data.phoenix : []).filter(x => x && ogClean(x.name));
     const live = list.filter(x => x.active !== false);
-    markNewItems(live, 'phoenix'); checkNotification('phoenix', live);
+    // Уточнили дату чи статус — це та сама людина, не нова анкета
+    const names = [...(readSeenSet('phoenix') || [])].map(k => k.split('|')[0]);
+    markNewItems(live, 'phoenix').forEach(x => { if (x.isNewItem && names.indexOf(String(x.name).trim().slice(0, 80)) >= 0) x.isNewItem = false; });
+    checkNotification('phoenix', live);
     fxHome = list.filter(x => ogClean(x.returned)).map(fxTake).sort((a, b) => fxOrder(b.back).localeCompare(fxOrder(a.back)));
     fxItems = allPhoenixItems = live.filter(x => !ogClean(x.returned)).map(fxTake).sort(comparePhoenixByName); // за абеткою
     fxFresh = fxItems.filter(x => x.isNewItem).length; fxDown = false;

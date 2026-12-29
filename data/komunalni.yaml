@@ -24,8 +24,9 @@
 #
 #    Способів кілька — замість how і link додайте хоч одне з трьох, і кнопка
 #    «Передати» розкриватиме їх список:
-#    phones — телефони, кожен у лапках: "068 630 90 11"
-#    online — сервіси: name (назва), icon (telegram або cabinet),
+#    phones — телефони, кожен у лапках: "068 630 90 11". Щоб під номером
+#             стояв підпис — number і note
+#    online — сервіси: name (назва), icon (telegram, cabinet або app — застосунок),
 #             link (адреса з https://) і note — дрібним під назвою
 #    boxes  — скриньки: просто назва в лапках або name і address
 #
@@ -33,7 +34,7 @@
 #  за київською датою. Лічильник днів з'являється за 3 дні до початку,
 #  до того в плитці лише дати й кнопка «Передати».
 #
-#  note — рядок під показаннями.
+#  note — рядок унизу розділу. Видно лише в дні, коли показання вже приймають.
 #
 #  tariffs — «Скільки коштують»: тарифи, у тому порядку, як на сайті.
 #    name  — послуга
@@ -43,7 +44,9 @@
 #    note  — примітка дрібним унизу картки
 #
 #  Замість однієї ціни можна:
-#    zones — день і ніч поруч (icon: sun або moon, hours — години)
+#    zones — дві ціни поруч: день і ніч (icon: sun або moon, hours — години),
+#            газ і доставка (icon: gas і pipe). zones_name — підпис над ними
+#    one   — ще одна ціна рядком над zones: name, hours і price
 #    rows  — кілька цін рядками; total — підпис суми, а саму суму
 #            сайт рахує сам, тож міняти треба лише ціни рядків
 #    extra — те, що платять окремо: name — підпис, unit — за що,
@@ -55,6 +58,9 @@
 #    new      — нова ціна в рядку, поруч зі старою price
 #  До кінця того місяця на сайті видно обидві ціни, стару й нову (щоб
 #  звірити платіжку за попередній місяць), далі — тільки нову.
+#
+#  sos — аварійні телефони під тарифами: name — заголовок, note — дрібним
+#        праворуч, rows — рядки: name, icon, company (хто відповідає), phone
 # ───────────────────────────────────────────────────────────────
 
 services:
@@ -65,8 +71,18 @@ services:
     meter:
       last_days: 2
       to: 3
-      how: "у Telegram"
-      link: "https://t.me/prat_peem_cek_bot"
+      phones:
+        - number: "0 800 300 015"
+          note: "голосове меню, цілодобово"
+      online:
+        - name: "Telegram"
+          icon: telegram
+          link: "https://t.me/prat_peem_cek_bot"
+          note: "чат-бот ЦЕК"
+        - name: "Особистий кабінет"
+          icon: cabinet
+          link: "https://dp.e-svitlo.com.ua"
+          note: "dp.e-svitlo.com.ua"
 
   - name: "Газ"
     icon: gas
@@ -76,13 +92,23 @@ services:
       company: "«Газмережі»"
       from: 1
       to: 5
-      how: "у «Куб»"
-      link: "https://kub.energy/download"
+      phones:
+        - number: "0 800 303 104"
+          note: "з 1 до 5 числа, 08:00–20:00"
+      online:
+        - name: "«Куб»"
+          icon: app
+          link: "https://kub.energy/download"
+          note: "застосунок"
+        - name: "Кабінет «Газмереж»"
+          icon: cabinet
+          link: "https://my.grmu.com.ua"
+          note: "my.grmu.com.ua"
 
   - name: "Вода"
     icon: water
     company: "КП «Жилсервіс»"
-    site: "https://gs-volnogorsk.gkh.in.ua"
+    site: "https://gkh.in.ua/signin"
     meter:
       from: 1
       to: 5
@@ -97,8 +123,8 @@ services:
           note: "чат-бот"
         - name: "Кабінет споживача"
           icon: cabinet
-          link: "https://volnogorsk.gkh.in.ua"
-          note: "volnogorsk.gkh.in.ua"
+          link: "https://gkh.in.ua/signin"
+          note: "gkh.in.ua"
       boxes:
         - "вул. Молодіжна, 53"
         - "Виконком"
@@ -121,6 +147,11 @@ note: "Вчасно передані показання допомагають �
 tariffs:
   - name: "Електроенергія"
     icon: light
+    one:
+      name: "Звичайний лічильник"
+      hours: "цілодобово"
+      price: "4,32"
+    zones_name: "Двозонний лічильник"
     zones:
       - name: "День"
         icon: sun
@@ -131,7 +162,6 @@ tariffs:
         hours: "23:00–07:00"
         price: "2,16"
     unit: "грн за 1 кВт·год"
-    note: "За двозонного лічильника"
 
   - name: "Вода та водовідведення"
     icon: water
@@ -158,12 +188,41 @@ tariffs:
           price: "3,62"
           new: "12,37"
 
+  # Доставка — постанова НКРЕКП від 22.12.2026 № 2179: для населення Дніпропетровської
+  # філії «Газмереж» (Вільногірськ — її) 1,26 грн без ПДВ, з ПДВ — 1,512.
+  # У Дніпровської філії (місто Дніпро) інша ціна, не переплутати
   - name: "Газ"
     icon: gas
-    price: "7,95689"
+    zones:
+      - name: "Газ"
+        icon: gas
+        hours: "Нафтогаз"
+        price: "7,95689"
+      - name: "Доставка"
+        icon: pipe
+        hours: "«Газмережі»"
+        price: "1,512"
     unit: "грн за 1 м³"
+    note: "Доставку оплачують окремо. Сума щомісяця однакова — за 1/12 торішнього споживання"
 
   - name: "Вивезення сміття"
     icon: trash
     price: "22,808"
-    unit: "грн за 1 зареєстровану особу"
+    unit: "грн на місяць за 1 зареєстровану особу"
+
+sos:
+  name: "Аварійні телефони"
+  note: "цілодобово"
+  rows:
+    - name: "Газ"
+      icon: gas
+      company: "газова служба"
+      phone: "104"
+    - name: "Світло"
+      icon: light
+      company: "ЦЕК"
+      phone: "0 800 300 015"
+    - name: "Будинок"
+      icon: home
+      company: "УК «Жилкомсервіс»"
+      phone: "067 641 79 10"

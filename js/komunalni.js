@@ -1,9 +1,8 @@
 // «Комунальні послуги» (22.12.2026): плитки світла, газу, води й квартплати — сайт постачальника та показання
 // лічильника (коли й куди передавати) — і скільки що коштує. Назви, сайти, тарифи, строки — data/komunalni.yaml,
 // вантажимо, лише коли розділ відкрили.
-// Нове (29.12.2026) — поки що в беті (?tiles=1): свій файл даних komunalni-beta.yaml, способи передачі світла й газу,
-// аварійні телефони, дні показань на плитці головної, три спроби завантаження. Решта бачить усе, як було
-const KU_NEW = document.documentElement.classList.contains('beta-mode');
+// Способи передачі світла та газу, аварійні телефони, дні показань на плитці головної, три спроби завантаження — з 29.12.2026
+const KU_NEW = true;
 
 // Неонові малюнки: колір послуги й контур, який світиться. Єдиний розділ, де картки не кольору розділу, а кожна свого:
 // 27.12.2026 їх робили одноколірними — «верни предыдушую расветку. она прикольнее была»
@@ -261,7 +260,7 @@ async function loadUtilitiesData() {
   const box = document.getElementById('utilities-content');
   if (KU_NEW && !kuData && box) box.innerHTML = '<div class="empty-msg">Завантаження...</div>'; // натиснули «Спробувати ще раз» — видно, що пробуємо
   try {
-    const data = kuParse(jsyaml.load(await kuGet(`./data/komunalni${KU_NEW ? '-beta' : ''}.yaml`, r => r.text())));
+    const data = kuParse(jsyaml.load(await kuGet('./data/komunalni.yaml', r => r.text())));
     if (!data.services.length) throw new Error('у файлі немає жодної послуги');
     const changed = dataChanged('render_utilities', data);
     if (kuData && !changed) return;
@@ -277,7 +276,7 @@ function kuOpen() { kuCostOpen = false; kuWaysOpen = -1; kuRender(); loadUtiliti
 document.addEventListener('visibilitychange', () => { if (!document.hidden && kuData && kuDrawn !== kuToday()) { if (typeof kvReset === 'function') kvReset(); kuRender(); } });
 // Плитці на головній теж потрібні строки: файл читаємо у фоні, коли сторінка вже завантажилась. Не вийшло — плитка лишається звичайною
 if (KU_NEW) {
-  const quiet = () => { if (!kuData && yamlReady('komunalni-home', quiet, () => {})) kuGet('./data/komunalni-beta.yaml', r => r.text()).then(t => { if (!kuData) { const d = kuParse(jsyaml.load(t)); if (d.services.length) { kuData = d; dataChanged('render_utilities', d); kuRender(); } } }).catch(e => logSectionError('плитка комунальних послуг', e)); };
+  const quiet = () => { if (!kuData && yamlReady('komunalni-home', quiet, () => {})) kuGet('./data/komunalni.yaml', r => r.text()).then(t => { if (!kuData) { const d = kuParse(jsyaml.load(t)); if (d.services.length) { kuData = d; dataChanged('render_utilities', d); kuRender(); } } }).catch(e => logSectionError('плитка комунальних послуг', e)); };
   const start = () => setTimeout(quiet, 900);
   if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
 }

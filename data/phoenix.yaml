@@ -55,10 +55,13 @@
 #    прибери рядок status і постав у date_missing звичайну дату.
 #    Картка знову стане червоною й повернеться в нижній блок.
 #
-#  Лічильник на вкладці рахується сам: у ньому всі картки розділу —
-#  і розшук, і полон. Людина повернулась додому — прибери її блок
-#  (або постав active: false), і число зменшиться. Нічого окремо
-#  вести не треба.
+#  ЯК ПОЗНАЧИТИ, ЩО ЛЮДИНА ПОВЕРНУЛАСЯ ДОДОМУ (лише за згодою рідних):
+#    постав active: false і додай рядок з датою — returned: "30.12.2026".
+#    Угорі розділу стане зелений блок «Повернулися додому»: лише ім'я та
+#    дата. Без рядка returned картка просто зникне з сайту. Те саме робить
+#    перемикач «Повернувся додому» в «Адмінці».
+#
+#  Лічильник на плитці рахується сам, нічого окремо вести не треба.
 # ───────────────────────────────────────────────────────────────
 #
 #  ПОЛЯ:
@@ -71,8 +74,10 @@
 #    callsign     — позивний (можна лишити "")
 #    photos       — список посилань на фото, кожне з нового рядка після «- »
 #    active       — true показувати, false сховати
+#    returned     — необов'язкове: день, коли людина повернулася додому
 #
-#  ФОТОГРАФІЇ лежать у репозиторії vilnohirsk-phoenix-api, тут лише посилання.
+#  ФОТОГРАФІЇ лежать на самому сайті, у теці img/phoenix, тут лише посилання.
+#  Нові додає «Адмінка» (кнопка «Фото з галереї»): зменшує та вантажить сама.
 #  Можна вставляти і звичайні посилання, і локальні файли, напр. "./img/phoenix/ivanov.jpg".
 #
 #  ⚠️ Файл перевіряється автоматично: якщо зламати відступи, коміт отримає
@@ -88,7 +93,7 @@ phoenix:
     date_missing: "у полоні"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/475037F6-E524-4287-8095-E2C112EE654D.png?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/475037F6-E524-4287-8095-E2C112EE654D.jpg"
     active: true
 
   - name: "Акмурзін Сергій Олександрович"
@@ -96,9 +101,9 @@ phoenix:
     date_missing: "29.12.2022"
     callsign: "MURZ"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-10_14-38-50.jpg?raw=true"
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-10_14-38-48.jpg?raw=true"
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-10_14-38-49.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-10_14-38-50.jpg"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-10_14-38-48.jpg"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-10_14-38-49.jpg"
     active: true
 
   - name: "Сухоручко Олексій Олександрович"
@@ -106,7 +111,7 @@ phoenix:
     date_missing: "27.07.2026"
     callsign: "Лелик"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-08-11_17-59-11.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-08-11_17-59-11.jpg"
     active: true
 
   - name: "Копаненко Віктор Степанович"
@@ -114,8 +119,8 @@ phoenix:
     date_missing: "25.02.2025"
     callsign: "Дєд"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-11_18-13-04.jpg?raw=true"
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-11_18-13-06.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-11_18-13-04.jpg"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-11_18-13-06.jpg"
     active: true
 
   - name: "Абаза Євген Володимирович"
@@ -123,8 +128,8 @@ phoenix:
     date_missing: "29.12.2022"
     callsign: "Гудвін"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-11_19-03-39.jpg?raw=true"
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-11_19-03-40.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-11_19-03-39.jpg"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-11_19-03-40.jpg"
     active: true
 
   - name: "Абаза Олександр Володимирович"
@@ -132,8 +137,8 @@ phoenix:
     date_missing: "29.12.2022"
     callsign: "Барс"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-12_15-05-26.jpg?raw=true"
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-12_15-05-25.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-12_15-05-26.jpg"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-12_15-05-25.jpg"
     active: true
 
   - name: "Караван Юрій Анатолійович"
@@ -141,7 +146,7 @@ phoenix:
     date_missing: "27.07.2023"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-12_17-42-45.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-12_17-42-45.jpg"
     active: true
 
   - name: "Савенко Вячеслав Володимирович"
@@ -149,7 +154,7 @@ phoenix:
     date_missing: "23.02.2024"
     callsign: "Обойма"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-12_17-50-06.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-12_17-50-06.jpg"
     active: true
 
   - name: "Данченко Генадій Іванович"
@@ -157,8 +162,8 @@ phoenix:
     date_missing: "13.06.2025"
     callsign: "Бєня"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-12_20-51-54.jpg?raw=true"
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-12_20-51-57.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-12_20-51-54.jpg"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-12_20-51-57.jpg"
     active: true
 
   - name: "Трофименко Артур Сергійович"
@@ -166,8 +171,8 @@ phoenix:
     date_missing: "14.09.2025"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-12_20-56-27.jpg?raw=true"
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-12_20-56-28.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-12_20-56-27.jpg"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-12_20-56-28.jpg"
     active: true
 
   - name: "Ющенко Анатолій Володимирович"
@@ -175,7 +180,7 @@ phoenix:
     date_missing: "29.09.2025"
     callsign: "Юха"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo-output%202.PNG?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo-output-2.jpg"
       - "https://vilnohirsk.online/img/phoenix/photo_2026-05-12_20-59-03.jpg"
     active: true
 
@@ -184,7 +189,7 @@ phoenix:
     date_missing: "29.09.2025"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-12_21-03-37.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-12_21-03-37.jpg"
     active: true
 
   - name: "Григоренко Сергій Станіславович"
@@ -192,7 +197,7 @@ phoenix:
     date_missing: "29.09.2025"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-12_21-06-51.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-12_21-06-51.jpg"
     active: true
 
   - name: "Черняк Руслан Ігорович"
@@ -200,7 +205,7 @@ phoenix:
     date_missing: "20.03.2022"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/IMG_6856.jpeg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/IMG_6856.jpg"
     active: true
 
   - name: "Соломка Сергій Юрійович"
@@ -216,7 +221,7 @@ phoenix:
     date_missing: "19.07.2025"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_17-56-03.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_17-56-03.jpg"
     active: true
 
   - name: "Петровий Дмитро  Вікторович"
@@ -224,7 +229,7 @@ phoenix:
     date_missing: "12.05.2025"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_17-58-48.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_17-58-48.jpg"
     active: true
 
   - name: "Чмульов Андрій  Михайлович"
@@ -232,15 +237,15 @@ phoenix:
     date_missing: "19.07.2025"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_17-59-28.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_17-59-28.jpg"
     active: true
 
   - name: "Лінник Олександр Олександрович"
     dob: "19.11.1987"
-    date_missing: ""
+    date_missing: "21.02.2023"
     callsign: "Вольнік"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-02-56.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-02-56.jpg"
     active: true
 
   - name: "Бігун Олександр Анатолійович"
@@ -248,7 +253,7 @@ phoenix:
     date_missing: "14.09.2024"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-04-54.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-04-54.jpg"
     active: true
 
   - name: "Ігнатова Олександр Олександровича"
@@ -256,7 +261,7 @@ phoenix:
     date_missing: "29.12.2022"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-05-50.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-05-50.jpg"
     active: true
 
   - name: "Бруснік Богдан Олександрович"
@@ -264,8 +269,8 @@ phoenix:
     date_missing: "13.05.2022"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-07-59.jpg?raw=true"
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-07-58.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-07-59.jpg"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-07-58.jpg"
     active: true
 
   - name: "Біленко Олег Володимировича"
@@ -281,7 +286,7 @@ phoenix:
     date_missing: "23.12.2024"
     callsign: "Дід"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-11-28.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-11-28.jpg"
     active: true
 
   - name: "Ковальчук Петро Іванович"
@@ -289,7 +294,7 @@ phoenix:
     date_missing: "28.03.2026"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-12-14.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-12-14.jpg"
     active: true
 
   - name: "Рапина Владислав Володимирович"
@@ -297,8 +302,8 @@ phoenix:
     date_missing: "01.09.2025"
     callsign: "Лис"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-15-09.jpg?raw=true"
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-15-11.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-15-09.jpg"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-15-11.jpg"
     active: true
 
   - name: "Горобчук Сергій Леонідович"
@@ -306,7 +311,7 @@ phoenix:
     date_missing: ""
     callsign: "Бакарді"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-16-46.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-16-46.jpg"
     active: true
 
   - name: "Іванов Юрій Олександрович"
@@ -314,7 +319,7 @@ phoenix:
     date_missing: "04.11.2023"
     callsign: "Кавун"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-18-42.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-18-42.jpg"
     active: true
 
   - name: "Щербаченко Олександр Олександрович"
@@ -322,7 +327,7 @@ phoenix:
     date_missing: "14.03.2026"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-19-49.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-19-49.jpg"
     active: true
 
   - name: "Ляшов Валерій Валерійович"
@@ -330,7 +335,7 @@ phoenix:
     date_missing: "07.11.2022"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-20-55.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-20-55.jpg"
     active: true
 
   - name: "Галушка Ярослав Віталійович"
@@ -346,8 +351,8 @@ phoenix:
     date_missing: "07.04.2026"
     callsign: "Хник"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-23-29.jpg?raw=true"
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-23-31.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-23-29.jpg"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-23-31.jpg"
     active: true
 
   - name: "Кучерук Сергій Сергійович"
@@ -355,8 +360,8 @@ phoenix:
     date_missing: "04.09.2024"
     callsign: "Кот"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-25-45.jpg?raw=true"
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-15_18-25-46.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-25-45.jpg"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-15_18-25-46.jpg"
     active: true
 
   - name: "Садовський Дмитро Васильович"
@@ -372,8 +377,8 @@ phoenix:
     date_missing: "у полоні"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/IMG_6795.JPG?raw=true"
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/IMG_6796.JPG?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/IMG_6795.jpg"
+      - "https://vilnohirsk.online/img/phoenix/IMG_6796.jpg"
     active: true
 
   - name: "Бабенко Сергій Миколайович"
@@ -381,7 +386,7 @@ phoenix:
     date_missing: "06.03.2022"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-17_20-35-50.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-05-17_20-35-50.jpg"
     active: true
 
   - name: "Кравченко Володимир Ігорович"
@@ -389,7 +394,7 @@ phoenix:
     date_missing: "17.07.2026"
     callsign: "Білаз"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-08-11_19-38-53.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-08-11_19-38-53.jpg"
     active: true
 
   - name: "Савчук Володимир Парфентійович"
@@ -413,8 +418,8 @@ phoenix:
     date_missing: "09.06.2026"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-09-28_15-27-34.jpg?raw=true"
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-09-28_15-27-36.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-09-28_15-27-34.jpg"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-09-28_15-27-36.jpg"
     active: true
 
   - name: "Омельченко Микола Миколайович"
@@ -422,7 +427,7 @@ phoenix:
     date_missing: "18.08.2026"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-11-30_14-34-54.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-11-30_14-34-54.jpg"
     active: true
 
   - name: "Нечес Олександр Іванович"
@@ -435,8 +440,8 @@ phoenix:
 
   - name: "Пашан Валерій Володимирович"
     dob: "25.01.1976"
-    date_missing: "13.03.25"
+    date_missing: "13.03.2025"
     callsign: "Паша"
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-12-12_17-47-33.jpg?raw=true"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-12-12_17-47-33.jpg"
     active: true
