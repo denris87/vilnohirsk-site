@@ -4,8 +4,6 @@
 // Дані: data/zsu.yaml (збори — «Адмінка ВО» додає й оновлює їх із дописів каналу, server/src/zbory.js) і /public/zsu
 // (звіти, той самий сервер). Новий запис з active: true — це сповіщення підписникам «Новий збір».
 
-function zsOn() { return true; }
-
 const ZS_API = 'https://dopysy-scheduler.dopysy-scheduler.workers.dev/public/zsu', ZS_PAGE = 'https://vilnohirsk.online/#volunteers';
 const ZS_BOX = 'volunteers-list-content';
 let zsItems = null;                  // збори з файлу; null — ще не завантажились
@@ -164,7 +162,7 @@ function zsTextHtml(text) { // з розмітки допису — лише ж�
   return String(text).trim().split(/\n\s*\n/).map(p => `<p>${escapeHTML(p.trim()).replace(/&lt;(\/?)b&gt;/g, '<$1b>')
     .replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)»]/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g, '<br>')}</p>`).join('');
 }
-if (typeof OG_VIEWS !== 'undefined') {
+if (typeof OG_VIEWS !== 'undefined' && typeof NX_RGB !== 'undefined') {
   OG_COLORS.report = NX_RGB['alert-volunteers'];
   OG_VIEWS.report = item => ({
     color: 'report', photos: item.photos, cls: 'og-wf', title: item.title, under: '', price: '', text: zsTextHtml(item.text), facts: '', calls: '',

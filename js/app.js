@@ -59,15 +59,15 @@ let isPageVisible = true;
 // і сайт показує себе по-старому. Електрички, транспорт і попутники без шаблонів не намалювати — там «Не вдалося завантажити
 // розділ», а кнопка перезавантажує сторінку. nxI — тонкий світний значок, а без неону — емодзі
 const NX = typeof nxOn === 'function' && nxOn();
-// «Новини та комунальний інформер» по-новому — поки що бета: js/novyny.js вантажиться лише з ?tiles=1 (29.12.2026)
-const NF = NX && typeof nfOn === 'function' && nfOn();
-// «Допомога ЗСУ» по-новому — так само (js/dopomoha.js, 29.12.2026)
-const ZS = NX && typeof zsOn === 'function' && zsOn();
-// «ФЕНІКС» по-новому — так само (js/fenix.js, 29.12.2026)
-const FX = NX && typeof fxOn === 'function' && fxOn();
+// «Новини та комунальний інформер», «Допомога ЗСУ» та «ФЕНІКС» малюють свої файли — js/novyny.js, js/dopomoha.js, js/fenix.js
+// (ревізія 29.12.2026). Файл не завантажився — у розділі так само «Не вдалося завантажити розділ»
+const NF = NX && typeof nfFeed === 'function', ZS = NX && typeof zsLoad === 'function', FX = NX && typeof fxLoad === 'function';
 if (!NX) document.documentElement.classList.remove('neon');
 const nxI = (emoji, icon) => (NX ? ogIcon(icon) : emoji);
 if (!NX) ['trains', 'long-trains', 'buses', 'blablacar'].forEach(id => showSectionFailure(id, 'secReload', ''));
+if (!NF) ['alert-feed-content', 'garbage-list-content'].forEach(id => showSectionFailure(id, 'secReload', ''));
+if (!ZS) showSectionFailure('volunteers-list-content', 'secReload', '');
+if (!FX) showSectionFailure('phoenix-list-content', 'secReload', '');
 function secReload() { location.reload(); }
 const BB_NEW = true; // «Мій кабінет» (js/kabinet.js, kbRide): назви міст у своїх поїздках — у порядку, як у «Попутниках»
 // Новий «Мій кабінет» — «Мій дім» (з 23.12.2026 — для всіх): js/kabinet.js і css/kabinet.css з класом html.kab.
@@ -160,16 +160,6 @@ function escapeHTML(str) {
 // Безопасная замена переносов строк после экранирования
 function nl2br(str) {
     return escapeHTML(str).replace(/\n/g, '<br>');
-}
-
-// То же что и nl2br, но дозволяє теги <b>...</b> (для alert/communal/news, де адмін форматує текст)
-function nl2brWithBold(str) {
-    // Спочатку повністю екрануємо HTML
-    let safe = escapeHTML(str);
-    // Тепер повертаємо назад тільки <b> і </b> (адмін форматує текст у YAML)
-    safe = safe.replace(/&lt;b&gt;/g, '<b>').replace(/&lt;\/b&gt;/g, '</b>');
-    // Переноси рядків
-    return safe.replace(/\n/g, '<br>');
 }
 
 // Безпечне пакування даних в onclick-атрибут: encodeURIComponent не кодує апостроф,
@@ -337,19 +327,6 @@ function fallbackCopyText(text, successCb) {
         if (successCb) successCb(); 
     } catch (err) {} 
     document.body.removeChild(textArea);
-}
-
-function copyToClipboardBtn(text, btn) {
-    const showSuccess = () => {
-        const originalHtml = btn.innerHTML;
-        btn.innerHTML = NX ? ogIcon('check') + 'Скопійовано' : '<span style="color:#00ff9c">✔️ Скопійовано</span>';
-        setTimeout(() => { btn.innerHTML = originalHtml; }, 2000);
-    };
-    if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(showSuccess).catch(() => fallbackCopyText(text, showSuccess));
-    } else {
-        fallbackCopyText(text, showSuccess);
-    }
 }
 
 // === Підтримати проєкт: скопіювати номер картки, поділитися сайтом, запропонувати ідею ===
@@ -1051,12 +1028,8 @@ function toggleMapCategory(catId, btn) {
 
 function switchAppTab(tabId, btn, group) {
   closeAllShopDropdowns();
-  // Значення може бути списком: у вкладці «Новини та комунальний інформер»
-  // лежать два потоки — комунальні й новини. Раніше знімався лише перший,
-  // і червона позначка «Нове» на новинах не гасла ніколи.
-  const notifs = {'alert-feed':['communal','news'], 'alert-events':'events', 'alert-gallery':'gallery', 'alert-volunteers':'volunteers', 'alert-promos':'promos', 'alert-phoenix':'phoenix', 'blablacar':'blablacar', 'trains':'trains', 'estate-tab':'estate', 'shopping-tab':'shopping', 'flea-market-tab':'flea', 'lost-found-tab':'lost', 'jobs-tab':'jobs', 'seek-tab':'seek', 'city-guide-tab':'guide'};
-  const notifKeys = NF && NF_KIND[tabId] || notifs[tabId];
-  if (notifKeys) (Array.isArray(notifKeys) ? notifKeys : [notifKeys]).forEach(clearNotification);
+  const notifs = {'alert-feed':'communal', 'city-news':'news', 'alert-events':'events', 'alert-gallery':'gallery', 'alert-volunteers':'volunteers', 'alert-promos':'promos', 'alert-phoenix':'phoenix', 'blablacar':'blablacar', 'trains':'trains', 'estate-tab':'estate', 'shopping-tab':'shopping', 'flea-market-tab':'flea', 'lost-found-tab':'lost', 'jobs-tab':'jobs', 'seek-tab':'seek', 'city-guide-tab':'guide'};
+  if (notifs[tabId]) clearNotification(notifs[tabId]);
   const drawers = { alert: 'alert-drawer', schedule: 'main-list-widget', market: 'market-drawer' };
   if (btn.classList.contains('active')) { btn.classList.remove('active'); document.documentElement.classList.remove('alarm-sec', 'pr-open'); const groupDrawer = document.getElementById(drawers[group]); if(groupDrawer) groupDrawer.classList.remove('open'); return; }
   // У самому розділі «Повітряна тривога» червона смужка під панеллю «Назад» не потрібна
@@ -1071,7 +1044,9 @@ function switchAppTab(tabId, btn, group) {
   if (tabId === 'alert-volunteers') { try { loadVolunteersData({forceRefresh: true}); } catch(e) { logSectionError('збори ЗСУ', e); } }
   if (tabId === 'map-tab') { try { initCityMap(); } catch(e) { logSectionError('карта міста', e); } }
   if (tabId === 'problems-tab') { try { prOpen(); } catch(e) { logSectionError('проблеми міста', e); } }
-  if (tabId === 'utilities-tab' && typeof kuOpen === 'function') { try { kuOpen(); } catch(e) { logSectionError('комунальні послуги', e); } }
+  if (tabId === 'utilities-tab') {
+    try { if (typeof kuOpen === 'function') kuOpen(); else if (document.readyState === 'complete') showSectionFailure('utilities-content', 'secReload', ''); } catch(e) { logSectionError('комунальні послуги', e); } // js/komunalni.js не завантажився
+  }
   if (tabId === 'long-trains' || tabId === 'buses') tpEnter(tabId);
   if (tabId === 'blablacar') bbEnter();
   if (NF) nfEnter(tabId);
@@ -1440,17 +1415,13 @@ function tileBadgesHtml(tabId, tile) {
     if (!total) return;
     const label = b.title || String(total);
     if (tabId === 'trains') html += tileBadge(`${total}<span class="th-pill-more"> ${pluralUk(total, 'зміна', 'зміни', 'змін')}</span>`, label, 'th-pill-word');
-    else if (tabId === 'alert-volunteers') html += ZS ? zsPill() : tileBadge(`${total} ${pluralUk(total, 'збір', 'збори', 'зборів')}`, label, 'th-pill-word');
+    else if (tabId === 'alert-volunteers') html += zsPill();
     // Плитка новин на телефоні — пів ряду: значок у куті, і там замість іконок типів саме число (css/komunalni.css, .th-pill-sum)
     else if (wide) html += tileBadge(segs.map(x => `<span class="th-pill-seg">${x.ico}${x.n}</span>`).join('<span class="th-pill-div"></span>')
       + (tile.dataset.merge === 'news' ? `<span class="th-pill-sum">${total}</span>` : ''), label);
     else html += tileBadge(String(total), label);
   });
   if (tabId === 'alert-phoenix' && FX) html += fxPill();
-  else if (tabId === 'alert-phoenix') {
-    const m = ((document.getElementById('phoenix-tab-count') || {}).textContent || '').match(/\d+/);
-    if (m) html += tileBadge(m[0], `Зниклих безвісти та полонених: ${m[0]}`);
-  }
   return html;
 }
 // Скільки нового в розділі — те саме число, що на його значку (для об'єднаних плиток і перемикача частин)
@@ -3864,26 +3835,15 @@ function updateDateTime(){
   } catch(e) {}
 }
 
-function buildCarouselHtml(items, typeColor, typeId, isEvent = false) {
-  if (NX) return isEvent ? nxEventsHtml(items || []) : nxFeedHtml(items || []);
-  if (!items || items.length === 0) { if (isEvent) return `<div class="alert-empty" style="margin-bottom:15px;">Афіш поки немає</div>`; return `<div class="alert-empty">Актуальних повідомлень немає</div>`; }
+// Афіші; без неону — каруселлю
+function buildCarouselHtml(items, typeColor, typeId) {
+  if (NX) return nxEventsHtml(items || []);
+  if (!items || items.length === 0) return `<div class="alert-empty" style="margin-bottom:15px;">Афіш поки немає</div>`;
   const slidesHtml = items.map((item, index) => {
     if(!item) return '';
-    if (isEvent) { 
-        const photoUrl = item.photo || item.image || item.url; if(!photoUrl) return ''; 
-        const dotHtml = item.isNewItem ? '<div style="position:absolute; top:10px; right:10px; width:12px; height:12px; border-radius:50%; background:#ff3366; box-shadow:0 0 10px #ff3366; animation:pulseAlert 2s infinite; z-index:10;" title="Нове"></div>' : '';
-        return `<div class="alert-item" style="padding:0; background:transparent; border:none; display:flex; justify-content:center; align-items:center; position:relative;"><img src="${escapeHTML(getDriveImageUrl(photoUrl))}" loading="lazy" decoding="async" style="max-width:100%; max-height:350px; object-fit:contain; border-radius:12px; box-shadow: 0 4px 15px rgba(224, 86, 253, 0.4); cursor:pointer;" alt="Афіша" onclick="openImageModal(windowEventImages, ${index}, event)">${dotHtml}</div>`; 
-    } 
-    else {
-        const dot = item.isNewItem ? NEW_BADGE_HTML : '';
-        const textHtml = item.text ? nl2brWithBold(String(item.text)) : '';
-        let kindBadge = '';
-        if (item._kind === 'communal') kindBadge = '<span class="alert-kind-badge communal" title="Комунальне">🔧</span>';
-        else if (item._kind === 'news') kindBadge = '<span class="alert-kind-badge news" title="Новина">📰</span>';
-        const titleColor = item._kind === 'news' ? '#00ff9c' : (item._kind === 'communal' ? '#ffcc00' : typeColor);
-        const titlePad = kindBadge ? 'padding-right:30px;' : '';
-        return `<div class="alert-item">${kindBadge}${item.title ? `<div class="alert-card-title" style="color: ${titleColor}; ${titlePad}">${escapeHTML(item.title)}${dot}</div>` : ''}<div class="alert-card-text">${textHtml}</div></div>`;
-    }
+    const photoUrl = item.photo || item.image || item.url; if(!photoUrl) return ''; 
+    const dotHtml = item.isNewItem ? '<div style="position:absolute; top:10px; right:10px; width:12px; height:12px; border-radius:50%; background:#ff3366; box-shadow:0 0 10px #ff3366; animation:pulseAlert 2s infinite; z-index:10;" title="Нове"></div>' : '';
+    return `<div class="alert-item" style="padding:0; background:transparent; border:none; display:flex; justify-content:center; align-items:center; position:relative;"><img src="${escapeHTML(getDriveImageUrl(photoUrl))}" loading="lazy" decoding="async" style="max-width:100%; max-height:350px; object-fit:contain; border-radius:12px; box-shadow: 0 4px 15px rgba(224, 86, 253, 0.4); cursor:pointer;" alt="Афіша" onclick="openImageModal(windowEventImages, ${index}, event)">${dotHtml}</div>`; 
   }).join("");
   if (items.length === 1) return `<div class="carousel-wrapper"><div class="carousel-container">${slidesHtml}</div></div>`;
   const dotsHtml = items.map((_, i) => `<div class="carousel-dot ${i === 0 ? 'active' : ''}" style="background: ${i === 0 ? typeColor : 'rgba(255,255,255,0.3)'};"></div>`).join("");
@@ -3920,28 +3880,15 @@ function getStableShuffled(array, cacheKey) {
 function isVilnohirsk(str) { if (!str) return false; const lower = String(str).toLowerCase(); return lower.includes('вільногірськ') || lower.includes('вильногорск') || lower.includes('вільно') || lower.includes('вильно') || lower.includes('vilnohirsk'); }
 
 async function loadAlerts() {
+  if (!NF) return;
   try {
     const d = await fetchCachedJson('https://vilnohirsk-alerts-production.up.railway.app/api/alert', 'alerts_api', 5);
-    const communalAlerts = (d && Array.isArray(d.communal)) ? d.communal.filter(i => i && i.show) : [];
-    const newsAlerts = (d && Array.isArray(d.news)) ? d.news.filter(i => i && i.show) : [];
-
-    markNewItems(communalAlerts, 'communal');
-    markNewItems(newsAlerts, 'news');
-
-    // Об'єднана стрічка: спочатку комунальні, потім новини; кожному проставляємо тип для іконки-мітки
-    communalAlerts.forEach(i => i._kind = 'communal');
-    newsAlerts.forEach(i => i._kind = 'news');
-    const feedAlerts = [...communalAlerts, ...newsAlerts];
-
-    checkNotification('communal', communalAlerts);
-    checkNotification('news', newsAlerts);
-    if (NF) { nfFeed(communalAlerts, newsAlerts); return; }
-    updateCommunalTabBadge(feedAlerts.length);
-
-    if (dataChanged('render_feed', feedAlerts)) {
-      document.getElementById("alert-feed-content").innerHTML = buildCarouselHtml(feedAlerts, '#ffcc00', 'feed');
-    }
-  } catch(e) { logSectionError('новини', e); invalidateRender('render_feed'); if (NF) { nfFeedFail(); return; } const fc = document.getElementById("alert-feed-content"); if (fc) fc.innerHTML = `<div class="empty-msg">Помилка завантаження</div>`; }
+    const pick = (list, kind) => (Array.isArray(list) ? list : []).filter(i => i && i.show).map(i => Object.assign(i, { _kind: kind }));
+    const communal = pick(d && d.communal, 'communal'), news = pick(d && d.news, 'news');
+    markNewItems(communal, 'communal'); markNewItems(news, 'news');
+    checkNotification('communal', communal); checkNotification('news', news);
+    nfFeed(communal, news);
+  } catch(e) { logSectionError('новини', e); invalidateRender('render_feed'); nfFeedFail(); }
 }
 
 async function loadEventsData() {
@@ -3959,7 +3906,7 @@ async function loadEventsData() {
 
     windowEventImages = eventsWithPhotos.map(ev => getDriveImageUrl(ev.photo || ev.image || ev.url));
     if (dataChanged('render_events', eventsWithPhotos)) {
-      document.getElementById("alert-events-content").innerHTML = buildCarouselHtml(eventsWithPhotos, '#FF3366', 'events', true);
+      document.getElementById("alert-events-content").innerHTML = buildCarouselHtml(eventsWithPhotos, '#FF3366', 'events');
     }
   } catch(e) { logSectionError('афіші', e); invalidateRender('render_events'); document.getElementById("alert-events-content").innerHTML = `<div class="empty-msg" style="margin-bottom:15px;">Афіш поки немає</div>`; }
 }
@@ -4158,70 +4105,10 @@ function smStopMatches(stop, q, loose) {
 }
 
 function smMinutes(t) { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; }
-function smSpan(times) {
-  const ok = times.filter(t => smMinutes(t) != null).sort((a, b) => smMinutes(a) - smMinutes(b));
-  return ok.length ? (ok.length > 1 && ok[0] !== ok[ok.length - 1] ? ok[0] + '–' + ok[ok.length - 1] : ok[0]) : '';
-}
-
-function renderGarbage(query) {
-  if (NF) { nfGarbage(query); return; }
-  const box = document.getElementById('garbage-list-content'); if (!box) return;
-  const isSunday = getKyivNow().getDay() === 0;
-  const q = smParseQuery(query || '');
-  const searching = q.street.length > 0 || !!q.house;
-
-  // Точний пошук, а якщо порожньо — за початком номера
-  let loose = false;
-  const pick = (lz) => allGarbageRoutes.map(r => ({ route: r, stops: r.stops.filter(st => smStopMatches(st, q, lz)) }))
-                                       .filter(x => x.stops.length);
-  let groups = searching ? pick(false) : allGarbageRoutes.map(r => ({ route: r, stops: r.stops }));
-  if (searching && !groups.length && q.house) { groups = pick(true); loose = groups.length > 0; }
-
-  const found = groups.reduce((n, g) => n + g.stops.length, 0);
-  // У неділю великим стоїть недільний час — кажемо про це прямо, щоб
-  // ніхто не сплутав його з буднім.
-  const sundayNote = isSunday ? '<div class="sm-sunday">Сьогодні неділя — великим показано недільний час</div>' : '';
-  let html = (garbageUpdated ? `<div class="sm-updated">Графік станом на ${escapeHTML(garbageUpdated)}</div>` : '') + sundayNote;
-  if (searching) {
-    html += found
-      ? `<div class="sm-found">Знайдено ${found} ${pluralUk(found, 'зупинку', 'зупинки', 'зупинок')}${loose ? ' <span>(точного номера нема — показуємо схожі)</span>' : ''}</div>`
-      : `<div class="empty-msg" style="font-size: 13px; line-height: 1.5;">Такої адреси в графіку поки нема${NX ? '' : ' \u{1F614}'}<br><span style="font-size: 11px; opacity: 0.7;">Спробуйте лише назву вулиці. Графік ще доповнюється — якщо вашого будинку нема, напишіть нам.</span></div>`;
-  }
-
-  groups.forEach(({ route, stops }) => {
-    const all = route.stops;
-    const weekSpan = smSpan(all.map(s => s.time));
-    const sunSpan = smSpan(all.map(s => s.sunday));
-    // Шапка поводиться так само, як рядки зупинок: великим — час, що діє
-    // сьогодні, дрібним — інший. Інакше в неділю вони суперечили б одне одному.
-    const sunNow = isSunday && !!sunSpan;
-    const bigSpan = sunNow ? sunSpan : weekSpan;
-    const smallSpan = sunNow ? 'пн–сб ' + weekSpan : (sunSpan ? 'нд ' + sunSpan : '');
-    const spanHtml = !weekSpan
-      ? '<span class="sm-span sm-span-none">час уточнюється</span>'
-      : `<span class="sm-span">${escapeHTML(bigSpan)}${smallSpan ? `<small>${escapeHTML(smallSpan)}</small>` : ''}</span>`;
-
-    const rows = stops.map(st => {
-      const main = isSunday && st.sunday ? st.sunday : st.time;
-      const second = isSunday && st.sunday ? (st.time ? 'пн–сб ' + st.time : '') : (st.sunday ? 'нд ' + st.sunday : '');
-      const timeHtml = main
-        ? `<b>${escapeHTML(main)}</b>${second ? `<small>${escapeHTML(second)}</small>` : ''}`
-        : '<b class="sm-notime">—</b>';
-      return `<div class="sm-stop"><div class="sm-time">${timeHtml}</div><div class="sm-addr">${escapeHTML(st.address)}</div></div>`;
-    }).join('');
-
-    html += `<div class="sm-route"><div class="sm-route-head"><span class="sm-route-name">${escapeHTML(route.name)}</span>${spanHtml}</div>`
-          + `<div class="sm-stops">${rows}</div></div>`;
-  });
-
-  if (!searching && !groups.length) html += '<div class="empty-msg">Графік поки порожній</div>';
-  box.innerHTML = html;
-}
-
 function filterGarbage() {
   const input = document.getElementById('sm-search'); if (!input) return;
   clearTimeout(garbageSearchTimer);
-  garbageSearchTimer = setTimeout(() => renderGarbage(input.value), 200);
+  garbageSearchTimer = setTimeout(() => { if (NF) nfGarbage(input.value); }, 200);
 }
 
 async function loadGarbageData() {
@@ -4252,15 +4139,13 @@ async function loadGarbageData() {
     allGarbageRoutes = routes;
     garbageUpdated = data.updated ? String(data.updated) : '';
     garbageState = 'ready'; cabMineRefresh();
-    if (dataChanged('render_garbage', { routes, updated: garbageUpdated })) {
+    if (NF && dataChanged('render_garbage', { routes, updated: garbageUpdated })) {
       const input = document.getElementById('sm-search');
-      renderGarbage(input ? input.value : '');
+      nfGarbage(input ? input.value : '');
     }
   } catch (e) {
     logSectionError('вивіз сміття', e); invalidateRender('render_garbage');
-    if (!allGarbageRoutes.length) { garbageState = 'error'; cabMineRefresh(); }
-    if (NF) { if (!allGarbageRoutes.length) showSectionFailure('garbage-list-content', 'loadGarbageData', 'smittya'); return; }
-    box.innerHTML = '<div class="empty-msg" style="color: #ff6b6b;">Не вдалося завантажити графік</div>';
+    if (!allGarbageRoutes.length) { garbageState = 'error'; cabMineRefresh(); showSectionFailure('garbage-list-content', 'loadGarbageData', 'smittya'); }
   }
 }
 
@@ -6385,11 +6270,6 @@ function updateBlaBlaTabBadge(driversCount, passengersCount) {
   setTabBadge(tab, 'blabla-live-badge', html, `Активних поїздок: ${total} (водії: ${driversCount}, пасажири: ${passengersCount})`);
 }
 
-function updateCommunalTabBadge(total) {
-  setTabBadge(document.querySelector('.tab-alert.communal'), 'communal-live-badge',
-    total ? tabSeg('bolt', total) : '', `Активних комунальних повідомлень: ${total}`);
-}
-
 function updatePromosTabBadge(total) {
   setTabBadge(document.querySelector('.tab-alert.promos'), 'promos-live-badge',
     total ? tabSeg('tag', total) : '', `Активних акцій: ${total}`);
@@ -6465,39 +6345,6 @@ async function loadTickerData() {
   }
 }
 
-// Дві подачі одного й того ж шаблону картки. Розшук лишається червоним,
-// як був, полон робимо синім: людина не зникла, місцеперебування відоме.
-const PHOENIX_VIEWS = {
-  missing: {
-    groupTitle: 'Зниклі безвісти',
-    groupSub: '',
-    ribbon: 'Зник безвісти',
-    ribbonBg: 'linear-gradient(90deg, rgba(220, 38, 38, 0.9), rgba(153, 27, 27, 0.9))',
-    tileTint: 'rgba(255, 77, 77, 0.05)',
-    tileBorder: 'rgba(255, 77, 77, 0.3)',
-    infoBg: 'rgba(255, 77, 77, 0.1)',
-    infoBorder: 'rgba(255,77,77,0.2)',
-    accent: '#ff4d4d',
-    dateLabel: 'Зник:'
-  },
-  captive: {
-    groupTitle: 'У полоні',
-    groupSub: 'їх знайшли, чекаємо на повернення додому',
-    ribbon: 'У полоні',
-    ribbonBg: 'linear-gradient(90deg, rgba(37, 99, 235, 0.9), rgba(23, 55, 128, 0.9))',
-    tileTint: 'rgba(96, 165, 250, 0.06)',
-    tileBorder: 'rgba(96, 165, 250, 0.35)',
-    infoBg: 'rgba(96, 165, 250, 0.1)',
-    infoBorder: 'rgba(96,165,250,0.25)',
-    accent: '#60a5fa',
-    dateLabel: 'У полоні з:'
-  }
-};
-
-// Усе живе в одній вкладці ФЕНІКС. Полонені йдуть окремою групою попереду:
-// їх небагато, а новина про те, що людину знайшли, не має губитись серед
-// карток розшуку. Заголовки груп показуємо лише коли є обидві — інакше
-// розділ виглядає рівно так, як виглядав до появи полону.
 // Пошук по розділу ФЕНІКС. Людей уже кілька десятків, гортати весь список,
 // щоб знайти одне прізвище, довго.
 let allPhoenixItems = [];   // повний список, щоб фільтрувати без перезавантаження
@@ -6548,7 +6395,7 @@ function filterPhoenix() {
     phoenixQuery = input.value;
     const clearBtn = document.getElementById('phoenix-search-clear');
     if (clearBtn) clearBtn.style.display = input.value ? 'flex' : 'none';
-    renderPhoenixList(allPhoenixItems);
+    fxDraw();
   }, 150);
 }
 
@@ -6558,118 +6405,7 @@ function clearPhoenixSearch() {
   phoenixQuery = '';
   const clearBtn = document.getElementById('phoenix-search-clear');
   if (clearBtn) clearBtn.style.display = 'none';
-  renderPhoenixList(allPhoenixItems);
-}
-
-function renderPhoenixList(items) {
-  if (FX) { fxDraw(); return; }
-  const cont = document.getElementById('phoenix-list-content');
-  if (!cont) return;
-  const box = document.getElementById('phoenix-search-box');
-  // Поле пошуку показуємо лише коли є що шукати
-  if (box) box.style.display = (items && items.length) ? 'flex' : 'none';
-  if (!items || !items.length) { cont.innerHTML = NX ? nxEmpty('search', 'Актуальної інформації немає') : '<div class="empty-msg">Актуальної інформації немає</div>'; return; }
-
-  const folded = foldForSearch(phoenixQuery);
-  let found = items, wide = false;
-  if (folded) {
-    found = items.filter(it => phoenixStartsWith(it, folded));
-    if (!found.length) { found = items.filter(it => phoenixMatches(it, folded)); wide = found.length > 0; }
-  }
-  if (!found.length) {
-    cont.innerHTML = `<div class="phoenix-nores">`
-      + `<div class="phoenix-nores-ico">${nxI('🔎', 'search')}</div>`
-      + `<div class="phoenix-nores-title">Нікого не знайдено</div>`
-      + `<div class="phoenix-nores-sub">За запитом «${escapeHTML(String(phoenixQuery).trim())}» збігів немає. Спробуйте ввести лише початок прізвища.</div>`
-      + `<button type="button" class="phoenix-nores-btn" onclick="clearPhoenixSearch()">Показати всіх</button>`
-      + `</div>`;
-    return;
-  }
-
-  const captives = found.filter(isPhoenixCaptive);
-  const missing = found.filter(item => !isPhoenixCaptive(item));
-  const withHeads = captives.length > 0 && missing.length > 0;
-  // Під час пошуку показуємо, скільки знайшли, щоб не рахувати картки очима
-  const counter = folded
-    ? `<div class="phoenix-found">Знайдено: <b>${found.length}</b> з ${items.length}${wide ? ' <span class="phoenix-found-note">(за прізвищем збігів немає — шукали в імені)</span>' : ''}</div>`
-    : '';
-  cont.innerHTML = counter
-                 + phoenixGroupHtml(captives, PHOENIX_VIEWS.captive, captives.length > 0)
-                 + phoenixGroupHtml(missing, PHOENIX_VIEWS.missing, withHeads);
-}
-
-function phoenixGroupHtml(items, view, withHead) {
-  if (!items || !items.length) return '';
-  if (NX) return nxPhoenixGroup(items, view, withHead);
-  let html = '';
-  if (withHead) {
-    const sub = view.groupSub
-      ? `<div style="font-size: 9px; font-weight: 700; text-transform: none; letter-spacing: 0; color: rgba(255,255,255,0.85); margin-top: 3px;">${escapeHTML(view.groupSub)}</div>`
-      : '';
-    html += `<div style="text-align: center; margin: 4px 0 10px; padding: 7px 12px; border-radius: 12px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #fff; background: ${view.ribbonBg}; box-shadow: 0 4px 12px rgba(0,0,0,0.35); text-shadow: 0 1px 2px rgba(0,0,0,0.8);">${escapeHTML(view.groupTitle)} · ${items.length}${sub}</div>`;
-  }
-  html += '<div class="shops-tile-grid">';
-  items.forEach((item, i) => {
-    if(!item) return;
-    
-    let thumbUrl = item.photos && item.photos.length > 0 ? getDriveImageUrl(item.photos[0]) : '';
-    
-    let photoClickAttr = '';
-    if (item.photos && item.photos.length > 0) {
-      photoClickAttr = `onclick="openImageModal(JSON.parse(decodeURIComponent('${packForAttr(item.photos.map(getDriveImageUrl))}')), 0, event)"`;
-    }
-
-    const thumb = thumbUrl 
-      ? `<img alt="Фото" src="${escapeHTML(thumbUrl)}" loading="lazy" decoding="async" onload="this.style.opacity='1'" style="object-fit: contain !important; width: 100%; height: 100%; border-radius: 8px; cursor: pointer; opacity:0; transition:opacity 0.3s ease;" ${photoClickAttr}>` 
-      : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:12px;font-weight:bold;color:rgba(255,255,255,0.3);background:#111;border-radius:8px;">ФОТО ВІДСУТНЄ</div>`;
-    
-    const dot = item.isNewItem ? NEW_BADGE_HTML : '';
-    
-    const callsignHtml = item.callsign 
-      ? `<div style="font-size: 11px; color: #ffcc00; font-weight: 800; text-align: center; margin-bottom: 6px; text-transform: uppercase;">Позивний: «${escapeHTML(item.callsign)}»</div>` 
-      : '';
-    
-    // У полоні дата зникнення сама по собі ні про що не каже, а в файлі там
-    // зазвичай стоїть текст «у полоні». Якщо цифр немає — пишемо статус,
-    // якщо дата відома — «У полоні з».
-    let dateValue = String(item.date_missing == null ? '' : item.date_missing).trim();
-    let dateLabel = view.dateLabel;
-    if (view === PHOENIX_VIEWS.captive && !/\d/.test(dateValue)) { dateLabel = 'Статус:'; dateValue = 'У полоні'; }
-    if (!dateValue) dateValue = '-';
-
-    const photoBadge = (item.photos && item.photos.length > 1) 
-      ? `<div style="position:absolute; bottom:6px; right:6px; background:rgba(0,0,0,0.7); color:#fff; font-size:9px; padding:3px 8px; border-radius:6px; font-weight:bold; pointer-events:none; border: 1px solid rgba(255,255,255,0.2);">📸 ${item.photos.length}</div>` 
-      : '';
-
-    html += `
-    <div class="shop-tile" style="background: linear-gradient(180deg, ${view.tileTint} 0%, rgba(0,0,0,0.6) 100%); border: 1px solid ${view.tileBorder}; box-shadow: 0 8px 20px rgba(0,0,0,0.5); justify-content: flex-start; cursor: default; padding: 10px;">
-      <div style="background: ${view.ribbonBg}; color: #fff; text-align: center; font-weight: 800; font-size: 10px; text-transform: uppercase; padding: 4px; border-radius: 6px 6px 0 0; margin: -10px -10px 10px -10px; letter-spacing: 0.5px; box-shadow: 0 2px 5px rgba(0,0,0,0.5); text-shadow: 0 1px 2px rgba(0,0,0,0.8);">${view.ribbon}</div>
-      
-      <div class="shop-tile-photo" style="height: 180px; padding: 0; background: #000; border: none; border-radius: 8px; margin-bottom: 10px; box-shadow: inset 0 4px 10px rgba(0,0,0,0.5); position: relative;">
-        ${thumb}
-        ${photoBadge}
-      </div>
-      
-      <div style="font-size: 9px; font-weight: 800; color: #f8fafc; text-align: center; line-height: 1.4; margin-bottom: 8px; text-transform: uppercase; word-break: break-word;">
-        ${escapeHTML(item.name)}${dot}
-      </div>
-      
-      ${callsignHtml}
-      
-      <div style="background: ${view.infoBg}; border-radius: 8px; padding: 8px 0; margin-top: auto; border: 1px solid ${view.infoBorder}; display: flex; flex-direction: column; gap: 6px;">
-        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 4px; padding-left: 8px; padding-right: 8px;">
-          <span style="font-size: 8px; color: rgba(255,255,255,0.6); text-transform: uppercase; margin-bottom: 2px;">Народився:</span>
-          <span style="font-size: 10px; color: #fff; font-weight: 700;">${escapeHTML(item.dob || '-')}</span>
-        </div>
-        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding-left: 8px; padding-right: 8px;">
-          <span style="font-size: 8px; color: rgba(255,255,255,0.6); text-transform: uppercase; margin-bottom: 2px;">${escapeHTML(dateLabel)}</span>
-          <span style="font-size: 11px; color: ${view.accent}; font-weight: 800;">${escapeHTML(dateValue)}</span>
-        </div>
-      </div>
-    </div>`;
-  });
-  html += '</div>';
-  return html;
+  fxDraw();
 }
 
 // Список розшуку впорядковуємо за прізвищем. Просте порівняння рядків тут не
@@ -6709,12 +6445,7 @@ function updateTabCount(elId, n) {
   if (el.textContent !== txt) el.textContent = txt;
 }
 
-// Розшук ФЕНІКС — дані з data/phoenix.yaml.
-// Раніше список приходив з окремого сервісу на Railway, який лише пересилав
-// той самий перелік у JSON. 04.08 він почав падати: 8 запитів поспіль — 8
-// відповідей HTTP 500 за 0.2 секунди, і розділ показував помилку завантаження.
-// Тепер файл лежить поруч із сайтом: поки працює сайт, працює й розділ.
-// Фотографії як лежали в GitHub, так і лишились — у файлі ті самі посилання.
+// Розшук ФЕНІКС — дані з data/phoenix.yaml, малює js/fenix.js.
 //
 // PHOENIX_NAMES — виправлені імена: як записано у файлі → як правильно. На сайті показуємо, шукаємо й сортуємо
 // за правильним, а у файлі лишаємо, як було: за ним сповіщення (Notify.gs) і позначка «Нове» впізнають людину,
@@ -6723,34 +6454,7 @@ const PHOENIX_NAMES = {
   'Ігнатова Олександр Олександровича': 'Ігнатов Олександр Олександрович',
   'Біленко Олег Володимировича': 'Біленко Олег Володимирович'
 };
-async function loadPhoenixData() {
-  if (FX) return fxLoad();
-  const cont = document.getElementById('phoenix-list-content');
-  if (!cont) return;
-  if (!yamlReady('phoenix', loadPhoenixData, () => showSectionFailure('phoenix-list-content', 'loadPhoenixData', 'phoenix'))) return;
-  try {
-    const res = await fetch('./data/phoenix.yaml?v=' + Date.now());
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = jsyaml.load(await res.text()) || {};
-    const list = Array.isArray(data.phoenix) ? data.phoenix : [];
-    // active: false ховає окрему картку, не видаляючи її з файлу
-    const found = list.filter(item => item && item.active !== false && String(item.name || '').trim() !== '');
-    markNewItems(found, 'phoenix');
-    checkNotification('phoenix', found);
-    const activeItems = found
-      .map(item => { const right = PHOENIX_NAMES[String(item.name).trim()]; return right ? Object.assign({}, item, { name: right }) : item; })
-      .sort(comparePhoenixByName); // за абеткою, щоб людину було легко знайти в списку
-    // На вкладці — усі картки розділу: і розшук, і полон (з 20.12.2026). Раніше
-    // полонених не рахували, тож коли людина поверталась з полону і її прибирали
-    // з файлу, число не мінялось і здавалось, що сайт не оновився.
-    allPhoenixItems = activeItems; // щоб пошук фільтрував без повторного завантаження
-    updateTabCount('phoenix-tab-count', activeItems.length);
-    if (dataChanged('render_phoenix', activeItems)) renderPhoenixList(activeItems);
-  } catch(e) {
-    logSectionError('ФЕНІКС', e); invalidateRender('render_phoenix');
-    cont.innerHTML = `<div class="empty-msg" style="color: #ff6b6b;">Помилка завантаження даних Фенікс</div>`;
-  }
-}
+async function loadPhoenixData() { if (FX) return fxLoad(); }
 
 function updateZsuTabIndicator(activeItems) {
   const tab = document.querySelector('.tab-alert.volunteers');
@@ -6804,65 +6508,9 @@ function updateZsuTabIndicator(activeItems) {
   ).join('');
 }
 
-// Збірка карток зборів (використовується і для живих даних, і для збережених локально)
-function buildZsuCardsHtml(items) {
-    if (NX) return nxZsuHtml(items);
-    const useGrid = items.length >= 2;
-    let html = useGrid ? '<div class="zsu-grid">' : '';
-    items.forEach((item, i) => {
-        const title = item.title || 'ЗБІР НА ЗСУ'; const desc = item.description ? nl2br(item.description) : 'Підтримайте наших захисників!';
-        // Посилання на банку — лише http(s), щоб у href не потрапило щось небезпечне
-        const jarUrl = /^https?:\/\//i.test(String(item.jar_url || '').trim()) ? String(item.jar_url).trim() : '';
-        const cardNumber = item.card_number || ''; const id = Math.random().toString(36).substr(2, 5);
-        const collected = item.collected ? parseInt(item.collected.toString().replace(/\D/g, ''), 10) : 0; const goal = item.goal ? parseInt(item.goal.toString().replace(/\D/g, ''), 10) : 0;
-        let progressHtml = '';
-        if (goal > 0) {
-            const percent = Math.min(Math.round((collected / goal) * 100), 100);
-            progressHtml = `<div class="zsu-card-progress" style="width: 100%; margin-top: 15px; margin-bottom: 5px;"><div class="zsu-progress-labels" style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 6px;"><span style="color: #00ff9c;">Зібрано: ${collected.toLocaleString('uk-UA')} ₴</span><span style="color: rgba(255,255,255,0.5);">Ціль: ${goal.toLocaleString('uk-UA')} ₴</span></div><div style="width: 100%; height: 6px; background: rgba(0,0,0,0.3); border-radius: 10px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);"><div style="width: ${percent}%; height: 100%; background: linear-gradient(90deg, #38bdf8, #ffcc00); border-radius: 10px; transition: width 1s ease-in-out;"></div></div></div>`;
-        }
-        let reqsHtml = '';
-        if (jarUrl) reqsHtml += `<a class="zsu-req-jar" href="${escapeHTML(jarUrl)}" target="_blank" rel="noopener" style="display: block; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 12px; margin-bottom: 10px; text-decoration: none; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.05)'" onmouseout="this.style.background='rgba(0,0,0,0.25)'"><div class="zsu-req-jar-label" style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px;"><span style="font-size: 16px;">🏦</span><span style="font-size: 10px; color: rgba(255,255,255,0.5); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Посилання на Банку</span></div><div class="zsu-req-jar-url" style="font-size: 13px; color: var(--time-green); font-weight: 800; word-break: break-all; line-height: 1.4;" id="jar-${id}">${escapeHTML(jarUrl)}</div></a>`;
-        if (cardNumber) reqsHtml += `<div class="zsu-req-card" style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 12px;"><div class="zsu-req-card-label" style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px;"><span style="font-size: 16px;">💳</span><span style="font-size: 10px; color: rgba(255,255,255,0.5); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Номер картки</span></div><div class="zsu-req-card-num" style="font-size: ${String(cardNumber).length > 19 ? '13px' : '18px'}; font-weight: 800; font-family: monospace; letter-spacing: 1px; color: #fff; margin-bottom: 12px; text-align: center; word-break: break-all; overflow-wrap: anywhere;" id="card-${id}">${escapeHTML(cardNumber)}</div><button class="zsu-req-card-btn" onclick="copyToClipboardBtn('${String(cardNumber).replace(/[^A-Za-z0-9]/g, '')}', this)" style="width: 100%; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; padding: 10px; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.2s;">📋 Копіювати номер</button></div>`;
-
-        const dot = item.isNewItem ? NEW_BADGE_HTML : '';
-        html += `<div class="zsu-card" style="margin-bottom: 20px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); position: relative;"><div class="zsu-card-header" style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; padding-right: 15px;"><div style="width: 10px; height: 10px; border-radius: 50%; background: #ffcc00; box-shadow: 0 0 10px rgba(255, 204, 0, 0.6); margin-top: 4px; flex-shrink: 0; animation: pulseAlert 2s infinite;"></div><div class="zsu-card-title" style="font-size: 15px; font-weight: 800; color: #fff; line-height: 1.3; text-align: left;">${escapeHTML(title)}${dot}</div></div><div class="zsu-card-desc" style="font-size: 12px; color: rgba(255,255,255,0.8); line-height: 1.6; text-align: left; margin-bottom: 15px; word-break: break-word;">${desc}</div>${progressHtml}<div class="zsu-card-reqs" style="margin-top: 20px; border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 15px;"><div class="zsu-card-reqs-title" style="font-size: 10px; font-weight: 700; color: var(--highlight-color); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; text-align: left;">Реквізити для допомоги:</div>${reqsHtml}</div></div>`;
-    });
-    if (useGrid) html += '</div>';
-    return html;
-}
-
-// Збори на ЗСУ — дані з data/zsu.yaml (формат той самий, що був у сервері зборів).
-// Раніше дані йшли через окремий сервіс на Railway, який читав цей же yaml і був
-// зайвою ланкою: 25.07 він почав віддавати HTTP 500 і розділ лишився порожнім.
-// Тепер файл лежить поруч із сайтом — поки працює сайт, працює й розділ.
-async function loadVolunteersData(opts) {
-  const container = document.getElementById('volunteers-list-content'); if (!container) return;
-  if (ZS) return zsLoad(opts);
-  const forceRefresh = opts && opts.forceRefresh;
-  if (!yamlReady('zsu', () => loadVolunteersData(opts), () => showSectionFailure('volunteers-list-content', 'loadVolunteersData', 'zsu'))) return;
-  const emptyZsuHtml = `<div style="padding: 24px 18px; text-align: center; background: linear-gradient(145deg, rgba(56, 189, 248, 0.12), rgba(255, 204, 0, 0.08)); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.25), inset 0 1px 2px rgba(255,255,255,0.06);"><div style="font-size: 44px; margin-bottom: 8px;">💙💛</div><div style="font-size: 15px; font-weight: 800; color: #fff; margin-bottom: 14px; line-height: 1.3;">Активних зборів зараз немає</div><div style="padding: 12px; background: rgba(0,0,0,0.25); border: 1px dashed rgba(255,255,255,0.12); border-radius: 12px; font-size: 11px; color: rgba(255,255,255,0.75); line-height: 1.5;">🤝 Ви волонтер? Маєте офіційний збір?<br>Напишіть нам у Telegram: <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener" style="color: var(--time-green); text-decoration: none; font-weight: 800; font-size: 13px;">@vilnohirsk</a></div><div style="margin-top: 14px; font-size: 13px; font-weight: 800; color: #ffcc00; letter-spacing: 0.5px; text-shadow: 0 0 10px rgba(255,204,0,0.4);">Слава Україні! 🇺🇦</div></div>`;
-  try {
-    const res = await fetch('./data/zsu.yaml?v=' + Date.now());
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = jsyaml.load(await res.text()) || {};
-    const list = Array.isArray(data.volunteers) ? data.volunteers : [];
-    // active: false ховає окремий збір, не видаляючи його з файлу
-    const activeItems = list.filter(item => item && item.active !== false && String(item.title || '').trim() !== '');
-
-    markNewItems(activeItems, 'volunteers');
-    checkNotification('volunteers', activeItems);
-    updateZsuTabIndicator(activeItems);
-
-    // Без змін — не перезбираємо відкриту секцію
-    if (!dataChanged('render_zsu', activeItems) && !forceRefresh) return;
-
-    container.innerHTML = activeItems.length ? buildZsuCardsHtml(activeItems) : NX ? nxZsuEmpty() : emptyZsuHtml;
-  } catch (e) {
-    logSectionError('збори ЗСУ', e); invalidateRender('render_zsu');
-    if (NX) { container.innerHTML = nxZsuFail(); return; }
-    container.innerHTML = `<div style="padding: 24px 18px; text-align: center; background: linear-gradient(145deg, rgba(255, 77, 77, 0.12), rgba(255, 204, 0, 0.08)); border: 1px solid rgba(255, 77, 77, 0.35); border-radius: 18px;"><div style="font-size: 44px; margin-bottom: 8px;">⚠️</div><div style="font-size: 15px; font-weight: 800; color: #fff; margin-bottom: 10px;">Не вдалося завантажити збори</div><div style="font-size: 12px; color: rgba(255,255,255,0.8); line-height: 1.5; margin-bottom: 14px;">Перевірте інтернет і спробуйте ще раз:</div><button onclick="loadVolunteersData({forceRefresh:true})" style="width:100%; padding: 12px; margin-bottom: 14px; background: linear-gradient(135deg, #38bdf8, #2a5298); color: #fff; border: none; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 4px 12px rgba(56,189,248,0.3);">🔄 Спробувати ще раз</button><div style="padding: 12px; background: rgba(0,0,0,0.25); border: 1px dashed rgba(255,255,255,0.12); border-radius: 12px; font-size: 11px; color: rgba(255,255,255,0.75); line-height: 1.5;">🤝 Маєте офіційний збір? Напишіть: <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener" style="color: var(--time-green); text-decoration: none; font-weight: 800;">@vilnohirsk</a></div><div style="margin-top: 14px; font-size: 13px; font-weight: 800; color: #ffcc00;">Слава Україні! 🇺🇦</div></div>`;
-  }
-}
+// Збори на ЗСУ — дані з data/zsu.yaml, малює js/dopomoha.js (і вікно «Активний збір» теж)
+async function loadVolunteersData(opts) { if (ZS) return zsLoad(opts); }
+function showDailyVolunteerAlert() { if (ZS) zsWindow(); }
 
 // === Стан сортування для ДЦЗ-секції ===
 let dczSortMode = 'date'; // 'date' (спочатку нові) | 'date_asc' (спочатку старі) | 'salary_asc' | 'salary_desc'
@@ -7065,46 +6713,6 @@ async function loadJobsData() {
     if (!allJobs.length) { invalidateRender('render_jobs'); showSectionFailure('jobs-list-content', 'loadJobsData', 'jobs'); return; }
     publishJobs(allJobs);
   }
-}
-
-async function showDailyVolunteerAlert() {
-    if (ZS) { zsWindow(); return; }
-    // Доба рахується за Києвом, як і весь інший час на сайті
-    const today = getKyivNow().toDateString(); const lastSeen = localStorage.getItem('last_zsu_alert_date'); if (lastSeen === today) return;
-    // Сайт відкрили сповіщенням — не закриваємо собою розділ, по який людина прийшла: покажемося, коли вона повернеться на головну
-    if (pushCame && (pushWait || document.documentElement.classList.contains('section-open') || document.querySelector('.custom-modal-overlay.active'))) { setTimeout(showDailyVolunteerAlert, 1500); return; }
-    try {
-        if (typeof jsyaml === 'undefined') return; // парсер ще вантажиться — покажемо наступного разу
-        const res = await fetch('./data/zsu.yaml?v=' + Date.now());
-        if (!res.ok) return;
-        const data = jsyaml.load(await res.text()) || {};
-        const itemsArray = Array.isArray(data.volunteers) ? data.volunteers : [];
-        const activeItems = itemsArray.filter(item => item && item.active !== false && String(item.title || '').trim() !== '');
-        if (activeItems && activeItems.length > 0) {
-            const cardsHtml = activeItems.map((item, idx) => {
-                const title = item.title || 'ЗБІР НА ЗСУ';
-                const desc = item.description ? nl2br(item.description) : '';
-                const jarUrl = /^https?:\/\//i.test(String(item.jar_url || '').trim()) ? String(item.jar_url).trim() : '';
-                const collected = item.collected ? parseInt(item.collected.toString().replace(/\D/g, ''), 10) : 0;
-                const goal = item.goal ? parseInt(item.goal.toString().replace(/\D/g, ''), 10) : 0;
-                let progressHtml = '';
-                if (goal > 0) {
-                    const percent = Math.min(Math.round((collected / goal) * 100), 100);
-                    progressHtml = `<div style="width: 100%; margin-top: 10px; margin-bottom: 10px;"><div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 5px;"><span style="color: #00ff9c;">Зібрано: ${collected.toLocaleString('uk-UA')} ₴</span><span style="color: rgba(255,255,255,0.5);">Ціль: ${goal.toLocaleString('uk-UA')} ₴</span></div><div style="width: 100%; height: 7px; background: rgba(0,0,0,0.3); border-radius: 10px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.5);"><div style="width: ${percent}%; height: 100%; background: linear-gradient(90deg, #38bdf8, #ffcc00); border-radius: 10px; transition: width 1s ease-in-out;"></div></div></div>`;
-                }
-                let btnHtml = '';
-                if (jarUrl) { btnHtml = `<a href="${escapeHTML(jarUrl)}" target="_blank" rel="noopener" style="display: block; width: 100%; box-sizing: border-box; background: #fff; color: #000; text-align: center; padding: 12px; border-radius: 12px; font-weight: 900; text-decoration: none; font-size: 15px; margin-top: 8px; box-shadow: 0 4px 15px rgba(255,255,255,0.2);">💸 Підтримати банку</a>`; }
-                const descHtml = desc ? `<div style="font-size: 12px; color: rgba(255,255,255,0.8); line-height: 1.5; text-align: left; margin-top: 8px; max-height: 120px; overflow-y: auto; padding: 8px 10px; background: rgba(0,0,0,0.2); border-radius: 10px; border: 1px solid rgba(255,255,255,0.05);">${desc}</div>` : '';
-                return `<div style="margin-bottom: 14px; padding: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px;"><div style="display:flex; align-items:flex-start; gap:8px;"><span style="flex:0 0 auto; min-width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#38bdf8,#2a5298); color:#fff; font-size:11px; font-weight:900; border-radius:8px; margin-top:2px;">${idx + 1}</span><h3 style="margin: 0; font-size: 15px; font-weight: 800; text-align: left; color: #fff; line-height: 1.3; flex:1;">${escapeHTML(title)}</h3></div>${descHtml}${progressHtml}${btnHtml}</div>`;
-            }).join('');
-
-            const n = activeItems.length;
-            const headerWord = n === 1 ? 'АКТИВНИЙ ЗБІР' : (n >= 2 && n <= 4 ? `АКТИВНІ ЗБОРИ · ${n}` : `АКТИВНИХ ЗБОРІВ · ${n}`);
-            const modalContent = document.getElementById('daily-zsu-content');
-            modalContent.innerHTML = NX ? nxZsuDaily(headerWord, activeItems) : `<div style="text-align: center; font-size: 38px; margin-bottom: 4px;">🇺🇦</div><div style="text-align:center; font-size: 13px; font-weight: 900; letter-spacing: 0.5px; color: #ffcc00; text-transform: uppercase; margin-bottom: 14px;">${headerWord}</div><div style="max-height: 60vh; overflow-y: auto; padding-right: 2px;">${cardsHtml}</div><button onclick="closeModalForm(null, 'daily-zsu-modal')" style="width: 100%; background: transparent; border: 1px solid rgba(255,255,255,0.2); color: rgba(255,255,255,0.8); padding: 12px; border-radius: 14px; font-weight: 700; margin-top: 6px; font-size: 14px; cursor: pointer; transition: 0.2s;">Повернутися до сайту</button>`;
-            document.getElementById('daily-zsu-modal').classList.add('active'); document.body.style.overflow = 'hidden'; localStorage.setItem('last_zsu_alert_date', today);
-        }
-    } catch (e) { console.error("Failed to load daily ZSU alert", e); }
 }
 
 // === ТЕХПІДТРИМКА: звернення → Apps Script (Support.gs) → адміністраторам у Telegram (@Vilnogirsk_bot) ===

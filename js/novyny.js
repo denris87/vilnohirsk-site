@@ -5,16 +5,9 @@
 // Вигляд — css/novyny.css. Дані: alert.yaml (картки), data/smittya.yaml (маршрути), /public/news (сервер «Адмінки ВО»:
 // дописи каналу з міськими хештегами — TAGS у його news.js — та рядки «приватний сектор»; сповіщень про них немає).
 
-function nfOn() { return true; }
-
 // ===== Три частини розділу =====
 // «Надо разделить новости с тг с коммунальными новостями. а то новости города трудно найти»: новини міста — окремо й першими.
-// Лимонний лишився за новинами (він і на плитці), у комунальних — свій колір. Для всіх — перенести в NX_RGB і NX_ICO (js/rozdily.js)
 const NF_KIND = { 'city-news': 'news', 'alert-feed': 'communal' }; // частина → які картки alert.yaml у ній
-if (typeof NX_RGB !== 'undefined') {
-  NX_RGB['city-news'] = NX_RGB['alert-feed']; NX_RGB['alert-feed'] = '0,225,255';
-  NX_ICO['city-news'] = 'news'; NX_ICO['alert-feed'] = 'wrench';
-}
 // Кличе app.js, коли його власні списки вже готові (як і rbJoin)
 function nfJoin() {
   if (!NF) return;
@@ -270,7 +263,7 @@ function nfTextHtml(text) {
 }
 
 // ===== Новини міста =====
-if (typeof OG_VIEWS !== 'undefined') {
+if (typeof OG_VIEWS !== 'undefined' && typeof NX_RGB !== 'undefined') {
   OG_COLORS.news = NX_RGB['city-news'];
   OG_VIEWS.news = item => ({
     color: 'news', photos: item.photos, cls: 'og-wf', title: item.title, under: '', price: '', text: nfTextHtml(item.text), facts: '', calls: '',

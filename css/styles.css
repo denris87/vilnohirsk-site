@@ -29,35 +29,12 @@ body{color:var(--text-main);font-family:-apple-system,BlinkMacSystemFont,"SF Pro
 @keyframes zsuAura{0%,100%{box-shadow:0 0 14px rgba(255,215,0,0.35),0 0 24px rgba(0,87,183,0.3);}50%{box-shadow:0 0 24px rgba(255,215,0,0.8),0 0 38px rgba(0,87,183,0.6);}}
 @keyframes zsuLiveBlink{0%,100%{opacity:0.92;}50%{opacity:1;}}
 @media (prefers-reduced-motion: reduce){.tab-alert.volunteers.has-active-collection,.zsu-live-badge{animation:none;}}
-/* Сітка карток зборів ЗСУ — 2 в ряд на компі та телефоні */
-.zsu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch;}
-.zsu-grid .zsu-card{margin-bottom:0 !important;padding:14px 12px !important;border-radius:16px !important;min-width:0 !important;display:flex !important;flex-direction:column !important;}
-.zsu-grid .zsu-card-header{gap:8px !important;margin-bottom:8px !important;padding-right:0 !important;}
-.zsu-grid .zsu-card-title{font-size:12.5px !important;line-height:1.25 !important;min-height:2.5em;word-break:break-word;}
-.zsu-grid .zsu-card-desc{font-size:11px !important;line-height:1.45 !important;margin-bottom:8px !important;min-height:5.8em !important;word-break:break-word;}
-.zsu-grid .zsu-card-progress{margin-top:8px !important;margin-bottom:4px !important;}
-.zsu-grid .zsu-progress-labels{font-size:9.5px !important;flex-wrap:wrap;gap:2px;margin-bottom:4px !important;}
-.zsu-grid .zsu-card-reqs{margin-top:auto !important;padding-top:10px !important;}
-.zsu-grid .zsu-card-reqs-title{font-size:9px !important;margin-bottom:6px !important;letter-spacing:0.5px !important;}
-.zsu-grid .zsu-req-jar{padding:11px 10px !important;margin-bottom:6px !important;text-align:center !important;}
-.zsu-grid .zsu-req-jar-label{justify-content:center !important;margin-bottom:0 !important;gap:6px !important;}
-.zsu-grid .zsu-req-jar-label > span:last-child{font-size:11px !important;color:var(--time-green) !important;font-weight:800 !important;letter-spacing:0.3px !important;}
-.zsu-grid .zsu-req-jar-url{display:none !important;}
-.zsu-grid .zsu-req-card{padding:11px 10px !important;}
-.zsu-grid .zsu-req-card-label{margin-bottom:6px !important;justify-content:center !important;}
-.zsu-grid .zsu-req-card-num{font-size:12px !important;letter-spacing:0 !important;margin-bottom:8px !important;}
-.zsu-grid .zsu-req-card-btn{padding:7px !important;font-size:10px !important;}
-@media (max-width:380px){.zsu-grid{grid-template-columns:1fr;gap:8px;}}
 .tab-alert.promos{color:#ff9f43;border-bottom:3px solid #ff9f43;background:linear-gradient(145deg,rgba(255,159,67,0.15),rgba(10,15,30,0.95))} .tab-alert.promos.active{background:rgba(255,159,67,0.3);box-shadow:0 0 15px rgba(255,159,67,0.6);color:#fff}
 @keyframes neonPulse{0%{box-shadow:0 0 5px rgba(255,51,102,0.1)}100%{box-shadow:0 0 12px rgba(255,51,102,0.5)}}
 @keyframes pulseAlert { 0% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.9); } 70% { box-shadow: 0 0 0 8px rgba(255, 0, 0, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0); } }
 .carousel-wrapper{width:100%;position:relative}.carousel-container{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:15px;scrollbar-width:none;-ms-overflow-style:none;scroll-behavior:smooth;padding-bottom:5px;align-items:center}.carousel-container::-webkit-scrollbar{display:none}
 .alert-item{position:relative;background:rgba(41,128,185,0.3);border:1px solid rgba(116,185,255,0.2);border-radius:12px;padding:15px;flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;box-sizing:border-box;max-height:55vh;overflow-y:auto;}
-.alert-kind-badge{position:absolute;top:8px;right:8px;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;border-radius:8px;z-index:5;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,0.3);}
-.alert-kind-badge.communal{background:rgba(255,204,0,0.18);border:1px solid rgba(255,204,0,0.45);}
-.alert-kind-badge.news{background:rgba(0,255,156,0.16);border:1px solid rgba(0,255,156,0.4);}
 .alert-item::-webkit-scrollbar { width: 4px; } .alert-item::-webkit-scrollbar-track { background: transparent; } .alert-item::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
-.alert-card-title{font-size:15px;font-weight:700;margin-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:8px} .alert-card-text{font-size:14px;font-weight:500;line-height:1.5;text-align:left;color:rgba(255,255,255,0.9);}
 .alert-empty{text-align:center;font-size:13px;color:rgba(255,255,255,0.5);padding:15px;font-weight:600}
 .carousel-dots{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:10px} .carousel-dot{width:8px;height:8px;border-radius:50%;transition:background 0.3s,transform 0.3s} .carousel-dot.active{transform:scale(1.3)}
 .top-row{display:flex;flex-direction:row;justify-content:space-between;gap:12px;width:100%}
@@ -284,9 +261,8 @@ button.sv2-tab:focus-visible{outline:2px solid #38bdf8;outline-offset:2px;}
 @keyframes fleaBadgePulse{0%,100%{transform:scale(1);box-shadow:0 0 10px rgba(0,255,156,0.6),0 1px 3px rgba(0,0,0,0.5);}50%{transform:scale(1.08);box-shadow:0 0 18px rgba(0,255,156,1),0 0 28px rgba(0,184,255,0.6),0 1px 3px rgba(0,0,0,0.5);}}
 @media (prefers-reduced-motion: reduce){.estate-live-badge,.flea-live-badge,.estate-live-badge .ef-dot,.flea-live-badge .ef-dot{animation:none;}}
 .events-live-badge{position:absolute;top:-7px;right:-4px;display:inline-flex;align-items:center;gap:3px;background:linear-gradient(135deg,rgba(255,51,102,0.85),rgba(200,40,80,0.85));color:#fff;font-size:8px;font-weight:800;padding:2px 6px;border-radius:7px;letter-spacing:0.2px;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,0.4),0 0 6px rgba(255,51,102,0.35);white-space:nowrap;pointer-events:none;z-index:15;animation:eventsBadgePulse 2.4s ease-in-out infinite;text-shadow:none;}
-.communal-live-badge{position:absolute;top:-7px;right:-4px;display:inline-flex;align-items:center;gap:3px;background:linear-gradient(135deg,rgba(255,204,0,0.9),rgba(230,160,0,0.9));color:#3a2c00;font-size:8px;font-weight:800;padding:2px 6px;border-radius:7px;letter-spacing:0.2px;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,0.4),0 0 6px rgba(255,204,0,0.4);white-space:nowrap;pointer-events:none;z-index:15;animation:badgeSoftPulse 2.4s ease-in-out infinite;text-shadow:none;}
 .promos-live-badge{position:absolute;top:-7px;right:-4px;display:inline-flex;align-items:center;gap:3px;background:linear-gradient(135deg,rgba(255,51,102,0.92),rgba(255,159,67,0.92));color:#fff;font-size:8px;font-weight:800;padding:2px 6px;border-radius:7px;letter-spacing:0.2px;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,0.4),0 0 6px rgba(255,51,102,0.4);white-space:nowrap;pointer-events:none;z-index:15;animation:badgeSoftPulse 2.4s ease-in-out infinite;text-shadow:none;}
-@media (prefers-reduced-motion: reduce){.communal-live-badge,.promos-live-badge{animation:none !important;}}
+@media (prefers-reduced-motion: reduce){.promos-live-badge{animation:none !important;}}
 .events-live-badge .ef-dot{width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 6px #fff;animation:blablaBadgeDot 1s ease-in-out infinite;}
 @keyframes eventsBadgePulse{0%,100%{opacity:0.92;}50%{opacity:1;}}
 @media (prefers-reduced-motion: reduce){.events-live-badge,.events-live-badge .ef-dot{animation:none;}}
@@ -419,8 +395,6 @@ button.sv2-tab:focus-visible{outline:2px solid #38bdf8;outline-offset:2px;}
 }
 
 /* === ВИПРАВЛЕННЯ: дозволяємо виділення тексту в контентних зонах === */
-.alert-card-text,
-.alert-card-title,
 .shop-inner-list,
 .shop-inner-item,
 .pb-tile-title,
@@ -676,34 +650,6 @@ a,
 .jobs-head-dcz{background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.35);color:#38bdf8;}
 .jobs-head-workua{background:rgba(0,255,156,0.05);border:1px solid rgba(0,255,156,0.3);color:var(--time-green);}
 .jobs-head-local{background:rgba(255,204,0,0.05);border:1px solid rgba(255,204,0,0.3);color:var(--highlight-color);}
-
-/* === ВИВІЗ СМІТТЯ === */
-/* Плашка тестового режиму — та сама мова, що «Розділ на обкатці» в довіднику,
-   але в жовтому: тут неточність дорожча, людина винесе сміття не в той час. */
-.sm-beta-note{margin:0 5px 10px;padding:11px 14px;background:linear-gradient(145deg,rgba(255,204,0,0.12),rgba(0,0,0,0.25));border:1px solid rgba(255,204,0,0.38);border-radius:14px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,0.20);}
-.sm-beta-title{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:800;color:#ffcc00;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px;}
-.sm-beta-dot{width:7px;height:7px;border-radius:50%;background:#ffcc00;box-shadow:0 0 8px rgba(255,204,0,0.9);animation:pulseAlert 2s infinite;}
-.sm-beta-text{font-size:11px;font-weight:600;color:rgba(255,255,255,0.8);line-height:1.5;}
-.sm-beta-text a{color:var(--time-green);text-decoration:none;font-weight:800;}
-.sm-updated{text-align:center;font-size:10px;font-weight:600;color:rgba(255,255,255,0.45);margin:2px 0 10px;}
-.sm-found{text-align:center;font-size:11px;font-weight:700;color:rgba(255,255,255,0.7);margin:0 0 10px;}
-.sm-found span{display:block;margin-top:3px;font-size:10px;font-weight:600;color:rgba(255,255,255,0.5);}
-
-.sm-route{margin:0 0 14px;background:rgba(10,20,40,0.4);border:1px solid rgba(255,255,255,0.1);border-radius:14px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.2);}
-.sm-route-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;background:rgba(255,204,0,0.06);border-bottom:1px solid rgba(255,204,0,0.18);}
-.sm-route-name{font-size:12px;font-weight:800;color:#ffcc00;text-transform:uppercase;letter-spacing:0.6px;white-space:nowrap;}
-.sm-span{display:flex;flex-direction:column;align-items:flex-end;font-size:13px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;text-align:right;}
-.sm-span small{font-size:10px;font-weight:700;color:rgba(255,255,255,0.5);}
-.sm-sunday{text-align:center;font-size:11px;font-weight:800;color:#ffcc00;margin:-4px 0 10px;}
-.sm-span-none{font-size:11px;font-weight:600;font-style:italic;color:rgba(255,255,255,0.45);}
-
-.sm-stop{display:grid;grid-template-columns:74px minmax(0,1fr);gap:10px;align-items:baseline;padding:9px 14px;}
-.sm-stop + .sm-stop{border-top:1px solid rgba(255,255,255,0.05);}
-.sm-time b{display:block;font-size:14px;font-weight:800;color:#00ff9c;font-variant-numeric:tabular-nums;letter-spacing:0.3px;}
-.sm-time small{display:block;margin-top:2px;font-size:10px;font-weight:700;color:rgba(255,255,255,0.45);font-variant-numeric:tabular-nums;white-space:nowrap;}
-.sm-time b.sm-notime{color:rgba(255,255,255,0.25);}
-.sm-addr{font-size:12.5px;font-weight:600;color:#f1f5f9;line-height:1.45;word-break:break-word;}
-@media (prefers-reduced-motion: reduce){.sm-beta-dot{animation:none;}}
 
 /* ===== ГОЛОВНА ПЛИТКАМИ («бенто») — клас html.tiles-mode тепер у всіх; стара головна схована ===== */
 .tile-home,.section-bar{display:none}

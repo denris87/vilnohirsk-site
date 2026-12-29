@@ -4,8 +4,6 @@
 // Дані: data/phoenix.yaml. Нове ім'я з active: true — це сповіщення підписникам. Повернувся додому: active: false
 // і returned: "30.12.2026" — лише за згодою рідних.
 
-function fxOn() { return true; }
-
 const FX_BOX = 'phoenix-list-content', FX_TG = 'https://t.me/Anastasia_Krasulia';
 const fxWrite = text => escapeHTML(`${FX_TG}?text=${encodeURIComponent(text)}`); // Telegram відкриється з готовим листом
 let fxItems = null, fxHome = [];     // анкети й ті, хто повернувся; null — ще не завантажились
@@ -56,7 +54,7 @@ function fxDraw() {
 }
 
 // ===== Вікно анкети =====
-if (typeof OG_VIEWS !== 'undefined') {
+if (typeof OG_VIEWS !== 'undefined' && typeof NX_RGB !== 'undefined') {
   OG_COLORS.man = NX_RGB['alert-phoenix'];
   OG_VIEWS.man = x => ({
     color: 'man', photos: x.photos, cls: 'og-wf fx-w', title: x.name, price: '', text: '', foot: '', top: `<span class="og-src">${ogIcon('user')}${x.state}</span>`,

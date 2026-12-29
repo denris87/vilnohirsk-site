@@ -1,4 +1,4 @@
-/* «Новини та комунальний інформер» — ревізія 29.12.2026, поки що бета (?tiles=1): вантажиться лише з нею, js/novyny.js малює.
+/* «Новини та комунальний інформер» — ревізія 29.12.2026, для всіх. Малює js/novyny.js.
    Картки служб — стовпчиками, новини міста — картками зі знімком, «Вивіз сміття» — відповідь на адресу й шторки маршрутів.
    Зелений — час, жовтий — змінений час, червоний — вивозу не буде. Без :is(), inset і проміжків у flex — старі айфони. */
 
@@ -38,7 +38,6 @@ html.neon .nf-n .og-cs .og-name{-webkit-line-clamp:5}
 .nf-tg .og-i{width:19px;height:19px;margin-right:8px}
 
 /* ===== Вивіз сміття ===== */
-#garbage-tab .sm-beta-note{display:none}
 html.neon #garbage-tab .pb-search-container{padding-top:3px}
 html.neon .nf-day,html.neon .nf-a{margin:3px 0 13px;padding:13px 15px 14px;border:1.5px solid rgba(var(--rgb),0.78);border-radius:20px;background:radial-gradient(150px 110px at 0 0,rgba(var(--rgb),0.26),transparent),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.13),0 0 18px rgba(var(--rgb),0.36);color:#fff}
 html.neon .nf-ln{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;padding:8px 0 0;font-size:16px;line-height:1.35}

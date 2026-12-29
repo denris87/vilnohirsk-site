@@ -96,18 +96,18 @@ document.addEventListener('touchend', function(e){
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js" integrity="sha384-+pxiN6T7yvpryuJmE1gM9PX7yQit15auDb+ZwwvJOd/4be2Cie5/IuVXgQb/S9du" crossorigin="anonymous" defer></script>
-<link rel="stylesheet" href="./css/styles.css?v=20261229um">
+<link rel="stylesheet" href="./css/styles.css?v=20261229ub">
 <link rel="stylesheet" href="./css/problems.css?v=20261223pb">
-<link rel="stylesheet" href="./css/komunalni.css?v=20261229kz">
+<link rel="stylesheet" href="./css/komunalni.css?v=20261229ub">
 <link rel="stylesheet" href="./css/kvartplata.css?v=20261227kv">
 <link rel="stylesheet" href="./css/ogoloshennya.css?v=20261227tk">
 <link rel="stylesheet" href="./css/neon.css?v=20261227vr">
-<link rel="stylesheet" href="./css/rozdily.css?v=20261229ze">
+<link rel="stylesheet" href="./css/rozdily.css?v=20261229ub">
 <link rel="stylesheet" href="./css/kabinet.css?v=20261227tk">
 <script>/* «Бонуси» за звернення — поки що лише в беті (?tiles=1): решта відвідувачів цих файлів не вантажить */(function(d){if(!d.documentElement.classList.contains('beta-mode'))return;var v='?v=20261229ky',l=d.createElement('link');l.rel='stylesheet';l.href='./css/bonusy.css'+v;d.head.appendChild(l);d.addEventListener('DOMContentLoaded',function(){var s=d.createElement('script');s.src='./js/bonusy.js'+v;d.body.appendChild(s)})})(document);</script>
-<link rel="stylesheet" href="./css/novyny.css?v=20261229ng">
-<link rel="stylesheet" href="./css/dopomoha.css?v=20261229zt">
-<link rel="stylesheet" href="./css/fenix.css?v=20261229fx">
+<link rel="stylesheet" href="./css/novyny.css?v=20261229ub">
+<link rel="stylesheet" href="./css/dopomoha.css?v=20261229ub">
+<link rel="stylesheet" href="./css/fenix.css?v=20261229ub">
 </head>
 <body>
 <!-- Невидимий заголовок H1 для SEO -->
@@ -525,10 +525,6 @@ document.addEventListener('touchend', function(e){
           <div id="city-guide-list-content" style="padding-top: 5px;"><div class="empty-msg">Завантаження довідника...</div></div>
         </div>
         <div id="garbage-tab" class="content-section">
-          <div class="sm-beta-note">
-            <div class="sm-beta-title"><span class="sm-beta-dot"></span>Тестовий графік</div>
-            <div class="sm-beta-text">Розділ щойно запустили, і графік зараз коригується: маршрути та час ще можуть змінюватися. Помітили, що машина приїжджає інакше? Напишіть нам у <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a> — так графік швидше стане точним.</div>
-          </div>
           <div class="pb-search-container"><input type="search" id="sm-search" placeholder="🔍 Ваша вулиця та номер будинку..." class="form-input" autocomplete="off" aria-label="Пошук адреси в графіку вивозу сміття" style="border-radius: 20px; font-weight: 600; padding: 14px 20px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);" oninput="filterGarbage()"></div>
           <div id="garbage-list-content"><div class="empty-msg">Завантаження графіка...</div></div>
         </div>
@@ -603,16 +599,16 @@ document.addEventListener('touchend', function(e){
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-messaging-compat.js" defer></script>
 <script src="./js/ogoloshennya.js?v=20261227tk" defer></script>
-<script src="./js/rozdily.js?v=20261229ky" defer></script>
+<script src="./js/rozdily.js?v=20261229ub" defer></script>
 <!-- «Новини», «Допомога ЗСУ», «ФЕНІКС» — перед app.js: він віддає їм малювання -->
-<script src="./js/novyny.js?v=20261229vs" defer></script>
-<script src="./js/dopomoha.js?v=20261229vs" defer></script>
-<script src="./js/fenix.js?v=20261229vs" defer></script>
+<script src="./js/novyny.js?v=20261229ub" defer></script>
+<script src="./js/dopomoha.js?v=20261229ub" defer></script>
+<script src="./js/fenix.js?v=20261229ub" defer></script>
 <script src="./js/kabinet.js?v=20261229ky" defer></script>
 <script src="./js/robota.js?v=20261227tk" defer></script>
-<script src="./js/app.js?v=20261229fx" defer></script>
+<script src="./js/app.js?v=20261229ub" defer></script>
 <script src="./js/problems.js?v=20261229ky" defer></script>
-<script src="./js/kvartplata.js?v=20261229ky" defer></script>
-<script src="./js/komunalni.js?v=20261229vs" defer></script>
+<script src="./js/kvartplata.js?v=20261229ub" defer></script>
+<script src="./js/komunalni.js?v=20261229ub" defer></script>
 </body>
 </html>

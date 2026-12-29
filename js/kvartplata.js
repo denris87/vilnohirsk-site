@@ -46,10 +46,10 @@ function kvQuery(raw) {
 }
 // Російські назви — лише з трьох літер: інакше «с» знаходило б і «Будівельників» (Строителей)
 function kvStreets(q) { return kvData.streets.filter(st => q.words.every(w => st.find.concat(w.length > 2 ? st.also : []).some(f => f.indexOf(w) === 0))); }
-// «55/57» — і за другим числом, якщо будинку саме з таким номером на вулиці немає (поки що в беті, як і три спроби нижче)
+// «55/57» — і за другим числом, якщо будинку саме з таким номером на вулиці немає
 function kvHouses(st, q) {
   const own = st.houses.filter(h => h.find.indexOf(q.house) === 0);
-  return own.length || !(typeof KU_NEW !== 'undefined' && KU_NEW) ? own : st.houses.filter(h => h.find.split('/').slice(1).some(no => no.indexOf(q.house) === 0));
+  return own.length ? own : st.houses.filter(h => h.find.split('/').slice(1).some(no => no.indexOf(q.house) === 0));
 }
 
 // ---- Розмітка ----

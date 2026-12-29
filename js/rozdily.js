@@ -49,14 +49,14 @@ if (typeof OG_ICONS !== 'undefined') Object.assign(OG_ICONS, {
 // зеленими й червоними. «Тривога» міняє колір шапки сама
 const NX_RGB = {
   trains: '56,189,248', 'long-trains': '180,140,255', buses: '205,245,150', blablacar: '43,255,126', 'problems-tab': '255,138,61', 'map-tab': '63,205,180',
-  'alert-feed': '255,243,80', 'garbage-tab': '122,223,92', 'utilities-tab': '64,190,255', 'alert-volunteers': '91,141,255', 'alert-phoenix': '255,77,77', 'air-alarm': '46,229,157',
+  'city-news': '255,243,80', 'alert-feed': '0,225,255', 'garbage-tab': '122,223,92', 'utilities-tab': '64,190,255', 'alert-volunteers': '91,141,255', 'alert-phoenix': '255,77,77', 'air-alarm': '46,229,157',
   'estate-tab': '0,255,234', 'flea-market-tab': '255,217,143', 'lost-found-tab': '240,165,255', 'jobs-tab': '224,86,253', 'seek-tab': '140,255,210', 'shopping-tab': '166,242,48', 'alert-promos': '255,138,122',
   'alert-events': '255,79,168', 'alert-gallery': '168,228,255', 'city-guide-tab': '233,221,176', support: '201,190,255', donate: '255,176,208',
   cabinet: '232,240,255', 'cab-push': '255,212,0', 'cab-ads': '0,255,234', 'cab-fav': '255,107,130', 'cab-me': '203,116,255', 'cab-support': '201,190,255', 'cab-mytrains': '56,189,248'
 };
 // Значок частини розділу в перемикачі вгорі («Потяги | Автобуси»)
 const NX_ICO = {
-  'long-trains': 'train', buses: 'bus', 'alert-feed': 'news', 'garbage-tab': 'bin', 'estate-tab': 'home', 'flea-market-tab': 'box', 'lost-found-tab': 'search',
+  'long-trains': 'train', buses: 'bus', 'city-news': 'news', 'alert-feed': 'wrench', 'garbage-tab': 'bin', 'estate-tab': 'home', 'flea-market-tab': 'box', 'lost-found-tab': 'search',
   'shopping-tab': 'bag', 'alert-promos': 'tag', 'alert-events': 'ticket', 'alert-gallery': 'photo', 'city-guide-tab': 'phone', 'map-tab': 'pin'
 };
 // Теми сповіщень у кабінеті
@@ -95,14 +95,7 @@ function nxFirm(text) {
   return (f ? `<span class="nx-full">${escapeHTML(head)}</span><span class="nx-short">${f[1]}</span>` : '') + nxSoft(escapeHTML(text.slice(head.length)));
 }
 
-// ---- Новини, афіші, фото міста ----
-function nxFeedHtml(items) {
-  if (!items.length) return nxEmpty('news', 'Актуальних повідомлень немає');
-  return `<div class="nb-list">${items.map(i => {
-    const com = i._kind === 'communal';
-    return `<article class="nb nb-news" style="--rgb:${NX_RGB['alert-feed']}"><span class="og-src">${ogIcon(com ? 'wrench' : 'news')}${com ? 'Комунальне' : 'Новина'}</span>${i.title ? `<h3>${escapeHTML(i.title)}${i.isNewItem ? NEW_BADGE_HTML : ''}</h3>` : ''}${i.text ? `<div class="og-text">${nl2brWithBold(String(i.text).trim())}</div>` : ''}</article>`;
-  }).join('')}</div>`;
-}
+// ---- Афіші, фото міста ----
 function nxEventsHtml(items) {
   if (!items.length) return nxEmpty('ticket', 'Афіш поки немає');
   return `<div class="nb-list nb-two nb-posters">${items.map((x, i) => `<button type="button" class="nb-poster" onclick="openImageModal(windowEventImages, ${i}, event)" aria-label="Збільшити афішу ${i + 1} з ${items.length}">${ogIcon('ticket')}<img class="og-bg" alt="" src="${escapeHTML(getDriveImageUrl(x.photo || x.image || x.url))}" loading="lazy" decoding="async"><img alt="Афіша" src="${escapeHTML(getDriveImageUrl(x.photo || x.image || x.url))}"${i ? ' loading="lazy"' : ''} decoding="async">${x.isNewItem ? '<b class="nb-dot" title="Нове"></b>' : ''}</button>`).join('')}</div>`;
@@ -140,41 +133,8 @@ function nxLostView(item) {
 
 // ---- Допомога ЗСУ ----
 const NX_FLAG = '<i class="nb-flag" role="img" aria-label="Прапор України"></i>';
-function nxZsuHtml(items) {
-  const num = v => parseInt(String(v == null ? '' : v).replace(/\D/g, ''), 10) || 0, sum = v => v.toLocaleString('uk-UA') + ' ₴';
-  return `<div class="nb-list">${items.map((x, i) => {
-    const jar = /^https?:\/\//i.test(ogClean(x.jar_url)) ? ogClean(x.jar_url) : '', card = ogClean(x.card_number), got = num(x.collected), goal = num(x.goal);
-    const pct = goal > 0 ? Math.min(Math.round(got / goal * 100), 100) : 0;
-    return `<article class="nb nb-zsu"><h3>${ogIcon('heart')}<span>${escapeHTML(x.title || 'ЗБІР НА ЗСУ')}${x.isNewItem ? NEW_BADGE_HTML : ''}</span></h3>
-      <div class="og-text">${x.description ? nl2br(ogClean(x.description)) : 'Підтримайте наших захисників!'}</div>
-      ${goal > 0 ? `<div class="nb-bar" role="img" aria-label="Зібрано ${pct}%"><i style="width:${pct}%"></i></div><div class="nb-sum"><span>Зібрано: <b>${sum(got)}</b></span><span>Ціль: ${sum(goal)}</span></div>` : ''}
-      <div class="nb-cap">Реквізити для допомоги:</div>
-      ${jar ? `<a class="nb-req" href="${escapeHTML(jar)}" target="_blank" rel="noopener">${ogIcon('gift')}<span><small>Посилання на Банку</small><b>${escapeHTML(jar.replace(/^https?:\/\//i, ''))}</b></span>${ogIcon('out')}</a>` : ''}
-      ${card ? `<div class="nb-req">${ogIcon('card')}<span><small>Номер картки</small><b id="nx-card-${i}">${escapeHTML(card)}</b></span></div><button type="button" class="nb-btn" onclick="copyToClipboardBtn('${card.replace(/[^A-Za-z0-9]/g, '')}', this)">${ogIcon('copy')}Копіювати номер</button>` : ''}
-    </article>`;
-  }).join('')}</div>`;
-}
 const NX_ZSU_ASK = `<div class="nb-ask">Ви волонтер? Маєте офіційний збір?<br>Напишіть нам у Telegram: ${NX_TG}</div><div class="nb-glory">Слава Україні! ${NX_FLAG}</div>`;
-const nxZsuEmpty = () => `<div class="nb nb-zsu0"><div class="nb-hearts">${ogIcon('heart')}${ogIcon('heart')}</div><h3>Активних зборів зараз немає</h3>${NX_ZSU_ASK}</div>`;
 const nxZsuFail = () => `<div class="nb nb-zsu0" style="--rgb:255,77,77">${ogIcon('alert')}<h3>Не вдалося завантажити збори</h3><p>Перевірте інтернет і спробуйте ще раз:</p><button type="button" class="nb-btn" onclick="loadVolunteersData({forceRefresh:true})">${ogIcon('refresh')}Спробувати ще раз</button>${NX_ZSU_ASK}</div>`;
-
-// ---- ФЕНІКС: спокійно — тонка рамка, без мерехтіння; фото цілком, не обрізане ----
-// Підпис і дата — як у звичайній версії: у полоні без дати — «Статус: У полоні»
-function phoenixDate(x, view) {
-  const v = String(x.date_missing == null ? '' : x.date_missing).trim();
-  return view === PHOENIX_VIEWS.captive && !/\d/.test(v) ? ['Статус:', 'У полоні'] : [view.dateLabel, v || '-'];
-}
-function nxPhoenixGroup(items, view, withHead) {
-  if (!items || !items.length) return '';
-  const rgb = NX_RGB['alert-phoenix'];
-  const head = withHead ? `<div class="nb-head" style="--rgb:${rgb}"><b>${escapeHTML(view.groupTitle)} · ${items.length}</b>${view.groupSub ? `<span>${escapeHTML(view.groupSub)}</span>` : ''}</div>` : '';
-  return head + `<div class="nb-people">${items.filter(Boolean).map(x => {
-    const photos = Array.isArray(x.photos) ? x.photos.filter(Boolean).map(getDriveImageUrl) : [], n = photos.length, date = phoenixDate(x, view);
-    const pic = n ? `<button type="button" class="nb-face" onclick="openImageModal(JSON.parse(decodeURIComponent('${packForAttr(photos)}')), 0, event)" aria-label="Збільшити фото: ${escapeHTML(x.name)}">${ogIcon('user')}<img class="og-bg" alt="" src="${escapeHTML(photos[0])}" loading="lazy" decoding="async"><img alt="" src="${escapeHTML(photos[0])}" loading="lazy" decoding="async">${n > 1 ? `<span class="og-count">${ogIcon('photo')}${n}</span>` : ''}</button>`
-      : `<div class="nb-face">${ogIcon('user')}<small>Фото відсутнє</small></div>`;
-    return `<article class="nb nb-man" style="--rgb:${rgb}">${pic}<div class="nb-man-b"><span class="og-src">${escapeHTML(view.ribbon)}</span><h3>${escapeHTML(ogClean(x.name).replace(/\s+/g, ' '))}${x.isNewItem ? NEW_BADGE_HTML : ''}</h3>${x.callsign ? `<span class="nb-sign">Позивний: «${escapeHTML(x.callsign)}»</span>` : ''}<dl><dt>Народився:</dt><dd>${escapeHTML(x.dob || '-')}</dd><dt>${escapeHTML(date[0])}</dt><dd>${escapeHTML(date[1])}</dd></dl></div></article>`;
-  }).join('')}</div>`;
-}
 
 // ---- Незмінні частини розділів: кнопки «Додати…», пояснення, пошук — ті самі слова без емодзі ----
 // Вікна поверх сторінки (техпідтримка, банка, інструкція для iPhone, відписка): ті самі слова, рамка й сяйво
@@ -193,15 +153,6 @@ function nxWin(el, rgb, icon) {
     t.data = t.data.replace(/^(\s*)\p{Extended_Pictographic}\uFE0F?\s*/u, '$1').replace(/\s*\p{Extended_Pictographic}\uFE0F?(\s*)$/u, '$1');
   });
 }
-// Щоденне вікно «Активний збір»: коротко — назва, скільки зібрано, банка
-function nxZsuDaily(word, items) {
-  const num = v => parseInt(String(v == null ? '' : v).replace(/\D/g, ''), 10) || 0, sum = v => v.toLocaleString('uk-UA') + ' ₴';
-  return `<h3 class="form-title">${ogIcon('heart')}<span>${escapeHTML(word.charAt(0) + word.slice(1).toLowerCase())}</span></h3><div class="nb-scroll">${items.map(x => {
-    const jar = /^https?:\/\//i.test(ogClean(x.jar_url)) ? ogClean(x.jar_url) : '', got = num(x.collected), goal = num(x.goal), pct = goal > 0 ? Math.min(Math.round(got / goal * 100), 100) : 0;
-    return `<article class="nb"><h3>${escapeHTML(x.title || 'ЗБІР НА ЗСУ')}</h3>${x.description ? `<div class="og-text">${nl2br(ogClean(x.description))}</div>` : ''}${goal > 0 ? `<div class="nb-bar" role="img" aria-label="Зібрано ${pct}%"><i style="width:${pct}%"></i></div><div class="nb-sum"><span>Зібрано: <b>${sum(got)}</b></span><span>Ціль: ${sum(goal)}</span></div>` : ''}${jar ? `<a class="nb-pay" href="${escapeHTML(jar)}" target="_blank" rel="noopener">${ogIcon('gift')}Підтримати банку</a>` : ''}</article>`;
-  }).join('')}</div><button type="button" class="nb-btn" onclick="closeModalForm(null, 'daily-zsu-modal')">Повернутися до сайту</button>`;
-}
-
 function nxStatic() {
   const $ = s => document.querySelector(s);
   const put = (s, html) => { const el = $(s); if (el) { el.removeAttribute('style'); el.innerHTML = html; } return el; };
@@ -216,7 +167,6 @@ function nxStatic() {
   put('#alert-volunteers>div:first-child', `<div class="nb-note">Тут публікуються перевірені збори від місцевих волонтерів. Підтримуйте ЗСУ! ${NX_FLAG}</div>`);
   put('#alert-promos>div:first-child', `<div class="nb nb-tip">Бажаєте додати гарячу акцію вашого закладу?<br>Пишіть нам у Telegram: ${NX_TG}</div>`);
   put('#alert-promos>div:nth-child(2)', '<div class="nb-note">Гарячі знижки та пропозиції нашого міста</div>');
-  put('#alert-phoenix>div:first-child', '<div class="nb nb-tip">Інформація про зниклих безвісти героїв нашого міста (зі згоди рідних).<br>Для розміщення анкети пишіть: <a href="https://t.me/Anastasia_Krasulia" target="_blank" rel="noopener">@Anastasia_Krasulia</a></div>');
   put('#phoenix-search-box .phoenix-search-ico', ogIcon('search'));
   put('#city-guide-tab .pb-report-note', `Номер не відповідає або людина більше не надає цю послугу? Напишіть нам у ${NX_TG} і <b>обовʼязково вкажіть сам номер</b> — так ми знайдемо його в базі та виправимо швидше.`);
   // Форми подачі: колір свого розділу, ті самі слова без емодзі

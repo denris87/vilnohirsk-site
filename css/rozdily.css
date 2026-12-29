@@ -228,23 +228,10 @@ html.neon .nb-dot{position:absolute;top:10px;right:10px;width:13px;height:13px;b
 
 /* ===== Допомога ЗСУ ===== */
 html.neon .nb-flag{display:inline-block;width:20px;height:14px;border-radius:3px;background:linear-gradient(#2f8bff 50%,#ffd500 50%);box-shadow:0 0 8px rgba(255,213,0,0.55);vertical-align:-1px}
-html.neon .nb-zsu h3{display:flex;align-items:flex-start;gap:9px;font-size:20px}
-html.neon .nb-zsu h3>.og-i{margin-top:0.06em}
-html.neon .nb-zsu .og-text{margin-top:12px;padding-top:12px}
 html.neon .nb-bar{height:14px;margin-top:15px;overflow:hidden;border:1px solid rgba(var(--rgb),0.6);border-radius:8px;background:#0a1322}
 html.neon .nb-bar>i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#2f8bff,#ffd500);box-shadow:0 0 12px rgba(255,213,0,0.7)}
-html.neon .nb-sum{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:8px;font-size:14.5px;font-weight:600;font-variant-numeric:tabular-nums}
-html.neon .nb-sum b{color:#3dff9a}
-html.neon .nb-cap{margin:16px 0 8px;font-size:14px;font-weight:700;color:rgba(255,255,255,0.8)}
-html.neon .nb-req{display:flex;align-items:center;gap:12px;margin-top:9px;padding:11px 13px;border:1px solid rgba(var(--rgb),0.42);border-radius:15px;background:rgba(255,255,255,0.045);color:#fff;text-decoration:none}
-html.neon .nb-req span{flex:1;min-width:0}
-html.neon .nb-req small{display:block;font-size:13px;font-weight:600;color:rgba(255,255,255,0.74)}
-html.neon .nb-req b{display:block;margin-top:2px;font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 html.neon .nb-zsu0{display:flex;flex-direction:column;align-items:center;gap:12px;margin:3px 0 14px;padding:24px 16px 20px;text-align:center}
 html.neon .nb-zsu0>.og-i{width:38px;height:38px;stroke-width:1.6}
-html.neon .nb-hearts{display:flex;gap:8px}
-html.neon .nb-hearts .og-i{width:38px;height:38px;stroke-width:1.8}
-html.neon .nb-hearts .og-i+.og-i{color:#ffd500;filter:drop-shadow(0 0 6px rgba(255,213,0,0.85))}
 html.neon .nb-ask{padding-top:12px;border-top:1px solid rgba(var(--rgb),0.32);font-size:14.5px;line-height:1.5;color:rgba(255,255,255,0.88)}
 html.neon .nb-glory{font-size:16px;font-weight:800}
 
@@ -286,31 +273,15 @@ html.neon .phoenix-nores-title{font-size:17px}
 html.neon .phoenix-nores-sub{font-size:14px;color:rgba(255,255,255,0.8)}
 html.neon .phoenix-nores-btn{min-height:46px;font-size:15px}
 
-/* ===== Вивіз сміття ===== */
-html.neon .sm-beta-note,html.neon .pb-beta-note{margin:3px 0 12px;padding:13px 15px;border:1.5px solid rgba(var(--rgb),0.7);border-radius:20px;background:radial-gradient(150px 110px at 0 0,rgba(var(--rgb),0.22),transparent),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.11),0 0 15px rgba(var(--rgb),0.3)}
-html.neon .sm-beta-title,html.neon .pb-beta-title{font-size:16px;letter-spacing:0;text-transform:none;color:rgb(var(--rgb))}
-html.neon .sm-beta-dot,html.neon .pb-beta-dot{background:rgb(var(--rgb));box-shadow:0 0 9px rgba(var(--rgb),0.95);animation:none}
-html.neon .sm-beta-text,html.neon .pb-beta-text{font-size:14px;font-weight:500;color:rgba(255,255,255,0.88)}
-html.neon .sm-beta-text a,html.neon .pb-report-note a{color:#3dff9a}
+/* ===== Плашка «на обкатці», поле пошуку ===== */
+html.neon .pb-beta-note{margin:3px 0 12px;padding:13px 15px;border:1.5px solid rgba(var(--rgb),0.7);border-radius:20px;background:radial-gradient(150px 110px at 0 0,rgba(var(--rgb),0.22),transparent),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.11),0 0 15px rgba(var(--rgb),0.3)}
+html.neon .pb-beta-title{font-size:16px;letter-spacing:0;text-transform:none;color:rgb(var(--rgb))}
+html.neon .pb-beta-dot{background:rgb(var(--rgb));box-shadow:0 0 9px rgba(var(--rgb),0.95);animation:none}
+html.neon .pb-beta-text{font-size:14px;font-weight:500;color:rgba(255,255,255,0.88)}
+html.neon .pb-report-note a{color:#3dff9a}
 html.neon .pb-search-container>.og-i{position:absolute;left:16px;top:50%;width:20px;height:20px;margin-top:-10px;color:rgb(var(--sec));filter:drop-shadow(0 0 5px rgba(var(--sec),0.85));pointer-events:none}
 html.neon .pb-search-container .form-input{min-height:50px;padding:10px 16px 10px 46px;border:1.5px solid rgba(var(--sec),0.7);border-radius:16px;background-color:#0f1c33;box-shadow:0 0 14px rgba(var(--sec),0.26);font-size:16px;font-weight:600}
 html.neon .pb-search-container .form-input::placeholder{color:rgba(255,255,255,0.62)}
-html.neon .sm-updated{font-size:13px;color:rgba(255,255,255,0.7)}
-html.neon .sm-found{font-size:14px;color:rgba(255,255,255,0.86)}
-html.neon .sm-found span{font-size:13px;color:rgba(255,255,255,0.72)}
-html.neon .sm-sunday{font-size:14px;color:rgb(var(--sec))}
-html.neon .sm-route{--rgb:var(--sec);margin-bottom:14px;border:1.5px solid rgba(var(--rgb),0.7);border-radius:20px;background:#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.11),0 0 15px rgba(var(--rgb),0.3)}
-html.neon .sm-route-head{padding:13px 15px;border-bottom:1px solid rgba(var(--rgb),0.4);background:radial-gradient(170px 100px at 0 0,rgba(var(--rgb),0.26),transparent)}
-html.neon .sm-route-name{font-size:17px;letter-spacing:0;text-transform:none;color:rgb(var(--sec));text-shadow:0 0 12px rgba(var(--rgb),0.6)}
-html.neon .sm-span{font-size:16px}
-html.neon .sm-span small{font-size:12.5px;color:rgba(255,255,255,0.72)}
-html.neon .sm-span-none{font-size:13.5px;color:rgba(255,255,255,0.7)}
-html.neon .sm-stop{grid-template-columns:82px minmax(0,1fr);padding:11px 15px}
-html.neon .sm-stop+.sm-stop{border-top-color:rgba(255,255,255,0.1)}
-html.neon .sm-time b{font-size:18px;color:#3dff9a;text-shadow:0 0 12px rgba(0,255,128,0.45)}
-html.neon .sm-time b.sm-notime{color:rgba(255,255,255,0.5);text-shadow:none}
-html.neon .sm-time small{font-size:12.5px;color:rgba(255,255,255,0.7)}
-html.neon .sm-addr{font-size:15px;color:#fff}
 
 /* ===== Міський довідник ===== */
 html.neon .pb-report-note{margin:0 0 12px;padding:12px 14px;border:1px solid rgba(var(--sec),0.5);border-radius:17px;background:#0f1c33;font-size:14px;font-weight:500;color:rgba(255,255,255,0.88)}
@@ -512,8 +483,6 @@ html.neon .nb-win .nb-scroll{display:grid;gap:12px;max-height:60vh;margin:0 -8px
 html.neon .nb-win .nb-scroll .nb{margin:0;background:#0a1425}
 html.neon .nb-win .nb-scroll h3{margin:0;font-size:18px;line-height:1.3}
 html.neon .nb-win .nb-scroll .og-text{max-height:132px;margin-top:10px;padding-top:10px;overflow-y:auto;font-size:15px}
-html.neon .nb-pay{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;margin-top:13px;border-radius:15px;background:#fff;box-shadow:0 0 18px rgba(255,255,255,0.3);color:#0b1220;font-size:17px;font-weight:800;text-decoration:none}
-html.neon .nb-pay .og-i{width:22px;height:22px;color:#0b1220;filter:none}
 html.neon .nb-win>.custom-modal-box>div>.nb-btn{width:100%;margin-top:4px}
 
 /* Інструкція для iPhone й відписка зібрані з рядкових стилів — підростають лише літери */
@@ -614,15 +583,6 @@ html.neon .nx-short{display:none}
   html.neon .nb-tip{margin-bottom:11px;padding:10px 12px;font-size:13px}
   html.neon .nb-news h3{font-size:16px}
   html.neon .nb-news .og-text{margin-top:9px;padding-top:9px;font-size:15px;line-height:1.5}
-  html.neon .sm-beta-note{margin-bottom:10px;padding:10px 13px;border-radius:16px}
-  html.neon .sm-beta-title{font-size:15px}
-  html.neon .sm-beta-text{font-size:13px}
-  html.neon .sm-route{margin-bottom:11px;border-radius:16px}
-  html.neon .sm-route-head{padding:9px 13px}
-  html.neon .sm-route-name,html.neon .sm-span{font-size:15px}
-  html.neon .sm-stop{grid-template-columns:62px minmax(0,1fr);padding:7px 13px}
-  html.neon .sm-time b{font-size:16px}
-  html.neon .sm-addr{font-size:14px}
 }
 /* Вужчі телефони: номер на кнопці — без слухавки, щоб був в один рядок; у ФЕНІКСІ дата поруч із підписом, а де не вміщається — під ним */
 @media (min-width:340px) and (max-width:374px){
