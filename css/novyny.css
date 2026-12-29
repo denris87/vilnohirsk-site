@@ -4,6 +4,7 @@
 
 /* ===== Картки комунальних служб ===== */
 html.neon .nf-p,html.neon .nf-c .nf-p{margin:9px 0 0;font-size:15px;font-weight:500;line-height:1.5;color:rgba(255,255,255,0.84);overflow-wrap:break-word}
+html.neon .nf-c>h3:first-child{margin-top:0}
 html.neon .nf-c .og-text p{margin:0}
 html.neon .nf-c .og-text p+p{margin-top:10px}
 html.neon .nf-d{margin-top:13px;padding-top:12px;border-top:1px solid rgba(var(--rgb),0.34)}
@@ -27,12 +28,9 @@ html.neon .nf-gt .nf-row span{font-weight:600;color:#fff}
 html.neon .nf-sub{margin-top:8px;font-size:14px;font-weight:800;color:rgba(255,255,255,0.78)}
 
 /* ===== Новини міста ===== */
-html.neon .nf-h{display:flex;align-items:center;margin:8px 2px 9px;font-size:19px;font-weight:800;line-height:1.25;color:#fff}
-html.neon .nf-h .og-i{flex:0 0 auto;width:23px;height:23px;margin-right:9px;color:rgb(var(--sec));filter:drop-shadow(0 0 5px rgba(var(--sec),0.85))}
 html.neon .nf-n.og-g{gap:12px 10px;padding-bottom:12px}
 html.neon .nf-n .og-cs .og-name{-webkit-line-clamp:5}
-html.neon .nf-more{margin:0 0 16px;border-color:rgba(var(--sec),0.7);background:linear-gradient(170deg,rgba(var(--sec),0.3),rgba(var(--sec),0.1))}
-html.neon .nf-more .og-i{width:19px;height:19px;color:rgb(var(--sec));stroke-width:2.6}
+.nf-n .og-pic img{object-position:50% 14%} /* вертикальний знімок: видно обличчя, а не пояс */
 .og-w .og-text p{margin:0}
 .og-w .og-text p+p{margin-top:11px}
 .og-w .og-text a,.nf-tg{color:#3dff9a}
@@ -99,7 +97,6 @@ html.neon .th-d .nf-tl b{font-weight:800;color:rgb(255,243,80)}
   html.neon .nf-big{font-size:18px}
   html.neon .nf-row{padding:6px 0;font-size:14px}
   html.neon .nf-gt .nf-row{grid-template-columns:48px minmax(0,1fr)}
-  html.neon .nf-h{font-size:17px}
   html.neon .nf-day,html.neon .nf-a{margin-bottom:11px;padding:11px 13px 12px;border-radius:16px}
   html.neon .nf-ln{font-size:15px}
   html.neon .nf-ad{font-size:15px}
@@ -118,6 +115,7 @@ html.neon .th-d .nf-tl b{font-weight:800;color:rgb(255,243,80)}
   html.neon .nf-st small{font-size:12px}
 }
 @media (max-width:339px){ /* назва, «час уточнюється» і стрілка — в один рядок */
+  .sec-tab[onclick*="city-news"] .sec-tab-l{letter-spacing:-0.4px} /* «Новини міста» — цілком */
   html.neon .nf-rh{padding-left:12px;padding-right:10px}
   html.neon .nf-rn{margin-right:6px;font-size:15px}
   html.neon .nf-rt{font-size:14.5px;letter-spacing:-0.2px}

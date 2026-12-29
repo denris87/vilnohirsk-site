@@ -3,9 +3,26 @@
 // знає час у приватному секторі. Поки що бета: файл вантажиться лише з ?tiles=1 (index.html, поруч із rozdily.js),
 // решта бачить розділ, як було. Стоїть перед app.js: той бачить (NF), що файл на місці, і віддає сюди малювання.
 // Вигляд — css/novyny.css. Дані: alert.yaml (картки), data/smittya.yaml (маршрути), /public/news (сервер «Адмінки ВО»:
-// дописи каналу з #новини_міста й #новини_громади та рядки «приватний сектор»; сповіщень про них немає).
+// дописи каналу з міськими хештегами — TAGS у його news.js — та рядки «приватний сектор»; сповіщень про них немає).
 
 function nfOn() { return document.documentElement.classList.contains('beta-mode'); }
+
+// ===== Три частини розділу =====
+// «Надо разделить новости с тг с коммунальными новостями. а то новости города трудно найти»: новини міста — окремо й першими.
+// Лимонний лишився за новинами (він і на плитці), у комунальних — свій колір. Для всіх — перенести в NX_RGB і NX_ICO (js/rozdily.js)
+const NF_KIND = { 'city-news': 'news', 'alert-feed': 'communal' }; // частина → які картки alert.yaml у ній
+if (typeof NX_RGB !== 'undefined') {
+  NX_RGB['city-news'] = NX_RGB['alert-feed']; NX_RGB['alert-feed'] = '0,225,255';
+  NX_ICO['city-news'] = 'news'; NX_ICO['alert-feed'] = 'wrench';
+}
+// Кличе app.js, коли його власні списки вже готові (як і rbJoin)
+function nfJoin() {
+  if (!NF) return;
+  document.querySelector('.tab-alert.communal').insertAdjacentHTML('afterend', '<div class="tab-alert" onclick="switchAppTab(\'city-news\', this, \'alert\')">Новини міста</div>');
+  document.getElementById('alert-feed').insertAdjacentHTML('beforebegin', '<div id="city-news" class="content-section"><div id="nf-city"></div></div>');
+  TILE_MERGES.news.parts.splice(0, 1, ['city-news', 'alert', 'Новини міста', '#FFF350'], ['alert-feed', 'alert', 'Комунальні', '#00E1FF']);
+  PUSH_GO.news = ['city-news', 'alert', loadAlerts];
+}
 
 // ===== Дні й час =====
 const NF_MONTHS = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
@@ -154,7 +171,7 @@ const NF_PRIV = [
 const NF_API = 'https://dopysy-scheduler.dopysy-scheduler.workers.dev/public/news';
 let nfCards = null;                               // чинні картки: [{ item, kind, msg }]; null — ще не завантажились
 let nfNews = { at: 0, news: [], waste: [] };      // із сервера (або з пам'яті браузера, доки він не відповів)
-let nfAsked = 0, nfAll = false, nfOpened = {}, nfDay = '', nfDrawn = '';
+let nfAsked = 0, nfDown = false, nfOpened = {}, nfDrawn = '';
 const nfToday = () => getKyivDateISO();
 const nfNow = () => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()); return nfMin(p) || 0; }; // хвилин від півночі за Києвом
 const nfStore = (key, value) => { try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch (e) { return null; } return null; };
@@ -239,12 +256,12 @@ function nfWhole(text, html) {
   return words(String(text).replace(/<\/?b>/g, ' ')).every(w => have[w]-- > 0);
 }
 function nfCardHtml(card, today) {
-  const i = card.item, com = i._kind === 'communal', m = card.msg;
+  const i = card.item, m = card.msg;
   let body = m ? (m.lead.length ? `<p class="nf-p nf-lead">${m.lead.map(escapeHTML).join('<br>')}</p>` : '') + m.blocks.map(b => nfBlockHtml(b, today)).join('')
       + (m.tail.length ? `<p class="nf-p">${m.tail.map(escapeHTML).join('<br>')}</p>` : '')
     : '';
   if (i.text && !(m && nfWhole(i.text, body))) body = `<div class="og-text">${nfTextHtml(i.text)}</div>`;
-  return `<article class="nb nb-news nf-c" style="--rgb:${NX_RGB['alert-feed']}"><span class="og-src">${ogIcon(com ? 'wrench' : 'news')}${com ? 'Комунальне' : 'Новина'}</span>${i.title ? `<h3>${escapeHTML(i.title)}${i.isNewItem ? NEW_BADGE_HTML : ''}</h3>` : ''}${body}</article>`;
+  return `<article class="nb nb-news nf-c" style="--rgb:${NX_RGB[i._kind === 'communal' ? 'alert-feed' : 'city-news']}">${i.title ? `<h3>${escapeHTML(i.title)}${i.isNewItem ? NEW_BADGE_HTML : ''}</h3>` : ''}${body}</article>`;
 }
 // Текст: абзаци, жирне й посилання — решта знаків як є
 function nfTextHtml(text) {
@@ -253,9 +270,8 @@ function nfTextHtml(text) {
 }
 
 // ===== Новини міста =====
-const NF_FIRST = 6; // ділиться і на два в ряд (телефон), і на три (комп'ютер)
 if (typeof OG_VIEWS !== 'undefined') {
-  OG_COLORS.news = NX_RGB['alert-feed'];
+  OG_COLORS.news = NX_RGB['city-news'];
   OG_VIEWS.news = item => ({
     color: 'news', photos: item.photos, cls: 'og-wf', title: item.title, under: '', price: '', text: nfTextHtml(item.text), facts: '', calls: '',
     top: `<span class="og-src">${ogIcon('news')}${escapeHTML(nfCap(nfAgo(item.at)))}</span>`,
@@ -268,16 +284,15 @@ function nfAgo(at) {
 }
 // Значок на початку заголовка («🎁 …») на картці зайвий: у розділі свої, намальовані
 const nfTitle = s => { const t = s.replace(/^[^\p{L}\p{N}«"„(#]+/u, ''); return t || s; };
+// Вузький телефон: дуже довге слово не влазить у картку цілком — переносимо за складами, а не обриваємо на останній літері
+const nfSoft = s => innerWidth > 384 ? s : s.replace(/[а-яіїєґ’ʼ']{16,}/gi, w => w.replace(/[аеиіоуєїюя](?=[бвгґджзйклмнпрстфхцчшщ]{1,2}ь?[аеиіоуєїюя])/gi, (v, i) => (i > 1 && i < w.length - 3 ? v + '\u00AD' : v)));
 function nfNewsHtml() {
-  const list = nfNews.news, shown = nfAll ? list : list.slice(0, NF_FIRST);
-  if (!list.length) return '';
-  return `<h3 class="nf-h">${ogIcon('news')}Новини міста</h3><div class="og-g og-gf nf-n">${shown.map(x => {
+  return nfNews.news.length ? `<div class="og-g og-gf nf-n">${nfNews.news.map(x => {
     const item = { id: x.id, at: x.at, title: nfTitle(x.title), text: x.text, photos: x.photos, video: x.video }, id = 'news' + x.id;
     ogItems.set(id, { kind: 'news', item });
-    return ogPicCard(id, { kind: 'news', icon: 'news', photos: item.photos, src: nfCap(nfAgo(x.at)), by: x.video ? 'відео' : '', name: item.title, more: '', go: 'Читати', cls: 'og-cs' });
-  }).join('')}</div>` + (list.length > shown.length ? `<button type="button" class="nb-btn nf-more" onclick="nfMore(event)">Показати ще ${list.length - shown.length}${ogIcon('down')}</button>` : '');
+    return ogPicCard(id, { kind: 'news', icon: 'news', photos: item.photos, src: nfCap(nfAgo(x.at)), by: x.video ? 'відео' : '', name: nfSoft(item.title), more: '', go: 'Читати', cls: 'og-cs' });
+  }).join('')}</div>` : '';
 }
-function nfMore(ev) { if (ev) ev.stopPropagation(); nfAll = true; nfFeedDraw(true); }
 function nfTake(d) {
   const ok = x => x && x.id > 0 && x.at > 0 && typeof x.text === 'string';
   if (!d || !Array.isArray(d.news)) return false;
@@ -294,12 +309,13 @@ function nfLoad() {
   fetch(NF_API, stop ? { signal: stop.signal } : {}).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(d => {
     clearTimeout(timer);
     if (!d || !d.at || !nfTake(d)) throw new Error('порожньо');
-    nfStore('nf_news', JSON.stringify(d));
+    nfDown = false; nfStore('nf_news', JSON.stringify(d));
     nfFeedDraw(); nfGarbageAgain();
-  }).catch(e => { clearTimeout(timer); nfAsked = Date.now() - 4 * 60e3; logSectionError('новини міста', e); });
+  }).catch(e => { clearTimeout(timer); nfAsked = Date.now() - 4 * 60e3; nfDown = true; logSectionError('новини міста', e); nfFeedDraw(); });
 }
+function nfRetry() { nfAsked = 0; nfDown = false; nfLoad(); nfFeedDraw(); } // кнопка «Спробувати ще раз»
 
-// ===== «Новини» =====
+// ===== «Новини міста» й «Комунальні» =====
 const nfId = i => i.adminka || (i.title || '') + '|' + (i.text || '');
 const nfOpen = id => document.documentElement.classList.contains('section-open') && !!document.querySelector('#' + id + '.active');
 // Викликає loadAlerts (app.js): картки з alert.yaml. Минулі прибирає сервер, а не встиг — не показуємо й самі
@@ -309,38 +325,45 @@ function nfFeed(communal, news) {
     const u = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(item.adminka_until || ''), until = u ? u[3] + '-' + u[2] + '-' + u[1] : '';
     return { item, until, kind: nfKind(item), msg: nfParse(item.text, today, until) };
   }).filter(c => !c.until || c.until >= today);
-  nfSeen(nfOpen('alert-feed'));
+  const open = Object.keys(NF_KIND).filter(nfOpen)[0], count = () => Object.keys(NF_KIND).map(tileNewTotal).join(), was = count();
+  nfSeen(NF_KIND[open]);
   nfFeedDraw(); nfGarbageAgain(); nfTile();
-  if (nfOpen('alert-feed') || nfOpen('garbage-tab')) nfLoad();
+  if (open && count() !== was) renderSecTabs(open); // число на сусідній вкладці
+  if (open || nfOpen('garbage-tab')) nfLoad();
 }
-function nfFeedDraw(force) {
-  const box = document.getElementById('alert-feed-content'), today = nfToday();
-  if (!box || !nfCards) return;
-  const news = nfNewsHtml(), cards = nfCards.length ? `<div class="nb-list">${nfCards.map(c => nfCardHtml(c, today)).join('')}</div>`
-    : news ? '<div class="nb-note">Зараз комунальних повідомлень немає</div>' : nxEmpty('news', 'Актуальних повідомлень немає');
-  if (dataChanged('render_feed', [today, nfAll, cards, news]) || force) box.innerHTML = cards + news;
+function nfFeedDraw() {
+  const today = nfToday(), feed = document.getElementById('alert-feed-content'), city = document.getElementById('nf-city');
+  const cards = kind => { const list = (nfCards || []).filter(c => c.item._kind === kind); return list.length ? `<div class="nb-list">${list.map(c => nfCardHtml(c, today)).join('')}</div>` : ''; };
+  const com = cards('communal') || nxEmpty('wrench', 'Зараз комунальних повідомлень немає');
+  if (feed && nfCards && dataChanged('render_feed', com)) feed.innerHTML = com;
+  // Немає ні новин, ні відповіді сервера — кнопка «Спробувати ще раз»
+  const news = cards('news') + nfNewsHtml() || (nfNews.at ? nxEmpty('news', 'Новин поки немає') : nfDown ? '' : '<div class="empty-msg">Завантаження...</div>');
+  if (!city || !dataChanged('render_city', news)) return;
+  if (news) city.innerHTML = news; else showSectionFailure('nf-city', 'nfRetry', '');
 }
 function nfFeedFail() {
   if (nfCards) return; // показане раніше краще за помилку
   showSectionFailure('alert-feed-content', 'loadAlerts', 'alerts_api');
 }
-// Червоне число — лише непрочитані повідомлення: відкрили «Новини» — гасне
+// Червоне число — лише непрочитані повідомлення: відкрили частину (read — які картки в ній) — її число гасне
 function nfSeen(read) {
-  const ids = (nfCards || []).map(c => nfId(c.item));
+  const cards = nfCards || [], fresh = c => seen.indexOf(nfId(c.item)) < 0;
   let seen = [];
   try { seen = JSON.parse(nfStore('nf_seen') || '[]'); } catch (e) {}
   if (!Array.isArray(seen)) seen = [];
-  if (read) { seen = ids; nfStore('nf_seen', JSON.stringify(ids)); }
-  const n = ids.filter(id => seen.indexOf(id) < 0).length;
-  setTabBadge(document.querySelector('.tab-alert.communal'), 'communal-live-badge', n ? tabSeg('bolt', n) : '', 'Нових повідомлень: ' + n);
+  if (read) { seen = cards.filter(c => c.item._kind === read || !fresh(c)).map(c => nfId(c.item)); nfStore('nf_seen', JSON.stringify(seen)); }
+  Object.keys(NF_KIND).forEach(tab => {
+    const n = cards.filter(c => c.item._kind === NF_KIND[tab] && fresh(c)).length;
+    setTabBadge(tileSourceTab(tab), 'nf-live-badge', n ? tabSeg('bolt', n) : '', 'Нових повідомлень: ' + n);
+  });
 }
 // Розділ відкрили (switchAppTab)
 function nfEnter(tabId) {
-  if (nfDay !== nfToday()) { nfDay = nfToday(); nfFeedDraw(); nfGarbageAgain(); }
-  if (tabId === 'alert-feed' && nfCards) { nfSeen(true); syncTileHome(); }
+  if (!NF_KIND[tabId] && tabId !== 'garbage-tab') return;
+  if (NF_KIND[tabId] && nfCards) { nfSeen(NF_KIND[tabId]); syncTileHome(); }
   nfLoad(); nfFeedDraw(); nfGarbageAgain();
 }
-function nfFresh() { nfOpened = {}; nfAll = false; nfDrawn = ''; } // розділ щоразу відкривається з початку: шторки згорнуті
+function nfFresh() { nfOpened = {}; nfDrawn = ''; } // розділ щоразу відкривається з початку: шторки згорнуті
 
 // ===== Рядок на плитці =====
 // Місця — на два рядки: про сьогодні — докладно, про завтра — лише суть

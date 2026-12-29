@@ -1051,7 +1051,7 @@ function switchAppTab(tabId, btn, group) {
   // лежать два потоки — комунальні й новини. Раніше знімався лише перший,
   // і червона позначка «Нове» на новинах не гасла ніколи.
   const notifs = {'alert-feed':['communal','news'], 'alert-events':'events', 'alert-gallery':'gallery', 'alert-volunteers':'volunteers', 'alert-promos':'promos', 'alert-phoenix':'phoenix', 'blablacar':'blablacar', 'trains':'trains', 'estate-tab':'estate', 'shopping-tab':'shopping', 'flea-market-tab':'flea', 'lost-found-tab':'lost', 'jobs-tab':'jobs', 'seek-tab':'seek', 'city-guide-tab':'guide'};
-  const notifKeys = notifs[tabId];
+  const notifKeys = NF && NF_KIND[tabId] || notifs[tabId];
   if (notifKeys) (Array.isArray(notifKeys) ? notifKeys : [notifKeys]).forEach(clearNotification);
   const drawers = { alert: 'alert-drawer', schedule: 'main-list-widget', market: 'market-drawer' };
   if (btn.classList.contains('active')) { btn.classList.remove('active'); document.documentElement.classList.remove('alarm-sec', 'pr-open'); const groupDrawer = document.getElementById(drawers[group]); if(groupDrawer) groupDrawer.classList.remove('open'); return; }
@@ -1070,7 +1070,7 @@ function switchAppTab(tabId, btn, group) {
   if (tabId === 'utilities-tab' && typeof kuOpen === 'function') { try { kuOpen(); } catch(e) { logSectionError('комунальні послуги', e); } }
   if (tabId === 'long-trains' || tabId === 'buses') tpEnter(tabId);
   if (tabId === 'blablacar') bbEnter();
-  if (NF && (tabId === 'alert-feed' || tabId === 'garbage-tab')) nfEnter(tabId);
+  if (NF) nfEnter(tabId);
   if (tabId === 'long-trains') { tpRender(); loadLtDelays(); } // затримки поїздів — одразу, далі раз на 5 с
   // затримки електричок від Укрзалізниці — одразу (давні з пам'яті браузера спершу прибираємо), далі раз на 5 с
   if (tabId === 'trains') { trOpen = ''; trLateOpen = false; trRender(); loadLtDelays(); }
@@ -8523,6 +8523,7 @@ const initApp = () => {
   }, 1000);
 };
 
+if (typeof nfJoin === 'function') nfJoin(); // «Новини міста» — окрема вкладка (js/novyny.js)
 if (typeof rbJoin === 'function') rbJoin(); // розділ «Робота» (js/robota.js) — до запуску: сайт може одразу відкрити його зі сповіщення
 if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initApp); } else { initApp(); }
 
