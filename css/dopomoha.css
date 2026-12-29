@@ -52,6 +52,7 @@ html.neon .zs-ask .nb-glory{margin-top:10px}
 /* Рядок на плитці головної: на що збирають */
 html.neon .th-d .zs-tl{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:#fff}
 
+@media (min-width:350px) and (max-width:599px){html.neon .tile-home .zs-low .th-txt{padding-top:13px}}
 @media (max-width:339px){
   html.neon .zs-req>.og-i:first-child{display:none}
   html.neon .zs-req span{margin-left:0}

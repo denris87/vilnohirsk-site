@@ -97,6 +97,7 @@ function zsTile() {
   if (!box || !zsItems) return;
   const html = list.length ? `<span class="zs-tl">${escapeHTML(list[0].title)}${list.length > 1 ? ` та ще ${list.length - 1}` : ''}</span>` : 'Звіти волонтерів';
   if (box.dataset.now !== html) { box.dataset.now = html; box.innerHTML = html; }
+  box.closest('.th-tile').classList.toggle('zs-low', !!list.length && box.offsetHeight > 18); // назва збору у два рядки — текст трохи нижче, щоб значок у куті його не торкався
   syncTileHome();
 }
 function zsPill() {
