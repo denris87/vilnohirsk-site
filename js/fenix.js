@@ -1,5 +1,5 @@
 // Розділ «ФЕНІКС» — ревізія 29.12.2026 («давай» на звіт): картка відкривається вікном із кнопкою «Маю інформацію»,
-// «Для розміщення анкети пишіть», «Куди звернутися рідним», «Повернулися додому», легкі копії знімків; зникла мережа — список лишається.
+// «Кожне ім’я важливе» (кому написати, щоб розмістити анкету), «Куди звернутися рідним», «Повернулися додому», легкі копії знімків; зникла мережа — список лишається.
 // Для всіх — з 29.12.2026. Стоїть перед app.js: той бачить (FX), що файл на місці, і віддає сюди малювання. Вигляд — css/fenix.css.
 // Дані: data/phoenix.yaml. Нове ім'я з active: true — це сповіщення підписникам. Повернувся додому: active: false
 // і returned: "30.12.2026" — лише за згодою рідних.
@@ -81,8 +81,8 @@ function fxTop() {
   if (!top || top.dataset.fx) return;
   top.dataset.fx = '1'; top.className = 'fx-top'; top.removeAttribute('style');
   top.innerHTML = `<p class="nb-note">Зниклі безвісти герої нашого міста.<br>Анкети — за згодою рідних.</p>
-    <div class="nb fx-how"><i class="fx-hi" aria-hidden="true">${ogIcon('user')}</i><h3>Для розміщення анкети пишіть</h3>
-      <a href="${fxWrite(FX_ASK)}" target="_blank" rel="noopener">${ogIcon('send')}<span>@${FX_TG.split('/').pop()}</span></a><p>Перевіримо дані та заповнимо анкету.</p></div>
+    <div class="nb fx-how"><i class="fx-hi" aria-hidden="true">${ogIcon('user')}</i><h3>Кожне ім’я важливе</h3><p>Щоб розмістити анкету, напишіть нам.</p>
+      <a href="${fxWrite(FX_ASK)}" target="_blank" rel="noopener">${ogIcon('send')}<span>@${FX_TG.split('/').pop()}</span></a></div>
     <details class="nb nb-rules fx-sos"><summary>${ogIcon('phone')}<span>Куди звернутися рідним</span>${ogIcon('down')}</summary>
       <div class="fx-tels">${FX_SOS.map(t => `<a href="tel:${t[0]}"><span><b>${t[2]}</b><small>${t[3]}</small></span><i>${t[1]}</i></a>`).join('')}</div>
       <p class="fx-warn">${ogIcon('alert')}<span><b>Обережно, шахраї.</b> Гроші за «місце у списку на обмін» чи «новини з полону» просять лише вони. Допомога держави безкоштовна.</span></p></details>`;
