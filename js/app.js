@@ -59,6 +59,8 @@ let isPageVisible = true;
 // і сайт показує себе по-старому. Електрички, транспорт і попутники без шаблонів не намалювати — там «Не вдалося завантажити
 // розділ», а кнопка перезавантажує сторінку. nxI — тонкий світний значок, а без неону — емодзі
 const NX = typeof nxOn === 'function' && nxOn();
+// «Новини та комунальний інформер» по-новому — поки що бета: js/novyny.js вантажиться лише з ?tiles=1 (29.12.2026)
+const NF = NX && typeof nfOn === 'function' && nfOn();
 if (!NX) document.documentElement.classList.remove('neon');
 const nxI = (emoji, icon) => (NX ? ogIcon(icon) : emoji);
 if (!NX) ['trains', 'long-trains', 'buses', 'blablacar'].forEach(id => showSectionFailure(id, 'secReload', ''));
@@ -1068,6 +1070,7 @@ function switchAppTab(tabId, btn, group) {
   if (tabId === 'utilities-tab' && typeof kuOpen === 'function') { try { kuOpen(); } catch(e) { logSectionError('комунальні послуги', e); } }
   if (tabId === 'long-trains' || tabId === 'buses') tpEnter(tabId);
   if (tabId === 'blablacar') bbEnter();
+  if (NF && (tabId === 'alert-feed' || tabId === 'garbage-tab')) nfEnter(tabId);
   if (tabId === 'long-trains') { tpRender(); loadLtDelays(); } // затримки поїздів — одразу, далі раз на 5 с
   // затримки електричок від Укрзалізниці — одразу (давні з пам'яті браузера спершу прибираємо), далі раз на 5 с
   if (tabId === 'trains') { trOpen = ''; trLateOpen = false; trRender(); loadLtDelays(); }
@@ -1158,6 +1161,7 @@ function tileMergeParts(key) {
 // а не те, на чому людина зупинилась минулого разу (23.12.2026: «чтобы… всегда показывала первую ветку раздела»).
 // Поки людина в розділі, її вибір лишається
 const SEC_RESET = {
+  'garbage-tab': () => { if (NF) nfFresh(); },
   'blablacar': () => { bbKind = 'all'; },
   'estate-tab': () => secFirstTag('estate-categories', filterEstate),
   'flea-market-tab': () => secFirstTag('flea-categories', filterFleaMarket),
@@ -3925,12 +3929,13 @@ async function loadAlerts() {
 
     checkNotification('communal', communalAlerts);
     checkNotification('news', newsAlerts);
+    if (NF) { nfFeed(communalAlerts, newsAlerts); return; }
     updateCommunalTabBadge(feedAlerts.length);
 
     if (dataChanged('render_feed', feedAlerts)) {
       document.getElementById("alert-feed-content").innerHTML = buildCarouselHtml(feedAlerts, '#ffcc00', 'feed');
     }
-  } catch(e) { logSectionError('новини', e); invalidateRender('render_feed'); const fc = document.getElementById("alert-feed-content"); if (fc) fc.innerHTML = `<div class="empty-msg">Помилка завантаження</div>`; }
+  } catch(e) { logSectionError('новини', e); invalidateRender('render_feed'); if (NF) { nfFeedFail(); return; } const fc = document.getElementById("alert-feed-content"); if (fc) fc.innerHTML = `<div class="empty-msg">Помилка завантаження</div>`; }
 }
 
 async function loadEventsData() {
@@ -4153,6 +4158,7 @@ function smSpan(times) {
 }
 
 function renderGarbage(query) {
+  if (NF) { nfGarbage(query); return; }
   const box = document.getElementById('garbage-list-content'); if (!box) return;
   const isSunday = getKyivNow().getDay() === 0;
   const q = smParseQuery(query || '');
@@ -4247,6 +4253,7 @@ async function loadGarbageData() {
   } catch (e) {
     logSectionError('вивіз сміття', e); invalidateRender('render_garbage');
     if (!allGarbageRoutes.length) { garbageState = 'error'; cabMineRefresh(); }
+    if (NF) { if (!allGarbageRoutes.length) showSectionFailure('garbage-list-content', 'loadGarbageData', 'smittya'); return; }
     box.innerHTML = '<div class="empty-msg" style="color: #ff6b6b;">Не вдалося завантажити графік</div>';
   }
 }

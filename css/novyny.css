@@ -1,0 +1,133 @@
+/* «Новини та комунальний інформер» — ревізія 29.12.2026, поки що бета (?tiles=1): вантажиться лише з нею, js/novyny.js малює.
+   Картки служб — стовпчиками, новини міста — картками зі знімком, «Вивіз сміття» — відповідь на адресу й шторки маршрутів.
+   Зелений — час, жовтий — змінений час, червоний — вивозу не буде. Без :is(), inset і проміжків у flex — старі айфони. */
+
+/* ===== Картки комунальних служб ===== */
+html.neon .nf-p,html.neon .nf-c .nf-p{margin:9px 0 0;font-size:15px;font-weight:500;line-height:1.5;color:rgba(255,255,255,0.84);overflow-wrap:break-word}
+html.neon .nf-c .og-text p{margin:0}
+html.neon .nf-c .og-text p+p{margin-top:10px}
+html.neon .nf-d{margin-top:13px;padding-top:12px;border-top:1px solid rgba(var(--rgb),0.34)}
+html.neon .nf-dh{display:flex;flex-wrap:wrap;align-items:center;margin-bottom:-5px;font-size:16px;line-height:1.3}
+html.neon .nf-dh>*{margin:0 8px 5px 0}
+html.neon .nf-dh b{font-weight:800}
+html.neon .nf-dh span{font-weight:700;color:rgba(255,255,255,0.84)}
+html.neon .nf-dh i{padding:2px 9px;border:1px solid rgba(var(--rgb),0.6);border-radius:9px;background:rgba(var(--rgb),0.14);font-size:13px;font-style:normal;font-weight:700;color:var(--c,#fff)}
+html.neon .nf-ride{margin-top:6px;font-size:15px;font-weight:700}
+html.neon .nf-big{margin-top:5px;font-size:20px;font-weight:800;line-height:1.25;color:#ffe45c;text-shadow:0 0 14px rgba(255,228,92,0.4);text-wrap:balance}
+html.neon .nf-ride+.nf-big{margin-top:1px}
+html.neon .nf-off .nf-big{color:#ff9a9a;text-shadow:0 0 14px rgba(255,107,107,0.45)}
+html.neon .nf-g{margin-top:8px}
+html.neon .nf-row{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-gap:0 12px;padding:7px 0;border-top:1px solid rgba(255,255,255,0.1);font-size:15px;line-height:1.38}
+html.neon .nf-row:first-child,html.neon .nf-sub+.nf-row{border-top:0}
+html.neon .nf-row b{font-weight:800;overflow-wrap:break-word}
+html.neon .nf-row span{font-weight:500;color:rgba(255,255,255,0.88);overflow-wrap:break-word}
+html.neon .nf-gt .nf-row{grid-template-columns:54px minmax(0,1fr)}
+html.neon .nf-gt .nf-row b{color:#3dff9a;font-variant-numeric:tabular-nums}
+html.neon .nf-gt .nf-row span{font-weight:600;color:#fff}
+html.neon .nf-sub{margin-top:8px;font-size:14px;font-weight:800;color:rgba(255,255,255,0.78)}
+
+/* ===== Новини міста ===== */
+html.neon .nf-h{display:flex;align-items:center;margin:8px 2px 9px;font-size:19px;font-weight:800;line-height:1.25;color:#fff}
+html.neon .nf-h .og-i{flex:0 0 auto;width:23px;height:23px;margin-right:9px;color:rgb(var(--sec));filter:drop-shadow(0 0 5px rgba(var(--sec),0.85))}
+html.neon .nf-n.og-g{gap:12px 10px;padding-bottom:12px}
+html.neon .nf-n .og-cs .og-name{-webkit-line-clamp:5}
+html.neon .nf-more{margin:0 0 16px;border-color:rgba(var(--sec),0.7);background:linear-gradient(170deg,rgba(var(--sec),0.3),rgba(var(--sec),0.1))}
+html.neon .nf-more .og-i{width:19px;height:19px;color:rgb(var(--sec));stroke-width:2.6}
+.og-w .og-text p{margin:0}
+.og-w .og-text p+p{margin-top:11px}
+.og-w .og-text a,.nf-tg{color:#3dff9a}
+.nf-tg{display:inline-flex;align-items:center;font-size:15px;font-weight:800;text-decoration:none}
+.nf-tg .og-i{width:19px;height:19px;margin-right:8px}
+
+/* ===== Вивіз сміття ===== */
+#garbage-tab .sm-beta-note{display:none}
+html.neon #garbage-tab .pb-search-container{padding-top:3px}
+html.neon .nf-day,html.neon .nf-a{margin:3px 0 13px;padding:13px 15px 14px;border:1.5px solid rgba(var(--rgb),0.78);border-radius:20px;background:radial-gradient(150px 110px at 0 0,rgba(var(--rgb),0.26),transparent),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.13),0 0 18px rgba(var(--rgb),0.36);color:#fff}
+html.neon .nf-ln{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;padding:8px 0 0;font-size:16px;line-height:1.35}
+html.neon .nf-ln span{margin-right:12px;font-weight:600}
+html.neon .nf-ln b{font-weight:800;color:#ffe45c}
+html.neon .nf-ln.nf-off b{color:#ff9a9a}
+html.neon .nf-ln.nf-own b{color:#3dff9a;font-variant-numeric:tabular-nums}
+html.neon .nf-ad{display:flex;align-items:center;font-size:16px;font-weight:700;line-height:1.3}
+html.neon .nf-ad .og-i{flex:0 0 auto;width:21px;height:21px;margin-right:8px;color:rgb(var(--rgb));filter:drop-shadow(0 0 5px rgba(var(--rgb),0.85))}
+html.neon .nf-ab{margin-top:7px;font-size:25px;font-weight:800;line-height:1.2;color:#3dff9a;text-shadow:0 0 16px rgba(0,255,128,0.42);text-wrap:balance;font-variant-numeric:tabular-nums}
+html.neon .nf-chg .nf-ab{color:#ffe45c;text-shadow:0 0 16px rgba(255,228,92,0.42)}
+html.neon .nf-off .nf-ab{color:#ff9a9a;text-shadow:0 0 16px rgba(255,107,107,0.45)}
+html.neon .nf-was .nf-ab{color:#fff;text-shadow:none}
+html.neon .nf-as{margin-top:6px;font-size:15.5px;font-weight:600;line-height:1.42;color:rgba(255,255,255,0.9)}
+html.neon .nf-af{margin-top:6px;font-size:14px;font-weight:600;color:rgba(255,255,255,0.7)}
+/* Шторки маршрутів */
+html.neon .nf-r{margin:0 0 9px;border:1.5px solid rgba(var(--rgb),0.62);border-radius:17px;background:#0f1c33;box-shadow:0 0 12px rgba(var(--rgb),0.22);color:#fff}
+html.neon .nf-rh{-webkit-appearance:none;appearance:none;display:flex;flex-wrap:wrap;align-items:center;width:100%;min-height:56px;box-sizing:border-box;margin:0;padding:10px 13px 10px 15px;border:0;border-radius:16px;background:radial-gradient(170px 100px at 0 0,rgba(var(--rgb),0.2),transparent);font:inherit;line-height:1.3;text-align:left;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.neon .nf-rh *{pointer-events:none}
+html.neon .nf-rh:focus-visible{outline:2px solid #fff;outline-offset:2px}
+html.neon .nf-rn{flex:1 1 auto;margin-right:10px;font-size:17px;font-weight:800;color:rgb(var(--rgb))}
+html.neon .nf-rt{font-size:16.5px;font-weight:800;font-variant-numeric:tabular-nums}
+html.neon .nf-rh .og-i{flex:0 0 auto;width:20px;height:20px;margin-left:10px;color:rgb(var(--rgb));stroke-width:2.6;transition:transform 0.2s ease}
+html.neon .nf-rh[aria-expanded="true"] .og-i{transform:rotate(180deg)}
+html.neon .nf-rx{width:100%;margin-top:2px;font-size:14px;font-weight:600;color:rgba(255,255,255,0.72)}
+html.neon .nf-rx.nf-new{font-weight:700;color:#ffe45c}
+html.neon .nf-rx.nf-own{font-weight:700;color:#3dff9a}
+html.neon .nf-rx.nf-off{font-weight:700;color:#ff9a9a}
+html.neon .nf-rb{padding:0 15px 8px;border-top:1px solid rgba(var(--rgb),0.34)}
+html.neon .nf-rb[hidden]{display:none}
+html.neon .nf-rs{padding:4px 15px}
+html.neon .nf-st{display:grid;grid-template-columns:84px minmax(0,1fr);grid-gap:0 10px;align-items:center;padding:9px 0;border-top:1px solid rgba(255,255,255,0.1);font-size:15px;font-weight:600;line-height:1.35}
+html.neon .nf-st:first-child,html.neon .nf-wd+.nf-st{border-top:0}
+html.neon .nf-st.nf-nt{grid-template-columns:minmax(0,1fr)}
+html.neon .nf-st b{display:block;font-size:18px;font-weight:800;line-height:1.2;color:#3dff9a;font-variant-numeric:tabular-nums}
+html.neon .nf-st b.nf-no{color:rgba(255,255,255,0.5)}
+html.neon .nf-ch b{color:#ffe45c}
+html.neon .nf-st small{display:block;margin-top:1px;font-size:12.5px;font-weight:600;color:rgba(255,255,255,0.7)}
+html.neon .nf-st span{overflow-wrap:break-word}
+html.neon .nf-wd{margin-top:11px;padding-top:11px;border-top:1px solid rgba(var(--rgb),0.34);font-size:15px;font-weight:800}
+html.neon .nf-rb .nf-p{font-size:14px}
+html.neon .nf-q{padding-top:6px;text-align:left}
+html.neon .nf-end{padding:10px 6px 18px}
+
+/* ===== Рядок на плитці головної ===== */
+html.neon .th-d .nf-tl{display:block;margin-top:3px;font-size:10.5px;font-weight:600;line-height:1.3;letter-spacing:-0.2px;color:#fff}
+html.neon .th-d .nf-tl b{font-weight:800;color:rgb(255,243,80)}
+@media (max-width:389px){html.neon .th-d .nf-tl{font-size:10px}}
+@media (min-width:1100px){html.neon .th-d .nf-tl{font-size:12.5px;letter-spacing:0}}
+
+/* ===== Телефон — дрібніше, як і в інших розділах ===== */
+@media (min-width:340px) and (max-width:599px){
+  html.neon .nf-p,html.neon .nf-c .nf-p{margin-top:7px;font-size:14px;line-height:1.45}
+  html.neon .nf-d{margin-top:11px;padding-top:10px}
+  html.neon .nf-dh{font-size:15px}
+  html.neon .nf-big{font-size:18px}
+  html.neon .nf-row{padding:6px 0;font-size:14px}
+  html.neon .nf-gt .nf-row{grid-template-columns:48px minmax(0,1fr)}
+  html.neon .nf-h{font-size:17px}
+  html.neon .nf-day,html.neon .nf-a{margin-bottom:11px;padding:11px 13px 12px;border-radius:16px}
+  html.neon .nf-ln{font-size:15px}
+  html.neon .nf-ad{font-size:15px}
+  html.neon .nf-ab{font-size:23px}
+  html.neon .nf-as{font-size:14.5px}
+  html.neon .nf-af{font-size:13px}
+  html.neon .nf-r{margin-bottom:8px;border-radius:15px}
+  html.neon .nf-rh{min-height:50px;padding:8px 11px 8px 13px;border-radius:14px}
+  html.neon .nf-rn{font-size:15.5px}
+  html.neon .nf-rt{font-size:15px}
+  html.neon .nf-rx{font-size:13px}
+  html.neon .nf-rb{padding:0 13px 6px}
+  html.neon .nf-rs{padding:3px 13px}
+  html.neon .nf-st{grid-template-columns:76px minmax(0,1fr);padding:7px 0;font-size:14px}
+  html.neon .nf-st b{font-size:16.5px}
+  html.neon .nf-st small{font-size:12px}
+}
+@media (max-width:339px){ /* назва, «час уточнюється» і стрілка — в один рядок */
+  html.neon .nf-rh{padding-left:12px;padding-right:10px}
+  html.neon .nf-rn{margin-right:6px;font-size:15px}
+  html.neon .nf-rt{font-size:14.5px;letter-spacing:-0.2px}
+  html.neon .nf-rh .og-i{margin-left:6px}
+}
+/* Комп'ютер: рядки картки — у два стовпчики */
+@media (min-width:600px){
+  html.neon .nf-g:not(.nf-gt){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-gap:0 34px}
+  html.neon .nf-g:not(.nf-gt) .nf-row:nth-child(2){border-top:0}
+  html.neon .nf-g:not(.nf-gt) .nf-sub{grid-column:1/-1}
+  html.neon .nf-gt{columns:2;column-gap:34px}
+  html.neon .nf-gt .nf-row{break-inside:avoid;border-top:0;border-bottom:1px solid rgba(255,255,255,0.1)}
+}
