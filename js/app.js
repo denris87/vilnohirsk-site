@@ -63,6 +63,8 @@ const NX = typeof nxOn === 'function' && nxOn();
 const NF = NX && typeof nfOn === 'function' && nfOn();
 // «Допомога ЗСУ» по-новому — так само (js/dopomoha.js, 29.12.2026)
 const ZS = NX && typeof zsOn === 'function' && zsOn();
+// «ФЕНІКС» по-новому — так само (js/fenix.js, 29.12.2026)
+const FX = NX && typeof fxOn === 'function' && fxOn();
 if (!NX) document.documentElement.classList.remove('neon');
 const nxI = (emoji, icon) => (NX ? ogIcon(icon) : emoji);
 if (!NX) ['trains', 'long-trains', 'buses', 'blablacar'].forEach(id => showSectionFailure(id, 'secReload', ''));
@@ -1164,6 +1166,7 @@ function tileMergeParts(key) {
 // Поки людина в розділі, її вибір лишається
 const SEC_RESET = {
   'garbage-tab': () => { if (NF) nfFresh(); },
+  'alert-phoenix': () => { if (FX) fxReset(); },
   'blablacar': () => { bbKind = 'all'; },
   'estate-tab': () => secFirstTag('estate-categories', filterEstate),
   'flea-market-tab': () => secFirstTag('flea-categories', filterFleaMarket),
@@ -1443,7 +1446,8 @@ function tileBadgesHtml(tabId, tile) {
       + (tile.dataset.merge === 'news' ? `<span class="th-pill-sum">${total}</span>` : ''), label);
     else html += tileBadge(String(total), label);
   });
-  if (tabId === 'alert-phoenix') {
+  if (tabId === 'alert-phoenix' && FX) html += fxPill();
+  else if (tabId === 'alert-phoenix') {
     const m = ((document.getElementById('phoenix-tab-count') || {}).textContent || '').match(/\d+/);
     if (m) html += tileBadge(m[0], `Зниклих безвісти та полонених: ${m[0]}`);
   }
@@ -6558,6 +6562,7 @@ function clearPhoenixSearch() {
 }
 
 function renderPhoenixList(items) {
+  if (FX) { fxDraw(); return; }
   const cont = document.getElementById('phoenix-list-content');
   if (!cont) return;
   const box = document.getElementById('phoenix-search-box');
@@ -6719,6 +6724,7 @@ const PHOENIX_NAMES = {
   'Біленко Олег Володимировича': 'Біленко Олег Володимирович'
 };
 async function loadPhoenixData() {
+  if (FX) return fxLoad();
   const cont = document.getElementById('phoenix-list-content');
   if (!cont) return;
   if (!yamlReady('phoenix', loadPhoenixData, () => showSectionFailure('phoenix-list-content', 'loadPhoenixData', 'phoenix'))) return;

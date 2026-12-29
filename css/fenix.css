@@ -1,0 +1,78 @@
+/* «ФЕНІКС» — ревізія 29.12.2026, поки що бета (?tiles=1): вантажиться лише з нею, js/fenix.js малює.
+   Картка та сама (css/rozdily.css, .nb-man), червоний — колір розділу, зелений — телефони й ті, хто повернувся.
+   Без :is(), inset і проміжків у flex — старі айфони. */
+
+/* ===== Верх розділу ===== */
+html.neon .fx-top .nb-note{margin:0;padding:2px 6px 10px}
+html.neon .fx-top a.nb-add{color:#fff;text-decoration:none}
+html.neon .fx-tels{padding:0 15px 2px}
+html.neon .fx-tels a{display:flex;align-items:center;justify-content:space-between;min-height:54px;box-sizing:border-box;padding:8px 0;border-top:1px solid rgba(255,255,255,0.12);color:#fff;text-decoration:none;-webkit-tap-highlight-color:transparent}
+html.neon .fx-tels span{min-width:0;margin-right:12px}
+html.neon .fx-tels b{display:block;font-size:15px;font-weight:800;line-height:1.28}
+html.neon .fx-tels small{display:block;margin-top:2px;font-size:13px;font-weight:500;line-height:1.3;color:rgba(255,255,255,0.74)}
+html.neon .fx-tels i{flex:0 0 auto;font-size:16.5px;font-style:normal;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:#3dff9a;text-shadow:0 0 12px rgba(0,255,128,0.45)}
+html.neon .fx-tels a:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:8px}
+html.neon .nb-rules p.fx-warn{display:flex;align-items:flex-start;margin:4px 15px 15px;padding:11px 13px;border:1px solid rgba(255,213,74,0.55);border-radius:14px;background:rgba(255,213,74,0.09);font-size:14px;font-weight:500;line-height:1.45;text-align:left;color:#fff}
+html.neon .nb .fx-warn .og-i{flex:0 0 auto;width:20px;height:20px;margin:0.05em 10px 0 0;color:#ffd54a;filter:none}
+html.neon .fx-warn b{font-weight:800;color:#ffd54a}
+
+/* ===== Картка: натискається вся ===== */
+html.neon .fx-man,html.neon #alert-phoenix .nb-head,html.neon .fx-top .nb,html.neon .fx-top .nb-add{--rgb:255,77,77}
+html.neon .fx-man{cursor:pointer;transition:transform 0.15s ease}
+html.neon .fx-man:active{transform:scale(0.985)}
+html.neon .fx-man .nb-face{cursor:pointer}
+html.neon .fx-open{-webkit-appearance:none;appearance:none;position:absolute;top:0;left:0;z-index:2;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:19px;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.neon .fx-open:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+html.neon .fx-go{display:inline-flex;align-items:center;font-size:14px;font-weight:800;color:#ff8f8f}
+html.neon .nb .fx-go .og-i{width:14px;height:14px;margin-left:3px;stroke-width:3;color:#ff8f8f;filter:none}
+@media (prefers-reduced-motion:reduce){html.neon .fx-man,html.neon .fx-man:active{transition:none;transform:none}}
+
+/* ===== «Повернулися додому» ===== */
+html.neon .fx-home{--rgb:61,255,154;margin:3px 0 14px}
+html.neon .fx-home h3{display:flex;align-items:flex-start;color:#3dff9a}
+html.neon .fx-home h3 .og-i{margin:0.05em 9px 0 0}
+html.neon .fx-hl{margin-top:7px}
+html.neon .fx-hl>div{display:flex;align-items:baseline;justify-content:space-between;padding:8px 0;border-top:1px solid rgba(255,255,255,0.11)}
+html.neon .fx-hl>div:first-child{border-top:0}
+html.neon .fx-hl>div:last-child{padding-bottom:0}
+html.neon .fx-hl b{min-width:0;margin-right:12px;font-size:15.5px;font-weight:800;line-height:1.3;overflow-wrap:break-word}
+html.neon .fx-hl small{flex:0 0 auto;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:rgba(255,255,255,0.78)}
+
+/* Вікно анкети: позивний — жовтим, як на картці */
+.fx-w .og-under .nb-sign{font-weight:800;color:#ffd84a}
+
+/* Плитка головної: «41 зниклий · 2 у полоні» */
+html.neon .fx-tl span{white-space:nowrap}
+html.neon .fx-tl i{font-style:normal}
+
+@media (max-width:339px){
+  html.neon .fx-tels i{font-size:15px}
+  html.neon .fx-hl>div{display:block}
+}
+@media (min-width:340px) and (max-width:599px){
+  html.neon .fx-tl span{display:block}
+  html.neon .fx-tl i{display:none}
+  html.neon .fx-go{margin-top:auto;padding-top:3px;font-size:13px}
+  html.neon .fx-tels{padding:0 13px 2px}
+  html.neon .fx-tels a{min-height:50px;padding:7px 0}
+  html.neon .fx-tels b{font-size:14px}
+  html.neon .fx-tels small{font-size:12.5px}
+  html.neon .fx-tels i{font-size:15.5px}
+  html.neon .nb-rules p.fx-warn{margin:3px 13px 13px;padding:10px 11px;font-size:13.5px}
+  html.neon .fx-hl b{font-size:14.5px}
+  html.neon .fx-hl small{font-size:13px}
+}
+/* Комп'ютер: пояснення ліворуч, кнопка праворуч; телефони — у два стовпчики */
+@media (min-width:700px){
+  html.neon .fx-top{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-gap:0 22px;align-items:center}
+  html.neon .fx-top .nb-note{padding:0 6px;font-size:15px;text-align:left}
+  html.neon .fx-top .fx-sos{grid-column:1/-1}
+  html.neon .fx-tels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-gap:0 34px}
+  html.neon .fx-hl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-gap:0 34px}
+  html.neon .fx-hl>div:nth-child(2){border-top:0}
+}
+@media (min-width:860px){
+  .fx-w.og-has .og-p{max-width:770px}
+  .fx-w.og-has .og-s{align-items:center}
+  .fx-w .og-facts{grid-template-columns:minmax(0,1fr)}
+}
