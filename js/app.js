@@ -76,7 +76,7 @@ if (KB) document.documentElement.classList.add('kab');
 // Щоб повернути розділ, приберіть його рядок звідси (і оновіть версію app.js в index.html).
 const MAINTENANCE_TABS = {
   'map-tab': '«Карта міста» тимчасово недоступна: оновлюємо карту.',
-  'city-guide-tab': '«Міський довідник» тимчасово недоступний: оновлюємо номери й служби.'
+  'city-guide-tab': '«Міський довідник» тимчасово недоступний: оновлюємо номери та служби.'
 };
 // Плитки, які тимчасово не натискаються (13.12.2026: «отключи временно раздел "карта города"… или просто сделай
 // раздел неактивный для нажатия»): плитка лишається на головній — притушена, зі значком 🛠, — але не відкривається.
@@ -361,7 +361,7 @@ function donateCopy(btn) {
   else fallbackCopyText(DONATE_CARD, done);
 }
 async function donateShare() {
-  const data = { title: 'Smart Вільногірськ', text: 'Світло за чергами, електрички, попутки й новини Вільногірська — в одному місці', url: 'https://vilnohirsk.online/' };
+  const data = { title: 'Smart Вільногірськ', text: 'Світло за чергами, електрички, попутки та новини Вільногірська — в одному місці', url: 'https://vilnohirsk.online/' };
   if (navigator.share) {
     try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; }
   }
@@ -1649,7 +1649,7 @@ function renderCabinet() {
     const up = cabMode === 'up';
     top = `
       <div class="cab-hero"><span class="cab-hero-ico">${CAB_USER_ICO}</span><h2>Мій кабінет</h2>
-        <p>Увійдіть, щоб подавати оголошення й керувати ними: бачити, що на модерації, і видаляти свої. Сповіщення, «Мій день» і «Обране» працюють і без входу.</p></div>
+        <p>Увійдіть, щоб подавати оголошення та керувати ними: бачити, що на модерації, і видаляти свої. Сповіщення, «Мій день» і «Обране» працюють і без входу.</p></div>
       ${cabAfter === 'problems' && typeof prLoginNoteHtml === 'function' ? prLoginNoteHtml() : ''}${cabAfter && CAB_AD_KINDS[cabAfter] ? `<div class="cab-note cab-after"><b>${CAB_AD_KINDS[cabAfter].ico} ${CAB_AD_KINDS[cabAfter].name}: подати оголошення можна лише з входом</b><span>Увійдіть через Google або e-mail — і форма оголошення відкриється сама.</span></div>` : ''}
       ${cabInApp() ? `<div class="cab-note"><b>Сайт відкрито всередині ${cabInApp()}</b><span>Вхід через Google тут не працює. Увійдіть через e‑mail або відкрийте vilnohirsk.online у Chrome чи Safari.</span></div>` : ''}
       <button type="button" class="cab-google" data-act="google">${CAB_G_LOGO}<span>Увійти через Google</span></button>
@@ -1747,7 +1747,7 @@ function cabSupHtml() {
   if (cabState === 'error') return '';
   if (cabState !== 'ready' || !cabKnown) return '<div class="cab-card cab-center"><p>Завантаження…</p></div>';
   if (!cabUser) return `<div class="cab-card sup-cab-in"><span class="sup-cab-ico">${CAB_ICO_SUPPORT}</span><b>Відповіді техпідтримки — тут</b>
-      <p>Увійдіть, щоб отримувати відповіді на свої звернення в кабінеті й писати нам у відповідь.</p>
+      <p>Увійдіть, щоб отримувати відповіді на свої звернення в кабінеті та писати нам у відповідь.</p>
       <button type="button" class="cab-google" data-act="google">${CAB_G_LOGO}<span>Увійти через Google</span></button>
       <button type="button" class="cab-btn cab-btn-ghost cab-wide" data-act="sup-signin">Інші способи входу</button></div>`;
   const s = cabSup;
@@ -1989,11 +1989,11 @@ function cabDayTrain() {
 let cabHomeQ = '';
 function cabMineSkeleton(v) {
   if (v === 'myhome') return '<div id="cab-home-now" class="cab-part"></div>'
-    + `<div class="cab-card cab-find"><label class="cab-field"><span id="cab-home-ql">Ваша адреса</span><input type="search" id="cab-home-q" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Вулиця й номер будинку" value="${escapeHTML(cabHomeQ)}"></label><div id="cab-home-res" class="cab-find-res" aria-live="polite"></div></div>`
+    + `<div class="cab-card cab-find"><label class="cab-field"><span id="cab-home-ql">Ваша адреса</span><input type="search" id="cab-home-q" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Вулиця та номер будинку" value="${escapeHTML(cabHomeQ)}"></label><div id="cab-home-res" class="cab-find-res" aria-live="polite"></div></div>`
     + '<p class="cab-fine">Адреса зберігається лише на цьому пристрої. Графік вивозу поки тестовий — його уточнюють.</p>';
   if (v === 'me') {
     const p = myProfile(), acc = cabUser ? cabName(cabUser).split(' ')[0] : '';
-    return '<div class="cab-card cab-me"><p class="cab-push-sub">Ім\'я й телефон самі підставлятимуться у форми оголошень і попуток — не треба щоразу вводити.</p>'
+    return '<div class="cab-card cab-me"><p class="cab-push-sub">Ім\'я та телефон самі підставлятимуться у форми оголошень і попуток — не треба щоразу вводити.</p>'
       + '<form class="cab-form" id="cab-me-form" novalidate>'
       + `<label class="cab-field"><span>Ім'я</span><input type="text" id="cab-me-name" autocomplete="given-name" maxlength="30" placeholder="${escapeHTML(acc || 'Як підписувати поїздки')}" value="${escapeHTML(p.name)}"></label>`
       + `<label class="cab-field"><span>Телефон</span><input type="tel" id="cab-me-phone" autocomplete="tel" inputmode="tel" maxlength="13" placeholder="+380971234567" value="${escapeHTML(p.phone || '+380')}"></label>`
@@ -2281,7 +2281,7 @@ const CAB_AD_KINDS = {
 const CAB_AD_ST = {
   published:  ['cab-ad-st-on',   'Опубліковано', ''],
   moderation: ['cab-ad-st-wait', 'На модерації', "Оголошення перевіряє адміністратор. Після перевірки воно з'явиться в розділі."],
-  pending:    ['cab-ad-st-wait', 'Обробляється', 'Зберігаємо фото й перевіряємо текст. Оновіть сторінку за хвилину.'],
+  pending:    ['cab-ad-st-wait', 'Обробляється', 'Зберігаємо фото та перевіряємо текст. Оновіть сторінку за хвилину.'],
   rejected:   ['cab-ad-st-bad',  'Відхилено',    'Не пройшло перевірку. Виправте текст і подайте знову.'],
   removed:    ['cab-ad-st-off',  'Знято',        'Оголошення прибрано з розділу.'],
   blocked:    ['cab-ad-st-bad',  'Заблоковано',  'Оголошення заблоковано адміністратором.'],
@@ -2364,7 +2364,7 @@ function rideExpired(x, nowWall) { const end = rideEndsAtKyiv(x); return end !==
 function cabRideActive(x) { return !rideExpired(x); }
 function cabSheetAdActive(a) { return a.state === 'published' || a.state === 'moderation' || a.state === 'pending'; }
 function cabAdsTileText() {
-  if (cabAds.state !== 'ready' && cabAds.adsState !== 'ready') return 'Ваші поїздки й оголошення';
+  if (cabAds.state !== 'ready' && cabAds.adsState !== 'ready') return 'Ваші поїздки та оголошення';
   const n = (cabAds.state === 'ready' ? cabAds.rides.filter(cabRideActive).length : 0)
     + (cabAds.adsState === 'ready' ? cabAds.ads.filter(cabSheetAdActive).length : 0);
   return n ? `${n} ${pluralUk(n, 'активне оголошення', 'активні оголошення', 'активних оголошень')}` : 'Активних поки немає';
@@ -2404,7 +2404,7 @@ function cabSheetAdsCardHtml() {
   const st = cabAds.adsState;
   let list;
   if (st === 'loading' || st === 'idle') list = `<p class="cab-empty">Завантаження…</p>`;
-  else if (st === 'auth') list = `<p class="cab-empty">Не вдалося підтвердити вхід. Вийдіть з кабінету й увійдіть знову.</p>`;
+  else if (st === 'auth') list = `<p class="cab-empty">Не вдалося підтвердити вхід. Вийдіть з кабінету та увійдіть знову.</p>`;
   else if (st === 'error') list = `<p class="cab-empty">Не вдалося завантажити оголошення. Перевірте інтернет.</p><button type="button" class="cab-btn cab-btn-sm" data-act="ads-reload">Спробувати ще раз</button>`;
   else if (!cabAds.ads.length) list = `<p class="cab-empty">Поки немає жодного. Подайте оголошення кнопкою нижче — тут буде видно, чи пройшло воно модерацію. Оголошення, подані без входу в кабінет, сюди не потрапляють.</p>`;
   else list = cabAds.ads.map(cabSheetAdHtml).join('');
@@ -2483,7 +2483,7 @@ async function cabAdsAction(act, btn) {
 let cabBanned = false;
 let cabAdmin = false; // адміністратор сайту (CABINET_ADMINS у скрипті): у «Квартплаті» йому видно «Докладніше» (kvartplata.js)
 const CAB_DAY = 864e5;
-const CAB_BANNED_NOTE = '<div class="cab-confirm cab-banned"><b>' + nxI('🚫', 'alert') + ' Акаунт заблоковано</b><span>Адміністратор заблокував цей акаунт: подавати з нього оголошення й поїздки не можна. Якщо це помилка — напишіть нам у Telegram <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a>.</span></div>';
+const CAB_BANNED_NOTE = '<div class="cab-confirm cab-banned"><b>' + nxI('🚫', 'alert') + ' Акаунт заблоковано</b><span>Адміністратор заблокував цей акаунт: подавати з нього оголошення та поїздки не можна. Якщо це помилка — напишіть нам у Telegram <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a>.</span></div>';
 
 function cabHelloState() { try { return JSON.parse(localStorage.getItem('cab_hello') || '{}') || {}; } catch (e) { return {}; } }
 function cabSaveBanned() {
@@ -2641,10 +2641,10 @@ async function cabAction(act, btn) {
     const email = ((document.getElementById('cab-email') || {}).value || '').trim();
     if (!email) { cabMsg('Впишіть e-mail у поле вище — надішлемо лист для відновлення пароля.', 'err'); return; }
     await cabAuth.sendPasswordResetEmail(email);
-    cabMsg(`Якщо акаунт з ${email} існує, ми надіслали на нього лист для відновлення пароля. Перевірте й «Спам».`, 'ok');
+    cabMsg(`Якщо акаунт з ${email} існує, ми надіслали на нього лист для відновлення пароля. Перевірте також «Спам».`, 'ok');
   });
   if (act === 'signout') return cabBusy(btn, async () => { await cabAuth.signOut(); showToast('Ви вийшли з кабінету', 'info'); });
-  if (act === 'resend') return cabBusy(btn, async () => { await cabUser.sendEmailVerification(); cabMsg('Лист надіслано ще раз. Перевірте й «Спам».', 'ok'); });
+  if (act === 'resend') return cabBusy(btn, async () => { await cabUser.sendEmailVerification(); cabMsg('Лист надіслано ще раз. Перевірте також «Спам».', 'ok'); });
   if (act === 'reload') return cabBusy(btn, async () => {
     await cabUser.reload(); cabUser = cabAuth.currentUser; renderCabinet();
     if (cabUser && !cabUser.emailVerified) cabMsg('Ще не підтверджено. Відкрийте посилання з листа.', 'err');
@@ -5179,7 +5179,7 @@ const TP_CITY = { 'Дніпро': ['Дніпра', 'у Дніпрі'], 'Київ
   'Івано-Франківськ': ['Івано-Франківська', 'в Івано-Франківську'], 'Чернівці': ['Чернівців', 'у Чернівцях'], 'Запоріжжя': ['Запоріжжя', 'у Запоріжжі'], 'Ковель': ['Ковеля', 'у Ковелі'],
   'Одеса': ['Одеси', 'в Одесі'], 'Харків': ['Харкова', 'у Харкові'], 'Ужгород': ['Ужгорода', 'в Ужгороді'], 'Рахів': ['Рахова', 'у Рахові'], 'Перемишль': ['Перемишля', 'у Перемишлі'], 'Кривий Ріг': ['Кривого Рогу', 'у Кривому Розі'] };
 const tpShort = (s) => tpName(s).replace(TRAIN_STATION_SUFFIX, '').replace(/-\d$/, '').trim(); // «Дніпро-Головний», «Запоріжжя-1» — лише місто
-const tpAnd = (a) => a.reduce((s, w, i) => (!i ? w : i < a.length - 1 ? `${s}, ${w}` : `${s} ${/[аеєиіїоуюя]$/i.test(s) && !/^[йїєюя]/i.test(w) ? 'й' : 'і'} ${w}`), '');
+const tpAnd = (a) => a.reduce((s, w, i) => (!i ? w : i < a.length - 1 ? `${s}, ${w}` : `${s} і ${w}`), '');
 const tpNo = (nums) => '№ ' + tpAnd(nums);
 const tpUniq = (a) => [...new Set(a)];
 
@@ -5430,7 +5430,7 @@ function tpList(list, add) {
   });
   tpGrid(list, 'tp-d', tpOn.t, head, cols);
 }
-// «з Києва й Хелма», «до Трускавця», а проїздом через Дніпро — «з Києва до Запоріжжя»
+// «з Києва і Хелма», «до Трускавця», а проїздом через Дніпро — «з Києва до Запоріжжя»
 function tpWay(c) {
   const ends = ['from', 'to'].map(k => tpUniq(c.vs.map(q => q[k]).filter(Boolean))), gen = ends.map(a => a.map(n => (TP_CITY[n] || [])[0]));
   if (!ends[0].length || !ends[1].length || !gen[0].concat(gen[1]).every(Boolean)) return ends.map(a => a.join(' / ')).filter(Boolean).join(' → ');
@@ -6145,7 +6145,7 @@ function bbFormInit(form) {
   form.innerHTML = `<input type="hidden" id="input-type" value="driver"><input type="hidden" id="input-date">
     <div class="form-group"><div class="bb-ab">
       <div><label class="form-label" for="input-from">Звідки</label><input type="text" class="form-input" id="input-from" placeholder="Місто" ${word}></div>
-      <button type="button" class="bb-sw" data-bb="swap" aria-label="Поміняти місцями «Звідки» й «Куди»"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h15M15 4.5l4 4-4 4M20 15.5H5M9 11.5l-4 4 4 4"/></svg></button>
+      <button type="button" class="bb-sw" data-bb="swap" aria-label="Поміняти місцями «Звідки» та «Куди»"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h15M15 4.5l4 4-4 4M20 15.5H5M9 11.5l-4 4 4 4"/></svg></button>
       <div><label class="form-label" for="input-to">Куди</label><input type="text" class="form-input" id="input-to" placeholder="Місто" ${word}></div></div>
       <div class="bb-ch" role="group" aria-label="Швидкий вибір міста">${BB_QUICK.map(c => `<button type="button" data-bb="${c}">${c}</button>`).join('')}</div>
       <p class="bb-bad" id="bb-bad" role="alert" hidden></p></div>
@@ -6233,7 +6233,7 @@ function bbTimes() {
 // Маршрут: між будь-якими містами, аби не те саме двічі. show — людина дописала поле чи надсилає форму (поки друкує, не заважаємо)
 function bbWay(show) {
   const from = bbCity(bbEl('input-from').value), to = bbCity(bbEl('input-to').value), bad = bbEl('bb-bad');
-  const why = from && to && (from === to || (bbHome(from) && bbHome(to))) ? 'Звідки й куди — те саме місто' : '';
+  const why = from && to && (from === to || (bbHome(from) && bbHome(to))) ? 'Звідки і куди — те саме місто' : '';
   bbEl('input-to').setCustomValidity(why);
   if (!why || show) { bad.textContent = why; bad.hidden = !why; }
   document.querySelectorAll('.bb-ch button').forEach(c => { c.setAttribute('aria-pressed', c.dataset.bb === from || c.dataset.bb === to); });
@@ -7184,7 +7184,7 @@ function supportReplyRender(strict) {
     ok = !!c;
     if (c) { txt = c.charAt(0) === '@' ? '✓ Відповімо вам у Telegram: ' + c : '✓ Напишемо в Telegram або зателефонуємо: ' + c; kind = 'ok'; }
     else if (strict) { txt = raw ? SUPPORT_BAD + ' Або оберіть інший варіант.' : 'Вкажіть Telegram-нік або номер — або оберіть інший варіант.'; kind = 'bad'; }
-    else txt = 'Ваш Telegram-нік (@ivan) або номер телефону — туди й відповімо.';
+    else txt = 'Ваш Telegram-нік (@ivan) або номер телефону — туди і відповімо.';
     el.classList.toggle('sup-ok', !!c);
     el.classList.toggle('sup-bad', !c && !!strict);
   } else if (mode === 'cabinet') {
@@ -8124,7 +8124,7 @@ function renderAlarmBar(v) {
 }
 
 // Поради: під час тривоги — розгорнуті, у спокої — згорнуті
-const ALARM_HOWTO = ['Пройдіть до найближчого укриття. Якщо його немає — дотримуйтеся правила двох стін.', 'Тримайтеся подалі від вікон.', 'Візьміть документи, воду, телефон і павербанк.', 'Не знімайте й не публікуйте роботу ППО та місця влучань.', 'Залишайтеся в укритті до відбою.'];
+const ALARM_HOWTO = ['Пройдіть до найближчого укриття. Якщо його немає — дотримуйтеся правила двох стін.', 'Тримайтеся подалі від вікон.', 'Візьміть документи, воду, телефон і павербанк.', 'Не знімайте і не публікуйте роботу ППО та місця влучань.', 'Залишайтеся в укритті до відбою.'];
 function alarmHowtoHtml(now) {
   const li = ALARM_HOWTO.map(x => `<li>${x}</li>`).join('');
   return now
@@ -8169,7 +8169,7 @@ function alarmSheltersHtml() {
   if (alarmShelters === null) return `${head}<div class="al-card"><div class="al-row"><span>Завантаження…</span></div></div>`;
   if (!alarmShelters.length) {
     return `${head}<div class="al-card al-diia">${ALARM_SHIELD_SM}<div><b>Найближче укриття — у застосунку «Дія»</b>`
-      + '<span>Розділ «Незламність» → «Мапа укриттів»: адреса, вид укриття, фото й маршрут.</span>'
+      + '<span>Розділ «Незламність» → «Мапа укриттів»: адреса, вид укриття, фото та маршрут.</span>'
       + '<span class="al-diia-s">Перелік укриттів Вільногірська з’явиться тут найближчим часом.</span></div></div>';
   }
   const list = alarmShelters.map(x => Object.assign({ dist: alarmMe ? alarmDistM(alarmMe, x) : null }, x));
@@ -8302,7 +8302,7 @@ function renderAlarmSection(v) {
     topHtml = `<div class="empty-msg">${msg}</div>`;
   } else {
     const parts = [];
-    if (v.stale) parts.push(`<div class="al-warn">${nxI('⚠️', 'alert')} Немає свіжих даних про тривогу${v.d.updatedAt ? ` — останнє оновлення о ${alarmKyiv(Date.parse(v.d.updatedAt)).hm}` : ''}. Орієнтуйтеся на сирену й офіційні застосунки.</div>`);
+    if (v.stale) parts.push(`<div class="al-warn">${nxI('⚠️', 'alert')} Немає свіжих даних про тривогу${v.d.updatedAt ? ` — останнє оновлення о ${alarmKyiv(Date.parse(v.d.updatedAt)).hm}` : ''}. Орієнтуйтеся на сирену та офіційні застосунки.</div>`);
     if (active) {
       const others = v.types.filter(t => t !== (v.types.includes('AIR') ? 'AIR' : v.types[0])).map(t => `<span>також: ${escapeHTML((ALARM_TYPES[t] || 'тривога').toLowerCase())}</span>`).join('');
       parts.push(`<div class="al-hero al-alarm"><div class="al-hero-ico">${ALARM_SIREN}</div><div class="al-hero-t">${escapeHTML(alarmTitle(v.types))}</div><div class="al-hero-s">Вільногірська громада</div>`

@@ -81,7 +81,7 @@ function kuMeter(m, t, i, today) {
   const what = !t.open ? 'до початку' : t.days === 1 ? 'останній' : 'лишилось';
   const wheels = String(t.days).padStart(2, '0').split('').map(d => `<i style="--d:${d}"></i>`).join('');
   const read = t.read && !t.open ? `<small${t.read === today ? ' class="ku-now"' : ''}>зніміть ${t.read === today ? 'сьогодні' : kuDate(t.read)}</small>` : '';
-  const go = kuHasWays(m) ? `<button type="button" class="ku-go" aria-expanded="${i === kuWaysOpen}" aria-controls="ku-ww${i}" onclick="kuWaysToggle(${i})"><b>Передати</b> <small>куди й як</small>${KU_CHEVRON}</button>`
+  const go = kuHasWays(m) ? `<button type="button" class="ku-go" aria-expanded="${i === kuWaysOpen}" aria-controls="ku-ww${i}" onclick="kuWaysToggle(${i})"><b>Передати</b> <small>куди і як</small>${KU_CHEVRON}</button>`
     : m.link ? `<a class="ku-go" href="${escapeHTML(m.link)}" target="_blank" rel="noopener"><b>Передати</b> <small>${escapeHTML(m.how)}</small></a>` : '';
   const count = t.open || t.days <= KU_SOON ? `<div class="ku-w" role="img" aria-label="${!t.open ? `${t.days} ${word} ${what}` : t.days === 1 ? 'останній день' : `${what} ${t.days} ${word}`}"><span>${wheels}</span><p><b>${word}</b><small>${what}</small></p></div>` : '';
   return `<div class="ku-tm"><p class="ku-tl">показання</p>${count}<div class="ku-td"><b>${t.open ? `до\u00a0${kuDate(t.to)} включно` : kuWhen(t)}</b>${m.company ? `<small>${escapeHTML(m.company)}</small>` : ''}${read}</div>${go}</div>`;
@@ -96,7 +96,7 @@ function kuWays(s, i) {
   const group = (icon, title, html) => html ? `<div class="ku-wg" style="--rgb:${KU_ICONS[icon][0]}"><p>${kuNeon(icon)}${title}</p>${html}</div>` : '';
   const online = m.online.map(o => `<a class="ku-wa" style="--rgb:${KU_ICONS[o.icon][0]}" href="${escapeHTML(o.link)}" target="_blank" rel="noopener">${kuNeon(o.icon)}<span><b>${escapeHTML(o.name)}</b><small>${escapeHTML(o.note)}</small></span></a>`).join('');
   const phone = (p) => p.note ? `<a class="ku-wa ku-wn ku-wp" href="${kuTel(p.number)}"><span><b>${escapeHTML(p.number)}</b><small>${escapeHTML(p.note)}</small></span></a>` : phoneLinkHtml(p.number, 'ku-wa ku-wn');
-  return `<div class="ku-ww${i === kuWaysOpen ? ' ku-wo' : ''}" id="ku-ww${i}" style="--rgb:${KU_ICONS[s.icon][0]};--c2:${i % 2};--c4:${i % 4}"><div class="ku-wh">${kuNeon(s.icon)}<b>Куди й як передати</b><button type="button" class="ku-up" aria-label="Згорнути" onclick="kuWaysToggle(${i})">${KU_CHEVRON}</button></div>`
+  return `<div class="ku-ww${i === kuWaysOpen ? ' ku-wo' : ''}" id="ku-ww${i}" style="--rgb:${KU_ICONS[s.icon][0]};--c2:${i % 2};--c4:${i % 4}"><div class="ku-wh">${kuNeon(s.icon)}<b>Куди і як передати</b><button type="button" class="ku-up" aria-label="Згорнути" onclick="kuWaysToggle(${i})">${KU_CHEVRON}</button></div>`
     + group('phone', 'Телефоном', m.phones.length && `<div class="ku-wl">${m.phones.map(phone).join('')}</div>`)
     + group('chat', 'Онлайн', online && `<div class="ku-wl">${online}</div>`)
     + group('box', 'У скриньку', m.boxes.length && `<ul class="ku-wb">${m.boxes.map(b => `<li><b>${escapeHTML(b.name)}</b>${b.address ? ` <span>${escapeHTML(b.address)}</span>` : ''}</li>`).join('')}</ul>`) + '</div>';

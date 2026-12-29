@@ -69,13 +69,13 @@ function prIco(n, s = 20, w = 2) {
 
 // Що сталося — ті самі коди, що на сервері (server/src/problems.js «Адмінки ВО»)
 const PR_CATS = {
-  tree:   { name: 'Дерева', long: 'Сухі й аварійні дерева', c: '#4ade80', i: 'tree' },
-  water:  { name: 'Калюжі', long: 'Калюжі й підтоплення', c: '#38bdf8', i: 'drop' },
+  tree:   { name: 'Дерева', long: 'Сухі та аварійні дерева', c: '#4ade80', i: 'tree' },
+  water:  { name: 'Калюжі', long: 'Калюжі та підтоплення', c: '#38bdf8', i: 'drop' },
   road:   { name: 'Дороги', long: 'Ями на дорогах', c: '#fb923c', i: 'cone' },
   light:  { name: 'Освітлення', long: 'Освітлення', c: '#facc15', i: 'bulb', dark: true },
-  trash:  { name: 'Сміття', long: 'Сміття й звалища', c: '#a78bfa', i: 'trash' },
+  trash:  { name: 'Сміття', long: 'Сміття та звалища', c: '#a78bfa', i: 'trash' },
   danger: { name: 'Небезпечно', long: 'Небезпечні місця', c: '#fb7185', i: 'alert' },
-  play:   { name: 'Майданчики', long: 'Майданчики й лавки', c: '#f472b6', i: 'swing' },
+  play:   { name: 'Майданчики', long: 'Майданчики та лавки', c: '#f472b6', i: 'swing' },
   other:  { name: 'Інше', long: 'Інше', c: '#94a3b8', i: 'more' },
 };
 const PR_ST = {
@@ -87,7 +87,7 @@ const PR_ST = {
   rej:    { t: 'Відхилено', c: '#ff9aa2' },
 };
 // Рядок історії на картці
-const PR_STEP = { review: 'Надіслано мешканцем', new: 'Перевірено й опубліковано', sent: 'Передано', work: 'В роботі', done: 'Вирішено', rej: 'Відхилено' };
+const PR_STEP = { review: 'Надіслано мешканцем', new: 'Перевірено та опубліковано', sent: 'Передано', work: 'В роботі', done: 'Вирішено', rej: 'Відхилено' };
 // Етапи по черзі (з 13.12.2026, ідея мешканця: «шоб я розумів які наступні етапи моєї заявки»): пройдені — зелені
 // з часом, наступні — сірі; позеленіють, коли адміни переведуть звернення далі (prSteps)
 const PR_FLOW = ['review', 'new', 'sent', 'work', 'done'];
@@ -581,7 +581,7 @@ function prFormHtml() {
     <div><div class="pr-flabel">Фото <em>до ${PR_PHOTOS}</em></div><div class="pr-slots" id="pr-f-photos"></div></div>
     <div><div class="pr-flabel">Відео <em>до 1 хвилини</em></div><div id="pr-vbox"></div><div class="pr-hint-s">Людей і номери авто краще не знімати.</div></div>
     <div><div class="pr-flabel">Що сталося?</div><div class="pr-cats" id="pr-f-cats"></div></div>
-    <div><label class="pr-flabel" for="pr-text">Опис</label><div class="pr-ta-wrap"><textarea class="pr-ta" id="pr-text" maxlength="${PR_TEXT_MAX}" rows="4" placeholder="Що сталося й чим це заважає? Напр.: після дощу весь тротуар біля зупинки в калюжах">${prEsc(d.text)}</textarea><span class="pr-ta-cnt" id="pr-text-cnt">${d.text.length} / ${PR_TEXT_MAX}</span></div></div>
+    <div><label class="pr-flabel" for="pr-text">Опис</label><div class="pr-ta-wrap"><textarea class="pr-ta" id="pr-text" maxlength="${PR_TEXT_MAX}" rows="4" placeholder="Що сталося і чим це заважає? Напр.: після дощу весь тротуар біля зупинки в калюжах">${prEsc(d.text)}</textarea><span class="pr-ta-cnt" id="pr-text-cnt">${d.text.length} / ${PR_TEXT_MAX}</span></div></div>
     <div class="pr-note" id="pr-f-note"></div>
   </div>
   <div class="pr-dock"><div class="pr-dock-in" id="pr-f-dock"></div></div>`;
@@ -600,7 +600,7 @@ function prCatsHtml() {
   return Object.keys(PR_CATS).map(k => { const c = PR_CATS[k]; return `<button type="button" class="pr-cat${d.cat === k ? ' on' : ''}" style="--c:${c.c}" data-pr="pickcat" data-v="${k}" aria-pressed="${d.cat === k}"${off}>${prIco(c.i, 22, 2.2)}${prEsc(c.name)}</button>`; }).join('');
 }
 function prFormNoteHtml() {
-  return `${prIco('shield', 20, 2.2)}<div><b>Ваше ім'я не публікуємо</b>На мапі — лише фото, місце й опис з підписом «Мешканець».${cabUser ? ' Ім\'я та пошту бачить тільки адміністратор.' : ''} Дані з фото й відео (телефон, GPS) видаляємо.</div>`;
+  return `${prIco('shield', 20, 2.2)}<div><b>Ваше ім'я не публікуємо</b>На мапі — лише фото, місце та опис з підписом «Мешканець».${cabUser ? ' Ім\'я та пошту бачить тільки адміністратор.' : ''} Дані з фото та відео (телефон, GPS) видаляємо.</div>`;
 }
 function prFormDockHtml() {
   return `<button type="button" class="pr-cta go" id="pr-send" data-pr="send"${PR.sending ? ' disabled' : ''}>${PR.sending ? prEsc(PR.sendNote || 'Надсилаємо…') : `${prIco('check', 20, 3)}Надіслати на перевірку`}</button><div class="pr-under">Після перевірки звернення з'явиться на мапі</div>`;
@@ -629,12 +629,12 @@ function prMineHtml() {
   if (!cabUser) {
     body = `<div class="pr-card pr-login"><b>Мої звернення</b><p>${PR.noLogin
       ? 'Увійдіть у «Мій кабінет», щоб стежити за своїми зверненнями: що на перевірці, передано чи вже вирішено. Надіслані без входу тут не з\'являються — їх видно на мапі після перевірки.'
-      : 'Увійдіть у «Мій кабінет», щоб надсилати звернення й стежити за ними: що на перевірці, передано чи вже вирішено.'}</p>
+      : 'Увійдіть у «Мій кабінет», щоб надсилати звернення та стежити за ними: що на перевірці, передано чи вже вирішено.'}</p>
       <button type="button" class="pr-cta" data-pr="login">Увійти</button></div>`;
   } else if (!PR.mine) {
     body = `<div class="pr-empty">${PR.mineState === 'error' ? 'Не вдалося завантажити ваші звернення.<br><button type="button" class="pr-btn" data-pr="minereload">Спробувати ще раз</button>' : 'Завантаження…'}</div>`;
   } else if (!PR.mine.length) {
-    body = '<div class="pr-empty">Ви ще не надсилали звернень. Побачили проблему в місті — сфотографуйте й позначте її на мапі.</div>';
+    body = '<div class="pr-empty">Ви ще не надсилали звернень. Побачили проблему в місті — сфотографуйте і позначте її на мапі.</div>';
   } else {
     const done = PR.mine.filter(p => p.status === 'done').length, n = PR.mine.length;
     body = `<div class="pr-head"><span>${n} ${pluralUk(n, 'звернення', 'звернення', 'звернень')}</span>${done ? `<em>${done} ${pluralUk(done, 'вирішено', 'вирішено', 'вирішено')}</em>` : ''}</div>`

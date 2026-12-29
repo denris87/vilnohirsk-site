@@ -104,7 +104,7 @@ document.addEventListener('touchend', function(e){
 <link rel="stylesheet" href="./css/neon.css?v=20261227vr">
 <link rel="stylesheet" href="./css/rozdily.css?v=20261229ze">
 <link rel="stylesheet" href="./css/kabinet.css?v=20261227tk">
-<script>/* «Бонуси» за звернення — поки що лише в беті (?tiles=1): решта відвідувачів цих файлів не вантажить */(function(d){if(!d.documentElement.classList.contains('beta-mode'))return;var v='?v=20261228bn',l=d.createElement('link');l.rel='stylesheet';l.href='./css/bonusy.css'+v;d.head.appendChild(l);d.addEventListener('DOMContentLoaded',function(){var s=d.createElement('script');s.src='./js/bonusy.js'+v;d.body.appendChild(s)})})(document);</script>
+<script>/* «Бонуси» за звернення — поки що лише в беті (?tiles=1): решта відвідувачів цих файлів не вантажить */(function(d){if(!d.documentElement.classList.contains('beta-mode'))return;var v='?v=20261229ky',l=d.createElement('link');l.rel='stylesheet';l.href='./css/bonusy.css'+v;d.head.appendChild(l);d.addEventListener('DOMContentLoaded',function(){var s=d.createElement('script');s.src='./js/bonusy.js'+v;d.body.appendChild(s)})})(document);</script>
 <script>/* «Новини та комунальний інформер» по-новому — поки що лише в беті (?tiles=1) */if(document.documentElement.classList.contains('beta-mode'))document.write('<link rel="stylesheet" href="./css/novyny.css?v=20261229ng">')</script>
 </head>
 <body>
@@ -127,7 +127,7 @@ document.addEventListener('touchend', function(e){
       <!-- Поля — у js/app.js (bbFormInit): у водія й пасажира вони різні -->
       <div class="form-group captcha-group"><label class="form-label captcha-label">🤖 Анти-спам: скільки буде <b class="captcha-expression captcha-expr" translate="no"></b> ?</label><input type="tel" class="form-input captcha-input" required placeholder="Введіть відповідь" inputmode="numeric" autocomplete="off" oninput="if (/\D/.test(this.value)) this.value = this.value.replace(/\D/g, '')"><input type="hidden" class="captcha-answer"></div>
       <button type="submit" class="form-submit-btn driver" id="form-submit-btn">Опублікувати</button>
-      <p class="form-note">📣 Поїздка також з'явиться в Telegram-чаті попуток <a href="https://t.me/blablacarvln" target="_blank" rel="noopener">@blablacarvln</a> разом із номером телефону. З сайту й чату вона зникне сама: якщо вказано час «з … до …» — через годину після його кінця, а якщо лише час відправлення — опівночі.</p>
+      <p class="form-note">📣 Поїздка також з'явиться в Telegram-чаті попуток <a href="https://t.me/blablacarvln" target="_blank" rel="noopener">@blablacarvln</a> разом із номером телефону. З сайту та чату вона зникне сама: якщо вказано час «з … до …» — через годину після його кінця, а якщо лише час відправлення — опівночі.</p>
     </form>
   </div>
 </div>
@@ -145,7 +145,7 @@ document.addEventListener('touchend', function(e){
       <div class="form-group"><label class="form-label">Телефон</label><input type="tel" class="form-input" name="phone" pattern="^\+380[0-9]{9}$" value="+380" placeholder="+380971234567" required oninput="formatUAPhone(this)"></div>
       <div class="form-group captcha-group"><label class="form-label captcha-label">🤖 Анти-спам: скільки буде <b class="captcha-expression captcha-expr" translate="no"></b> ?</label><input type="tel" class="form-input captcha-input" required placeholder="Введіть відповідь" inputmode="numeric" autocomplete="off" oninput="if (/\D/.test(this.value)) this.value = this.value.replace(/\D/g, '')"><input type="hidden" class="captcha-answer"></div>
       <button type="submit" class="form-submit-btn flea" id="flea-submit-btn">Опублікувати</button>
-      <p class="form-note">📣 Після перевірки оголошення разом із фото й номером телефону з'явиться в Telegram-чаті <a href="https://t.me/vilnohirsk_live/119798" target="_blank" rel="noopener">@vilnohirsk_live</a> (тема «Барахолка») і буде там 30 днів. Видалите його в кабінеті — пост зникне й з чату.</p>
+      <p class="form-note">📣 Після перевірки оголошення разом із фото та номером телефону з'явиться в Telegram-чаті <a href="https://t.me/vilnohirsk_live/119798" target="_blank" rel="noopener">@vilnohirsk_live</a> (тема «Барахолка») і буде там 30 днів. Видалите його в кабінеті — пост зникне і з чату.</p>
     </form>
   </div>
 </div>
@@ -164,7 +164,7 @@ document.addEventListener('touchend', function(e){
       <div class="form-group"><label class="form-label">Ваш телефон (не обов'язково)</label><input type="tel" class="form-input" name="phone" pattern="^(\+380[0-9]{9})?$|^\+380$" value="+380" placeholder="+380971234567" oninput="formatUAPhone(this)"></div>
       <div class="form-group captcha-group"><label class="form-label captcha-label">🤖 Анти-спам: скільки буде <b class="captcha-expression captcha-expr" translate="no"></b> ?</label><input type="tel" class="form-input captcha-input" required placeholder="Введіть відповідь" inputmode="numeric" autocomplete="off" oninput="if (/\D/.test(this.value)) this.value = this.value.replace(/\D/g, '')"><input type="hidden" class="captcha-answer"></div>
       <button type="submit" class="form-submit-btn lost" id="lost-submit-btn">Опублікувати</button>
-      <p class="form-note">📣 Після перевірки оголошення разом із фото й телефоном (якщо ви їх додали) з'явиться в Telegram-чаті <a href="https://t.me/vilnohirsk_live/97405" target="_blank" rel="noopener">@vilnohirsk_live</a> (тема «Знахідки») і буде там 30 днів. Видалите його в кабінеті — пост зникне й з чату.</p>
+      <p class="form-note">📣 Після перевірки оголошення разом із фото та телефоном (якщо ви їх додали) з'явиться в Telegram-чаті <a href="https://t.me/vilnohirsk_live/97405" target="_blank" rel="noopener">@vilnohirsk_live</a> (тема «Знахідки») і буде там 30 днів. Видалите його в кабінеті — пост зникне і з чату.</p>
     </form>
   </div>
 </div>
@@ -197,7 +197,7 @@ document.addEventListener('touchend', function(e){
       <div class="form-group"><label class="form-label">Телефон</label><input type="tel" class="form-input" name="phone" pattern="^\+380[0-9]{9}$" value="+380" placeholder="+380971234567" required oninput="formatUAPhone(this)"></div>
       <div class="form-group captcha-group"><label class="form-label captcha-label">🤖 Анти-спам: скільки буде <b class="captcha-expression captcha-expr" translate="no"></b> ?</label><input type="tel" class="form-input captcha-input" required placeholder="Введіть відповідь" inputmode="numeric" autocomplete="off" oninput="if (/\D/.test(this.value)) this.value = this.value.replace(/\D/g, '')"><input type="hidden" class="captcha-answer"></div>
       <button type="submit" class="form-submit-btn estate" id="estate-submit-btn" style="background: linear-gradient(135deg, #ff9f43, #ff6b6b); box-shadow: 0 4px 15px rgba(255, 159, 67, 0.3);">Опублікувати</button>
-      <p class="form-note">📣 Після перевірки оголошення разом із фото й номером телефону з'явиться в Telegram-чаті <a href="https://t.me/vilnohirsk_orenda" target="_blank" rel="noopener">@vilnohirsk_orenda</a>. Через тиждень чат прибирає його сам.</p>
+      <p class="form-note">📣 Після перевірки оголошення разом із фото та номером телефону з'явиться в Telegram-чаті <a href="https://t.me/vilnohirsk_orenda" target="_blank" rel="noopener">@vilnohirsk_orenda</a>. Через тиждень чат прибирає його сам.</p>
     </form>
   </div>
 </div>
@@ -243,7 +243,7 @@ document.addEventListener('touchend', function(e){
       <g fill="#FFD54A" stroke="#b98900" stroke-width="2"><circle cx="66" cy="76" r="9"/><circle cx="100" cy="64" r="7"/><circle cx="88" cy="84" r="6"/></g>
     </svg>
     <h3 class="dj-title" id="dj-title">Банка Smart Вільногірськ</h3>
-    <p class="dj-text">Кожна гривня — це сервери, нові розділи й розвиток сайту для нашого міста.</p>
+    <p class="dj-text">Кожна гривня — це сервери, нові розділи та розвиток сайту для нашого міста.</p>
     <a class="dj-btn" href="https://send.monobank.ua/jar/2moGKZnAE4" target="_blank" rel="noopener">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.83 7.5l-2.27-2.27c.07-.42.18-.81.32-1.15.08-.18.12-.37.12-.58 0-.83-.67-1.5-1.5-1.5-1.64 0-3.09.79-4 2h-5C4.46 4 2 6.46 2 9.5S4.5 21 4.5 21H10v-2h2v2h5.5l1.68-5.59 2.82-.94V7.5h-2.17zM13 9H8V7h5v2zm3 2c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/></svg><span>Поповнити банку</span>
     </a>
@@ -288,7 +288,7 @@ document.addEventListener('touchend', function(e){
       <!-- Фото до звернення (09.12.2026): до 3, зменшуються на телефоні; мініатюри малює supPhotosRender (app.js) -->
       <div class="sup-field"><span>Фото чи скріншот</span><em>до 3, за бажанням</em></div>
       <div class="sup-phs" id="sup-photos"><button type="button" class="sup-ph sup-ph-add" id="sup-ph-add"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Додати</span></button></div>
-      <small class="sup-hint sup-ph-hint">Скріншот допоможе швидше знайти й виправити помилку.</small>
+      <small class="sup-hint sup-ph-hint">Скріншот допоможе швидше знайти і виправити помилку.</small>
       <input type="file" id="sup-file" accept="image/*" multiple hidden>
       <fieldset class="sup-topics sup-reply">
         <legend>Куди відповісти?</legend>
@@ -335,7 +335,7 @@ document.addEventListener('touchend', function(e){
         <button type="button" class="th-tile th-board" id="th-svitlo" style="--c:#FFB547;--rgb:255,181,71" onclick="tileAction('svitlo',event)"><span class="th-bd-tag" aria-hidden="true">Графік світла</span><span class="th-bd-main"><span class="th-bd-cap"><svg class="ox" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg><svg class="nx" style="display:none" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span class="th-bd-sr">Світло: </span><span class="th-bd-txt" id="th-svitlo-cap"><span class="th-bd-a">світло</span></span></span><span class="th-bd-row"><span class="th-bd-num" id="th-svitlo-num">--:--</span><span class="th-bd-ql" id="th-svitlo-ql"></span></span><span class="th-bd-foot"><span class="th-bd-ft" id="th-svitlo-foot">графік відключень</span></span></span><span class="th-bd-side" id="th-svitlo-side"></span></button>
         <button type="button" class="th-tile th-board" data-tab="trains" style="--c:#38BDF8;--rgb:56,189,248" onclick="openTileSection('trains','schedule',event)"><span class="th-bd-tag" aria-hidden="true">Електрички</span><span class="th-bd-main"><span class="th-bd-cap"><svg class="ox" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c-4.42 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h12v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg><svg class="nx" style="display:none" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="3" rx="3"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m18 22-2-3"/><path d="M8 15h.01"/><path d="M16 15h.01"/></svg><span class="th-bd-sr">Електрички: </span><span class="th-bd-txt" id="th-trains-cap"><span class="th-bd-a">електрички</span></span><span class="th-badges"></span></span><span class="th-bd-num" id="th-trains-num">--:--</span><span class="th-bd-foot"><span class="th-bd-ft" id="th-trains-foot">Дніпро ↔ П’ятихатки</span></span></span><span class="th-bd-side" id="th-trains-side"></span></button>
         <!-- «Проблеми міста» (08.12.2026) — одразу під табло, яскрава (th-pr, css/problems.css). До відкриття для всіх була бетою: клас beta-only; повернути його — знову сховати -->
-        <button type="button" class="th-tile th-w4 th-pr" data-tab="problems-tab" style="--c:#FFB13B;--rgb:255,177,59" onclick="openTileSection('problems-tab','schedule',event)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span class="th-txt"><span class="th-l">Проблеми міста<span class="th-sp"> </span><span class="th-badges"></span></span><span class="th-d">Сфотографуйте й позначте на мапі</span></span></button>
+        <button type="button" class="th-tile th-w4 th-pr" data-tab="problems-tab" style="--c:#FFB13B;--rgb:255,177,59" onclick="openTileSection('problems-tab','schedule',event)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span class="th-txt"><span class="th-l">Проблеми міста<span class="th-sp"> </span><span class="th-badges"></span></span><span class="th-d">Сфотографуйте і позначте на мапі</span></span></button>
         <!-- Головна на 12 плиток (з бети ?tiles=1 — для всіх з 20.12.2026): схожі розділи в одній плитці, усередині — перемикач частин під «Назад» (js/app.js TILE_MERGES) -->
         <button type="button" class="th-tile th-w2" data-tab="long-trains" data-merge="transport" style="--c:#A18CD1;--rgb:161,140,209" onclick="openMergedTile('transport',event)"><svg class="ox" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h2.23l2-2H14l2 2h2v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.5-4-8-4zm0 2c2.76 0 4 .5 4 .5H8s1.24-.5 4-.5zM6.5 7h11v4.5h-11V7zM12 17c-1.66 0-3-1.34-3-3h6c0 1.66-1.34 3-3 3z"/></svg><svg class="nx" style="display:none" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="m9 15-1-1"/><path d="m15 15 1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/></svg><span class="th-txt"><span class="th-l">Транспорт<span class="th-sp"> </span><span class="th-badges"></span></span><span class="th-d">Потяги • Автобуси</span></span></button>
         <button type="button" class="th-tile th-w2" data-tab="blablacar" style="--c:#00FF9C;--rgb:0,255,156" onclick="openTileSection('blablacar','schedule',event)"><svg class="ox" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg><svg class="nx" style="display:none" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.65 5H8.4a2 2 0 0 0-1.9 1.26L5 10 3 8"/><path d="M7 14h.01"/><path d="M17 14h.01"/><rect width="18" height="8" x="3" y="10" rx="2"/><path d="M5 18v2"/><path d="M19 18v2"/></svg><span class="th-txt"><span class="th-l">Попутники<span class="th-sp"> </span><span class="th-badges"></span></span><span class="th-d">Спільні поїздки</span></span></button>
@@ -516,18 +516,18 @@ document.addEventListener('touchend', function(e){
         <div id="city-guide-tab" class="content-section">
           <div class="pb-beta-note">
             <div class="pb-beta-title"><span class="pb-beta-dot"></span>Розділ на обкатці</div>
-            <div class="pb-beta-text">Зараз перевіряємо номери й упорядковуємо категорії. Частина записів може бути ще неточною, тож ваші підказки саме зараз особливо цінні.</div>
+            <div class="pb-beta-text">Зараз перевіряємо номери та впорядковуємо категорії. Частина записів може бути ще неточною, тож ваші підказки саме зараз особливо цінні.</div>
           </div>
-          <div class="pb-report-note">📵 Номер не відповідає або людина більше не надає цю послугу? Напишіть нам у <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a> і <b>обовʼязково вкажіть сам номер</b> — так ми знайдемо його в базі й виправимо швидше.</div>
+          <div class="pb-report-note">📵 Номер не відповідає або людина більше не надає цю послугу? Напишіть нам у <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a> і <b>обовʼязково вкажіть сам номер</b> — так ми знайдемо його в базі та виправимо швидше.</div>
           <div class="pb-search-container"><input type="search" id="pb-search" placeholder="🔍 Пошук за назвою або номером..." class="form-input" autocomplete="off" aria-label="Пошук у міському довіднику" style="border-radius: 20px; font-weight: 600; padding: 14px 20px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);" oninput="filterPhonebook()"></div>
           <div id="city-guide-list-content" style="padding-top: 5px;"><div class="empty-msg">Завантаження довідника...</div></div>
         </div>
         <div id="garbage-tab" class="content-section">
           <div class="sm-beta-note">
             <div class="sm-beta-title"><span class="sm-beta-dot"></span>Тестовий графік</div>
-            <div class="sm-beta-text">Розділ щойно запустили, і графік зараз коригується: маршрути й час ще можуть змінюватися. Помітили, що машина приїжджає інакше? Напишіть нам у <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a> — так графік швидше стане точним.</div>
+            <div class="sm-beta-text">Розділ щойно запустили, і графік зараз коригується: маршрути та час ще можуть змінюватися. Помітили, що машина приїжджає інакше? Напишіть нам у <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a> — так графік швидше стане точним.</div>
           </div>
-          <div class="pb-search-container"><input type="search" id="sm-search" placeholder="🔍 Ваша вулиця й номер будинку..." class="form-input" autocomplete="off" aria-label="Пошук адреси в графіку вивозу сміття" style="border-radius: 20px; font-weight: 600; padding: 14px 20px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);" oninput="filterGarbage()"></div>
+          <div class="pb-search-container"><input type="search" id="sm-search" placeholder="🔍 Ваша вулиця та номер будинку..." class="form-input" autocomplete="off" aria-label="Пошук адреси в графіку вивозу сміття" style="border-radius: 20px; font-weight: 600; padding: 14px 20px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);" oninput="filterGarbage()"></div>
           <div id="garbage-list-content"><div class="empty-msg">Завантаження графіка...</div></div>
         </div>
         <!-- «Комунальні послуги» — малює js/komunalni.js -->
@@ -601,13 +601,13 @@ document.addEventListener('touchend', function(e){
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-messaging-compat.js" defer></script>
 <script src="./js/ogoloshennya.js?v=20261227tk" defer></script>
-<script src="./js/rozdily.js?v=20261229um" defer></script>
+<script src="./js/rozdily.js?v=20261229ky" defer></script>
 <script>/* бета: має стояти перед app.js */if(document.documentElement.classList.contains('beta-mode'))document.write('<script src="./js/novyny.js?v=20261229ng" defer><\/script>')</script>
-<script src="./js/kabinet.js?v=20261228bb" defer></script>
+<script src="./js/kabinet.js?v=20261229ky" defer></script>
 <script src="./js/robota.js?v=20261227tk" defer></script>
-<script src="./js/app.js?v=20261229ng" defer></script>
-<script src="./js/problems.js?v=20261228bn" defer></script>
-<script src="./js/kvartplata.js?v=20261229ku" defer></script>
-<script src="./js/komunalni.js?v=20261229ku" defer></script>
+<script src="./js/app.js?v=20261229ky" defer></script>
+<script src="./js/problems.js?v=20261229ky" defer></script>
+<script src="./js/kvartplata.js?v=20261229ky" defer></script>
+<script src="./js/komunalni.js?v=20261229ky" defer></script>
 </body>
 </html>

@@ -261,7 +261,7 @@ function kbTilesHtml(t) {
     + tile('view-ads', 'horn', 'Оголошення', u ? kbAdsText() : known ? 'лише з входом' : '…', KB_RGB.ads)
     + tile('view-push', 'bell', 'Сповіщення', on ? `${n} ${pluralUk(n, 'тема', 'теми', 'тем')}` : bad ? 'заборонено' : 'вимкнено', KB_RGB.push)
     + tile('view-support', 'head', 'Підтримка', un ? `${un === 1 ? '' : un + ' '}${pluralUk(un, 'нова відповідь', 'нові відповіді', 'нових відповідей')}` : sup ? `${sup} ${pluralUk(sup, 'звернення', 'звернення', 'звернень')}` : 'питання чи ідея', KB_RGB.support, un ? `<i class="kb-badge">${un > 9 ? '9+' : un}</i>` : '')
-    + tile('view-fav', 'phone', 'Мої номери', fav ? `${fav} ${pluralUk(fav, 'номер', 'номери', 'номерів')}` : 'екстрені й свої', KB_RGB.fav)
+    + tile('view-fav', 'phone', 'Мої номери', fav ? `${fav} ${pluralUk(fav, 'номер', 'номери', 'номерів')}` : 'екстрені та свої', KB_RGB.fav)
     + (u ? tile('view-me', 'user', 'Профіль', kbVerify(u) ? '<em>підтвердьте e‑mail</em>' : escapeHTML(cabName(u)), KB_RGB.me)
       : known ? tile('view-me', 'user', 'Увійти', cabState === 'error' ? 'немає зв’язку' : 'Google чи e‑mail', KB_RGB.me, '', 'kb-in') : tile('view-me', 'user', 'Профіль', '…', KB_RGB.me))
     + (pr ? tile('view-problems', 'pin', 'Мої звернення', `${pr} ${pluralUk(pr, 'звернення', 'звернення', 'звернень')} про проблеми міста`, KB_SEC['problems-tab'], '', bn ? '' : 'kb-wide') : '')
@@ -368,7 +368,7 @@ function kbDrawMe(at) {
   f.parentNode.classList.toggle('kb-one', f.hidden);
   if (f.firstChild) return; // форму малюємо один раз: інакше стиралося б і набране, і «Збережено»
   const p = myProfile();
-  f.innerHTML = `<div class="kb-card">${kbH('pen', 'Для оголошень і поїздок')}<p>Ім'я й телефон самі підставлятимуться у форми.</p>
+  f.innerHTML = `<div class="kb-card">${kbH('pen', 'Для оголошень і поїздок')}<p>Ім'я та телефон самі підставлятимуться у форми.</p>
     <form class="cab-form kb-form2" id="cab-me-form" novalidate>
       <label class="cab-field"><span>Ім'я</span><input type="text" id="cab-me-name" autocomplete="given-name" maxlength="30" placeholder="${escapeHTML(u ? cabName(u).split(' ')[0] : 'Як підписувати оголошення')}" value="${escapeHTML(p.name)}"></label>
       <label class="cab-field"><span>Телефон</span><input type="tel" id="cab-me-phone" autocomplete="tel" inputmode="tel" maxlength="13" placeholder="+380971234567" value="${escapeHTML(p.phone || '+380')}"></label>
@@ -403,7 +403,7 @@ function kbDrawAds(at) {
   if (!cabUser) { kbPut(at('top'), kbLoginHtml('Мої оголошення', 'Увійдіть, щоб бачити свої оголошення: чи пройшли модерацію, і видаляти непотрібні.')); kbPut(at('list'), ''); return; }
   kbPut(at('top'), cabBanned ? CAB_BANNED_NOTE : `<button type="button" class="kb-add" data-act="view-new">${ogIcon('plus')}Подати оголошення</button>`);
   const s = [cabAds.state, cabAds.adsState], busy = s.some(x => x === 'loading' || x === 'idle');
-  const fail = s.map((x, i) => x === 'error' ? (i ? 'Оголошення' : 'Поїздки') + ' не завантажились. Перевірте інтернет.' : x === 'auth' ? 'Не вдалося підтвердити вхід. Вийдіть з кабінету й увійдіть знову.' : '').filter(Boolean);
+  const fail = s.map((x, i) => x === 'error' ? (i ? 'Оголошення' : 'Поїздки') + ' не завантажились. Перевірте інтернет.' : x === 'auth' ? 'Не вдалося підтвердити вхід. Вийдіть з кабінету та увійдіть знову.' : '').filter(Boolean);
   const list = (cabAds.state === 'ready' ? cabAds.rides.map(kbRide) : []).concat(cabAds.adsState === 'ready' ? cabAds.ads.map(kbSheetAd) : []);
   const now = list.filter(x => x.on), old = list.filter(x => !x.on);
   kbPut(at('list'), fail.map(x => `<div class="kb-card kb-mid"><p>${x}</p><button type="button" class="cab-btn cab-btn-sm" data-act="ads-reload">Спробувати ще раз</button></div>`).join('')
@@ -480,7 +480,7 @@ function kbNumSave() {
 // ---- «Підтримка» ----
 function kbDrawSupport(at) {
   kbPut(at('top'), `<button type="button" class="kb-add" data-act="sup-new">${ogIcon('chat')}Нове звернення</button>`);
-  if (!cabUser) { kbPut(at('list'), kbLoginHtml('Відповіді — тут', 'Увійдіть, щоб читати відповіді на свої звернення й писати нам далі.')); return; }
+  if (!cabUser) { kbPut(at('list'), kbLoginHtml('Відповіді — тут', 'Увійдіть, щоб читати відповіді на свої звернення та писати нам далі.')); return; }
   cabSupDraw(at('list'), h => h.replace(/^<button[^>]*sup-new[\s\S]*?<\/button>/, '')); // кнопка вже вгорі
 }
 
@@ -491,7 +491,7 @@ function kbDrawPush(at) {
   const note = ios ? '<div class="cab-note"><b>На iPhone — з головного екрана</b><span>Додайте сайт на головний екран і відкрийте його з іконки — тоді сповіщення працюватимуть. Так вимагає Apple.</span><div class="cab-row"><button type="button" class="cab-btn cab-btn-sm" data-act="push-ios">Як додати</button></div></div>'
     : !isPushSupported() ? '<div class="cab-note"><b>Цей браузер не підтримує сповіщення</b><span>Відкрийте сайт у Chrome на Android або встановіть його як застосунок.</span></div>'
     : perm === 'denied' ? `<div class="cab-note"><b>Сповіщення заборонено для сайту</b><span>Дозвольте їх у налаштуваннях браузера: значок ${ogIcon('lock')} біля адреси → «Сповіщення» → «Дозволити». Потім поверніться сюди.</span></div>` : '';
-  kbPut(at('top'), `<div class="kb-card kb-pstat${sub ? ' on' : ''}">${ogIcon(sub ? 'bell' : 'belloff')}<div><b>${sub ? 'Увімкнено' : perm === 'denied' ? 'Заборонено' : 'Вимкнено'}</b><span>${sub ? `${n} ${pluralUk(n, 'тема', 'теми', 'тем')} на цьому пристрої` : 'Оберіть теми й увімкніть кнопкою внизу'}</span></div></div>${note}`);
+  kbPut(at('top'), `<div class="kb-card kb-pstat${sub ? ' on' : ''}">${ogIcon(sub ? 'bell' : 'belloff')}<div><b>${sub ? 'Увімкнено' : perm === 'denied' ? 'Заборонено' : 'Вимкнено'}</b><span>${sub ? `${n} ${pluralUk(n, 'тема', 'теми', 'тем')} на цьому пристрої` : 'Оберіть теми та увімкніть кнопкою внизу'}</span></div></div>${note}`);
   // Про світло — про свою чергу чи про всі: вибір тут-таки
   kbPut(at('q'), cabPushDraft.includes('svitlo') && kbQueues().length ? `<div class="kb-card kb-pq"><b>${ogIcon('bulb')}Світло — ${getSvitloChoice() ? `лише про чергу ${escapeHTML(getSvitloChoice().split('|').pop())}` : 'про всі черги'}</b>${kbQueueBtns(!getSvitloChoice())}</div>` : '');
   const list = at('list');

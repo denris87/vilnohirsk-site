@@ -226,7 +226,7 @@ function bnWhy(e) {
 function bnLogHtml() {
   const m = bnMine();
   if (!m) return bnWaitHtml(BN.err, 'bn-reload');
-  if (!m.log.length) return '<div class="pr-empty">Тут з’являтимуться ваші бали й обміни.</div>';
+  if (!m.log.length) return '<div class="pr-empty">Тут з’являтимуться ваші бали та обміни.</div>';
   return `<div class="bn-log">${m.log.map((e) => {
     const o = e.why === 'gift' ? m.orders.find((x) => x.id === e.id) : null;
     const ico = e.why === 'gift' ? bnIco(o && o.icon in BN_ICONS ? o.icon : 'gift', 24, 1.9) : bnIco({ pub: 'pin', done: 'check', after: 'camera', back: 'undo' }[e.why] || 'x', 22, 2.2);

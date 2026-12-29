@@ -69,7 +69,7 @@ function kvBody() {
 // Крок 1 — адреса: пошук, а нижче вулиці кнопками; обрали вулицю — номери будинків
 const KV_LOUPE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.4 15.4 20.5 20.5"/></svg>';
 function kvFind() {
-  return `<div class="kv-f"><label for="kv-q">Адреса будинку</label><div class="kv-in kv-find">${KV_LOUPE}<input id="kv-q" type="search" placeholder="Вулиця й номер будинку" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" value="${escapeHTML(kvText)}" oninput="kvSearch(this.value)" onkeydown="kvEnter(event)"></div></div><div class="kv-l" id="kv-l">${kvList()}</div>`;
+  return `<div class="kv-f"><label for="kv-q">Адреса будинку</label><div class="kv-in kv-find">${KV_LOUPE}<input id="kv-q" type="search" placeholder="Вулиця та номер будинку" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" value="${escapeHTML(kvText)}" oninput="kvSearch(this.value)" onkeydown="kvEnter(event)"></div></div><div class="kv-l" id="kv-l">${kvList()}</div>`;
 }
 function kvList() {
   const q = kvQuery(kvText), typed = q.words.length || q.house, all = kvData.streets, id = (st) => all.indexOf(st);

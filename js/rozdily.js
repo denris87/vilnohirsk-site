@@ -218,7 +218,7 @@ function nxStatic() {
   put('#alert-promos>div:nth-child(2)', '<div class="nb-note">Гарячі знижки та пропозиції нашого міста</div>');
   put('#alert-phoenix>div:first-child', '<div class="nb nb-tip">Інформація про зниклих безвісти героїв нашого міста (зі згоди рідних).<br>Для розміщення анкети пишіть: <a href="https://t.me/Anastasia_Krasulia" target="_blank" rel="noopener">@Anastasia_Krasulia</a></div>');
   put('#phoenix-search-box .phoenix-search-ico', ogIcon('search'));
-  put('#city-guide-tab .pb-report-note', `Номер не відповідає або людина більше не надає цю послугу? Напишіть нам у ${NX_TG} і <b>обовʼязково вкажіть сам номер</b> — так ми знайдемо його в базі й виправимо швидше.`);
+  put('#city-guide-tab .pb-report-note', `Номер не відповідає або людина більше не надає цю послугу? Напишіть нам у ${NX_TG} і <b>обовʼязково вкажіть сам номер</b> — так ми знайдемо його в базі та виправимо швидше.`);
   // Форми подачі: колір свого розділу, ті самі слова без емодзі
   const forms = { 'blabla-modal': ['blablacar', 'car'], 'flea-modal': ['flea-market-tab', 'box'], 'lost-modal': ['lost-found-tab', 'search'], 'job-modal': ['jobs-tab', 'firm'], 'estate-modal': ['estate-tab', 'home'], 'promo-modal': ['alert-promos', 'tag'] };
   Object.keys(forms).forEach(id => {
