@@ -5092,8 +5092,8 @@ const TP_SRC = { // і «Попутники» — TP_SRC.rides (ttl — скіл
   trains: { url: 'https://grateful-enthusiasm-production-c1cc.up.railway.app/schedule', key: 'long_trains_api', name: 'потяги', list: 'long-trains-list', again: 'tpAgainTrains', set: tpSet, draw: tpRender },
   buses: { url: 'https://vilnohirskbuses-production.up.railway.app/api/buses', key: 'buses_api', name: 'автобуси', list: 'buses-list', again: 'tpAgainBuses', set: tbSet, draw: tbRender }
 };
-const tpOn = { t: '', b: '', s: '', m: '' }; // що розгорнуто: поїзд, автобус, зупинки його рейсу, «Інші поїзди»
-const tpFold = () => { tpOn.t = tpOn.b = tpOn.s = tpOn.m = ''; };
+const tpOn = { t: '', b: '', s: '', m: '', d: '' }; // що розгорнуто: поїзд, автобус, зупинки його рейсу, «Інші поїзди», «Затримки поїздів»
+const tpFold = () => { tpOn.t = tpOn.b = tpOn.s = tpOn.m = tpOn.d = ''; };
 const tpLeft = (n) => svitloDur(n).replace(/ (?=год|хв)/g, '\u00A0'); // «2 год 5 хв»: число від слова не відривається
 
 // Розклад: не завантажився — кажемо про це й пробуємо самі: за 5, 10, 20, 40 с, далі раз на хвилину, а повернувся інтернет — одразу
@@ -5279,9 +5279,13 @@ function tpFindLate() {
   tpOurs.sort((a, b) => (a[0].v && a[0].v.passed ? 1 : 0) - (b[0].v && b[0].v.passed ? 1 : 0) || a[0].day - b[0].day || (a[0].c ? a[0].c.t : 0) - (b[0].c ? b[0].c.t : 0));
 }
 
+const tpNumsOf = (g) => (g[0].c ? tpUniq(g[0].c.vs.reduce((a, q) => a.concat(q.nums), [])).filter(n => g.some(z => z.nums.includes(n))) : g[0].nums).join('/') || String(g[0].t.number || '');
+const tpMinOf = (g) => g[0].min || +g[0].t.delayMin || 0; // затримка, хвилин
+// Згорнута шторка «Затримки поїздів»: лише номер і на скільки; хто вже проїхав Вільногірськ — тьмяно
+const tpChip = (g) => `<span${g[0].v && g[0].v.passed ? ' class="past"' : ''}>№ ${escapeHTML(tpNumsOf(g))} <b>${g[0].t.cancelled ? 'скасовано' : ltdHmm(tpMinOf(g))}</b></span>`;
 // Квиток вікна «Затримки поїздів» — вигляд той самий, що й був; g — поїзди, які в нас проходять як один (37 і 79), або один чужий
 function tpTicket(g, i) {
-  const o = g[0], t = o.t, c = o.c, off = !!t.cancelled, passed = !!(o.v && o.v.passed), nums = c ? tpUniq(c.vs.reduce((a, q) => a.concat(q.nums), [])).filter(n => g.some(z => z.nums.includes(n))) : o.nums;
+  const o = g[0], t = o.t, c = o.c, off = !!t.cancelled, passed = !!(o.v && o.v.passed);
   // Час у Вільногірську — відправлення, як у нашому розкладі (Укрзалізниця пише прибуття, на 2 хвилини раніше)
   const at = c && !off ? c.t + o.min : null, own = c ? { sched: c.time, fc: at == null ? '' : ltdHmOf(at), est: o.v && o.v.est } : o.v;
   const stops = o.stops.map(s => Object.assign({}, s, { name: tpName(s.name) }, c && s === o.v ? { sched: own.sched, fc: own.fc || s.fc } : {}));
@@ -5299,11 +5303,11 @@ function tpTicket(g, i) {
     const di = t.dir === 'from' ? -1 : stops.findIndex(s => LTD_DN.test(String(s.name || '')) && (s.fc || s.sched)), st = di >= 0 ? stops[di] : t;
     if (st.fc || st.sched) when = `<div class="ltk-tm">${escapeHTML(di >= 0 ? 'Дніпро' : tpShort(t.to))} ${ltdDayBadge(days[di >= 0 ? di : stops.length - 1])}${ltdTimeHtml(st.sched, st.fc)}</div>`;
   }
-  const ends = (k) => tpUniq(c ? c.vs.filter(q => g.some(z => z.q === q)).map(q => q[k]) : [tpShort(t[k])]).join(' / '), dates = tpUniq(g.map(z => z.t.date || '')), min = o.min || +t.delayMin || 0;
+  const ends = (k) => tpUniq(c ? c.vs.filter(q => g.some(z => z.q === q)).map(q => q[k]) : [tpShort(t[k])]).join(' / '), dates = tpUniq(g.map(z => z.t.date || '')), min = tpMinOf(g);
   const band = [dates.length === 1 && dates[0] ? 'відпр. ' + dates[0] : '', t.kind !== 'long' ? LTD_KIND[t.kind] : ''].filter(Boolean).join(' · ');
   const stamp = off ? '<div class="ltk-stamp x"><span>Рейс</span><b>скасовано</b></div>' : min > 0 ? `<div class="ltk-stamp"><span>Затримка</span><b>${ltdHmm(min)}</b></div>` : '';
   const way = ltdRouteHtml(t, stops, i, o.est);
-  return `<article class="ltk ltd-row"><div class="ltk-band"><span>Поїзд № ${escapeHTML(nums.join('/') || t.number || '')}</span><span>${escapeHTML(band)}</span></div>`
+  return `<article class="ltk ltd-row"><div class="ltk-band"><span>Поїзд № ${escapeHTML(tpNumsOf(g))}</span><span>${escapeHTML(band)}</span></div>`
     + `<div class="ltk-main"><div class="ltk-info"><div class="ltk-rt">${escapeHTML(ends('from'))} → ${escapeHTML(ends('to'))}</div>${when}`
     + (status ? `<div class="ltk-st">${escapeHTML(status)}</div>` : '') + (!stops.length && t.reason ? `<div class="ltk-st">${escapeHTML(t.reason)}</div>` : '') + way.btn
     + `</div>${stamp ? `<div class="ltk-side">${stamp}</div>` : ''}</div>${way.list}</article>`;
@@ -5336,13 +5340,17 @@ function tpSection() {
   const rows = tpRows(0), done = !!rows && !rows.some(r => !r.wait && !r.past && r.off !== 'idle');
   const off = !!(ltdData && ltdData.off), wait = !off && !tpFresh, pg = ltdData && ltdData.ok && ltdData.pages && ltdData.pages.long;
   const lost = ltdFails >= 2 && (!ltdOkAt || Date.now() - ltdOkAt > 60 * 1000);
-  let cls = '', parts = [];
+  let cls = '', parts = [], late = null;
   if (tpOurs.length) {
-    const hm = ltdHm(ltdData.pages.long.updated);
-    cls = 'ltk-panel';
-    parts = [['head', `<div class="ltk-head"><span class="ltk-title">${ogIcon('time')} Затримки поїздів</span><span class="ltk-cnt">${tpOurs.length}</span></div>`]];
-    tpOurs.forEach((g, i) => parts.push(['q' + (g[0].key ? g[0].key.slice(0, 16) + g[0].nums : ltdKey(g[0].t)), tpTicket(g, i)]));
-    parts.push(['foot', `<div class="ltk-foot">Дані Укрзалізниці${hm ? ` · оновлено о ${escapeHTML(hm)}` : ''}</div>`]);
+    // Шторка (29.12.2026): два-три квитки розтягували розділ, тож згорнуто — лише хто й на скільки, квитки — на дотик
+    const hm = ltdHm(ltdData.pages.long.updated), open = tpOn.d === '1';
+    cls = 'ltk-panel'; late = [];
+    parts = [['head', `<button type="button" class="ltk-head" data-tp="d" data-k="1" aria-expanded="${open}" aria-controls="ltk-l"><span class="ltk-title">${ogIcon('time')} Затримки поїздів</span><span class="ltk-cnt">${tpOurs.length}</span>${ogIcon('down')}${open ? '' : `<span class="ltk-ch">${tpOurs.map(tpChip).join('')}</span>`}</button>`],
+      ['l', `<div id="ltk-l"${open ? '' : ' hidden'}></div>`]];
+    if (open) {
+      tpOurs.forEach((g, i) => late.push(['q' + (g[0].key ? g[0].key.slice(0, 16) + g[0].nums : ltdKey(g[0].t)), tpTicket(g, i)]));
+      late.push(['foot', `<div class="ltk-foot">Дані Укрзалізниці${hm ? ` · оновлено о ${escapeHTML(hm)}` : ''}</div>`]);
+    }
   } else if (done) {
     cls = 'trains-status-ok wait'; parts = trStatus('train', 'Сьогодні поїздів більше немає', [tpFirst()]);
   } else if (rows && wait) {
@@ -5354,6 +5362,7 @@ function tpSection() {
   if (host.className !== `lt-delays ${cls}`) host.className = `lt-delays ${cls}`;
   host.hidden = !cls;
   tpPatch(host, parts);
+  if (late) tpPatch(document.getElementById('ltk-l'), late);
   if (rows) tpList(list, done ? 1 : 0);
 
   // Поїзди, що в нас не зупиняються, — одним рядком під розкладом; список — на дотик
@@ -5588,7 +5597,7 @@ function tbOpen(b) {
   return (html || '<p class="tr-f">Рейсів у розкладі немає</p>') + stops + b.notes.map(t => `<p class="tr-f">${trTie(t)}</p>`).join('');
 }
 
-// Дотик: розгорнути картку, рейс чи «Інші поїзди» (або згорнути). Угору піднімаємо, лише коли розгорнуте не вміщається на екрані
+// Дотик: розгорнути картку, рейс, «Затримки поїздів» чи «Інші поїзди» (або згорнути). Угору піднімаємо, лише коли розгорнуте не вміщається на екрані
 function tpTap(e) {
   ltdToggle(e);
   const b = e.target.closest && e.target.closest('[data-tp]');
@@ -5596,7 +5605,7 @@ function tpTap(e) {
   const f = b.dataset.tp, k = b.dataset.k, id = b.getAttribute('aria-controls');
   tpOn[f] = tpOn[f] === k ? '' : k;
   if (f === 'b') tpOn.s = '';
-  if (f === 't' || f === 'm') tpSection(); else tbRender();
+  if (f === 't' || f === 'm' || f === 'd') tpSection(); else tbRender();
   const d = tpOn[f] && document.getElementById(id), box = document.getElementById('main-list-widget').getBoundingClientRect();
   if (!d || (d.getBoundingClientRect().bottom <= box.bottom && (f === 's' || b.getBoundingClientRect().top >= box.top))) return;
   if (f === 's') d.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); else b.scrollIntoView({ behavior: 'smooth', block: 'start' });
