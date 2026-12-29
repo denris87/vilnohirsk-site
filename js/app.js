@@ -61,6 +61,8 @@ let isPageVisible = true;
 const NX = typeof nxOn === 'function' && nxOn();
 // «Новини та комунальний інформер» по-новому — поки що бета: js/novyny.js вантажиться лише з ?tiles=1 (29.12.2026)
 const NF = NX && typeof nfOn === 'function' && nfOn();
+// «Допомога ЗСУ» по-новому — так само (js/dopomoha.js, 29.12.2026)
+const ZS = NX && typeof zsOn === 'function' && zsOn();
 if (!NX) document.documentElement.classList.remove('neon');
 const nxI = (emoji, icon) => (NX ? ogIcon(icon) : emoji);
 if (!NX) ['trains', 'long-trains', 'buses', 'blablacar'].forEach(id => showSectionFailure(id, 'secReload', ''));
@@ -1435,7 +1437,7 @@ function tileBadgesHtml(tabId, tile) {
     if (!total) return;
     const label = b.title || String(total);
     if (tabId === 'trains') html += tileBadge(`${total}<span class="th-pill-more"> ${pluralUk(total, 'зміна', 'зміни', 'змін')}</span>`, label, 'th-pill-word');
-    else if (tabId === 'alert-volunteers') html += tileBadge(`${total} ${pluralUk(total, 'збір', 'збори', 'зборів')}`, label, 'th-pill-word');
+    else if (tabId === 'alert-volunteers') html += ZS ? zsPill() : tileBadge(`${total} ${pluralUk(total, 'збір', 'збори', 'зборів')}`, label, 'th-pill-word');
     // Плитка новин на телефоні — пів ряду: значок у куті, і там замість іконок типів саме число (css/komunalni.css, .th-pill-sum)
     else if (wide) html += tileBadge(segs.map(x => `<span class="th-pill-seg">${x.ico}${x.n}</span>`).join('<span class="th-pill-div"></span>')
       + (tile.dataset.merge === 'news' ? `<span class="th-pill-sum">${total}</span>` : ''), label);
@@ -6829,6 +6831,7 @@ function buildZsuCardsHtml(items) {
 // Тепер файл лежить поруч із сайтом — поки працює сайт, працює й розділ.
 async function loadVolunteersData(opts) {
   const container = document.getElementById('volunteers-list-content'); if (!container) return;
+  if (ZS) return zsLoad(opts);
   const forceRefresh = opts && opts.forceRefresh;
   if (!yamlReady('zsu', () => loadVolunteersData(opts), () => showSectionFailure('volunteers-list-content', 'loadVolunteersData', 'zsu'))) return;
   const emptyZsuHtml = `<div style="padding: 24px 18px; text-align: center; background: linear-gradient(145deg, rgba(56, 189, 248, 0.12), rgba(255, 204, 0, 0.08)); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.25), inset 0 1px 2px rgba(255,255,255,0.06);"><div style="font-size: 44px; margin-bottom: 8px;">💙💛</div><div style="font-size: 15px; font-weight: 800; color: #fff; margin-bottom: 14px; line-height: 1.3;">Активних зборів зараз немає</div><div style="padding: 12px; background: rgba(0,0,0,0.25); border: 1px dashed rgba(255,255,255,0.12); border-radius: 12px; font-size: 11px; color: rgba(255,255,255,0.75); line-height: 1.5;">🤝 Ви волонтер? Маєте офіційний збір?<br>Напишіть нам у Telegram: <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener" style="color: var(--time-green); text-decoration: none; font-weight: 800; font-size: 13px;">@vilnohirsk</a></div><div style="margin-top: 14px; font-size: 13px; font-weight: 800; color: #ffcc00; letter-spacing: 0.5px; text-shadow: 0 0 10px rgba(255,204,0,0.4);">Слава Україні! 🇺🇦</div></div>`;
@@ -7059,6 +7062,7 @@ async function loadJobsData() {
 }
 
 async function showDailyVolunteerAlert() {
+    if (ZS) { zsWindow(); return; }
     // Доба рахується за Києвом, як і весь інший час на сайті
     const today = getKyivNow().toDateString(); const lastSeen = localStorage.getItem('last_zsu_alert_date'); if (lastSeen === today) return;
     // Сайт відкрили сповіщенням — не закриваємо собою розділ, по який людина прийшла: покажемося, коли вона повернеться на головну

@@ -1,0 +1,91 @@
+/* «Допомога ЗСУ» — ревізія 29.12.2026, поки що бета (?tiles=1): вантажиться лише з нею, js/dopomoha.js малює.
+   Синій — колір розділу, жовтий — «Підтримати» й скільки зібрано, зелений — зібране. Без :is(), inset і проміжків у flex — старі айфони. */
+
+/* ===== Активні збори ===== */
+html.neon .zs-live{display:grid;grid-template-columns:minmax(0,1fr);grid-gap:13px;padding:3px 0 13px}
+html.neon .zs-card h3,html.neon .zs-past h3{display:flex;align-items:flex-start;font-size:20px}
+html.neon .zs-card h3>.og-i,html.neon .zs-past h3>.og-i{margin:0.06em 9px 0 0}
+html.neon .zs-text{margin-top:9px;font-size:15.5px;font-weight:500;line-height:1.5;color:rgba(255,255,255,0.88);overflow-wrap:break-word;-webkit-user-select:text;user-select:text}
+html.neon .zs-sum{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font-size:15px;font-weight:600;line-height:1.35;font-variant-numeric:tabular-nums}
+html.neon .zs-sum b{font-weight:800;color:#3dff9a}
+html.neon .zs-sum i{flex:0 0 auto;margin-left:12px;font-size:17px;font-style:normal;font-weight:800;color:#ffd500;text-shadow:0 0 12px rgba(255,213,0,0.5)}
+html.neon .zs-pay{display:flex;align-items:center;justify-content:center;min-height:54px;margin-top:14px;border-radius:16px;background:linear-gradient(170deg,#ffe766,#ffc800);box-shadow:0 0 22px rgba(255,213,0,0.5);color:#12213d;font-size:18px;font-weight:800;text-decoration:none;-webkit-tap-highlight-color:transparent}
+html.neon .nb .zs-pay .og-i{width:22px;height:22px;margin-right:9px;color:#12213d;filter:none;stroke-width:2.4}
+html.neon .zs-pay:active,html.neon .zs-req:active{transform:scale(0.985)}
+html.neon .zs-pay:focus-visible,html.neon .zs-req:focus-visible{outline:2px solid #fff;outline-offset:2px}
+html.neon .zs-req{-webkit-appearance:none;appearance:none;display:flex;align-items:center;width:100%;box-sizing:border-box;margin:9px 0 0;padding:9px 13px;border:1px solid rgba(var(--rgb),0.45);border-radius:15px;background:rgba(255,255,255,0.045);font:inherit;text-align:left;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.neon .zs-req span{flex:1;min-width:0;margin:0 12px}
+html.neon .zs-req small{display:block;font-size:13px;font-weight:600;color:rgba(255,255,255,0.74)}
+html.neon .zs-req b{display:block;margin-top:1px;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+html.neon .zs-ok{border-color:#3dff9a}
+html.neon .zs-share{gap:0}
+html.neon .zs-share .og-i{margin-right:9px}
+html.neon .zs-ok small{color:#3dff9a}
+html.neon .nb .zs-ok .og-i{color:#3dff9a}
+html.neon .zs-full{display:flex;align-items:center;justify-content:center;min-height:50px;margin-top:14px;padding:6px 12px;border:1.5px solid rgba(61,255,154,0.75);border-radius:16px;background:rgba(61,255,154,0.12);font-size:17px;font-weight:800;color:#3dff9a}
+html.neon .nb .zs-full .og-i{width:22px;height:22px;margin-right:9px;color:#3dff9a}
+html.neon .zs-none{margin:3px 0 13px;padding:16px;font-size:16px;font-weight:800;text-align:center}
+
+/* ===== «Зібрали, дякуємо!» ===== */
+html.neon .zs-past{--rgb:61,255,154;margin-bottom:15px}
+html.neon .zs-past h3{font-size:18px}
+html.neon .zs-pl{margin-top:8px}
+html.neon .zs-pl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-gap:1px 14px;padding:9px 0;border-top:1px solid rgba(255,255,255,0.11);font-size:15.5px;line-height:1.35}
+html.neon .zs-pl>div:first-child{border-top:0}
+html.neon .zs-pl>div:last-child{padding-bottom:0}
+html.neon .zs-pl b{font-weight:800;overflow-wrap:break-word}
+html.neon .zs-pl span{font-weight:800;color:#3dff9a;font-variant-numeric:tabular-nums;white-space:nowrap}
+html.neon .zs-pl small{grid-column:1/-1;font-size:13.5px;font-weight:600;color:rgba(255,255,255,0.72)}
+
+/* ===== Звіти волонтерів ===== */
+html.neon .zs-h{margin:0 4px 9px;font-size:18px;font-weight:800;line-height:1.3;color:#fff}
+html.neon .zs-n.og-g{gap:12px 10px}
+html.neon .zs-n .og-cs .og-name{-webkit-line-clamp:5}
+.zs-n .og-pic img{object-position:50% 25%}
+.og-w .og-text a,.zs-tg{color:#3dff9a}
+.zs-tg{display:inline-flex;align-items:center;font-size:15px;font-weight:800;text-decoration:none}
+.zs-tg .og-i{width:19px;height:19px;margin-right:7px}
+html.neon .zs-ask{margin:0 0 14px;text-align:center}
+html.neon .zs-ask .nb-ask{padding-top:0;border-top:0}
+html.neon .zs-ask .nb-glory{margin-top:10px}
+
+/* Рядок на плитці головної: на що збирають */
+html.neon .th-d .zs-tl{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:#fff}
+
+@media (max-width:339px){
+  html.neon .zs-req>.og-i:first-child{display:none}
+  html.neon .zs-req span{margin-left:0}
+}
+@media (min-width:340px) and (max-width:599px){
+  html.neon .zs-card h3{font-size:18px}
+  html.neon .zs-text{margin-top:7px;font-size:14.5px;line-height:1.45}
+  html.neon .zs-sum{font-size:14px}
+  html.neon .zs-sum i{font-size:16px}
+  html.neon .zs-pay{min-height:50px;margin-top:12px;font-size:17px}
+  html.neon .zs-req{margin-top:8px;padding:7px 12px}
+  html.neon .zs-req small{font-size:12px}
+  html.neon .zs-req b{font-size:15px}
+  html.neon .zs-share{min-height:44px;margin-top:9px;font-size:14.5px}
+  html.neon .zs-none{padding:13px;font-size:15px}
+  html.neon .zs-past h3,html.neon .zs-h{font-size:16.5px}
+  html.neon .zs-pl>div{padding:7px 0;font-size:14.5px}
+  html.neon .zs-pl small{font-size:12.5px}
+}
+/* Комп'ютер: кнопка — праворуч від назви, реквізити й «Поділитися» — в один ряд; пустих місць немає */
+@media (min-width:700px){
+  html.neon .zs-card{display:grid;grid-template-columns:minmax(0,1fr) 270px;grid-template-areas:'a p' 'm m' 'r r';grid-gap:0 26px;align-items:center;padding:18px 20px 20px}
+  html.neon .zs-a{grid-area:a}
+  html.neon .zs-m{grid-area:m}
+  html.neon .zs-row{grid-area:r;display:grid;grid-template-columns:repeat(auto-fit,minmax(212px,1fr));grid-gap:12px;margin-top:14px}
+  html.neon .zs-card .zs-pay,html.neon .zs-card .zs-full{grid-area:p;min-height:60px;margin-top:0}
+  html.neon .zs-nopay .zs-a{grid-column:1/-1}
+  html.neon .zs-row>*{margin:0}
+  html.neon .zs-row .zs-req>.og-i:first-child{display:none}
+  html.neon .zs-row .zs-req span{margin:0 8px 0 0}
+  html.neon .zs-row .zs-req b{font-size:15px;letter-spacing:-0.2px}
+  html.neon .zs-pl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-gap:0 34px}
+  html.neon .zs-pl>div{align-content:start}
+  html.neon .zs-pl>div:nth-child(2){border-top:0}
+  html.neon .zs-pl>div:last-child:nth-child(odd){grid-column:1/-1}
+}
+@media (min-width:700px) and (max-width:759px){html.neon .zs-row .zs-share{grid-column:1/-1}}
