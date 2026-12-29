@@ -106,15 +106,6 @@ phoenix:
       - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-08-11_17-59-11.jpg?raw=true"
     active: true
 
-  - name: "Бортніков Володимир Володимирович"
-    dob: "18.05.1983"
-    date_missing: "31.03.2023"
-    callsign: "Борт"
-    photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-11_18-05-21.jpg?raw=true"
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-05-11_18-05-22.jpg?raw=true"
-    active: true
-
   - name: "Копаненко Віктор Степанович"
     dob: "19.01.1979"
     date_missing: "25.02.2025"
