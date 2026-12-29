@@ -103,11 +103,12 @@ html.neon .trains-status-ok .ok-title{font-size:15.5px}
 html.neon .trains-status-ok .ok-sub{font-size:13px;line-height:1.35;color:rgba(255,255,255,0.78)}
 
 /* ===== Затримки електричок (картки) ===== */
-html.neon .uzc-panel{--rgb:255,107,107;padding:14px 13px 13px;border:1.5px solid rgba(var(--rgb),0.78);border-radius:20px;background:radial-gradient(170px 120px at 0 0,rgba(var(--rgb),0.24),transparent),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.13),0 0 18px rgba(var(--rgb),0.36)}
-html.neon .uzc-title{font-size:18px}
+html.neon .uzc-panel{--rgb:255,107,107;padding:0;border:1.5px solid rgba(var(--rgb),0.78);border-radius:20px;background:radial-gradient(170px 120px at 0 0,rgba(var(--rgb),0.24),transparent),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.13),0 0 18px rgba(var(--rgb),0.36)}
+html.neon .uzc-title{flex:1 1 auto;font-size:18px}
 html.neon .uzc-cnt{padding:3px 11px;background:#ff6b6b;box-shadow:0 0 12px rgba(255,107,107,0.6);font-size:14px;color:#2a0606}
 html.neon .uzc-sub{margin-top:4px;font-size:13px;color:rgba(255,255,255,0.76)}
 html.neon .uzc-note{font-size:13px}
+html.neon .uzc-panel>.uzc-note{margin:0;padding:0 13px 12px}
 html.neon .uzc-note .og-i{width:16px;height:16px}
 html.neon .uzc-card{margin-top:12px;padding:13px 12px;border:1px solid rgba(255,107,107,0.45);border-radius:17px;background:#0b1628}
 html.neon .uzc-num{border-color:#38bdf8;font-size:15px;color:#fff;box-shadow:0 0 10px rgba(56,189,248,0.4)}
@@ -142,19 +143,19 @@ html.neon .uzc-btn{min-height:44px;border-color:rgba(56,189,248,0.6);border-radi
 
 /* ===== Затримки потягів: замість білих паперових квитків — темні картки з червоним сяйвом ===== */
 html.neon .lt-delays.ltk-panel{--rgb:180,140,255;--ltk-mono:inherit;padding:0;border:1.5px solid rgba(var(--rgb),0.78);border-radius:20px;background:radial-gradient(170px 120px at 0 0,rgba(var(--rgb),0.26),transparent),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.13),0 0 18px rgba(var(--rgb),0.36)}
-/* Шторка: увесь рядок — кнопка; згорнуто — номери й затримки, розгорнуто — квитки */
-html.neon .ltk-head{-webkit-appearance:none;appearance:none;flex-wrap:wrap;width:100%;box-sizing:border-box;margin:0;padding:14px 13px 13px;border:0;border-radius:18px;background:none;font:inherit;line-height:1.3;text-align:left;color:#fff;cursor:pointer;scroll-margin-top:10px;-webkit-tap-highlight-color:transparent}
-html.neon .ltk-head *{pointer-events:none}
-html.neon .ltk-head:focus-visible{outline:2px solid #fff;outline-offset:2px}
-html.neon .ltk-head>.og-i{flex:0 0 auto;width:20px;height:20px;color:rgb(var(--rgb));stroke-width:2.6;transition:transform 0.2s ease}
-html.neon .ltk-head[aria-expanded="true"]>.og-i{transform:rotate(180deg)}
+/* Шторка затримок («Потяги» й «Електрички»): увесь рядок — кнопка; згорнуто — номери й затримки, розгорнуто — картки */
+html.neon .ltk-head,html.neon .uzc-head{-webkit-appearance:none;appearance:none;flex-wrap:wrap;width:100%;box-sizing:border-box;margin:0;padding:14px 13px 13px;border:0;border-radius:18px;background:none;font:inherit;line-height:1.3;text-align:left;color:#fff;cursor:pointer;scroll-margin-top:10px;-webkit-tap-highlight-color:transparent}
+html.neon .ltk-head *,html.neon .uzc-head *{pointer-events:none}
+html.neon .ltk-head:focus-visible,html.neon .uzc-head:focus-visible{outline:2px solid #fff;outline-offset:2px}
+html.neon .ltk-head>.og-i,html.neon .uzc-head>.og-i{flex:0 0 auto;width:20px;height:20px;color:rgb(var(--rgb));stroke-width:2.6;transition:transform 0.2s ease}
+html.neon .ltk-head[aria-expanded="true"]>.og-i,html.neon .uzc-head[aria-expanded="true"]>.og-i{transform:rotate(180deg)}
 html.neon .ltk-ch{display:flex;flex-wrap:wrap;width:100%;margin:2px 0 -7px}
 html.neon .ltk-ch span{margin:0 7px 7px 0;padding:4px 11px;border:1px solid rgba(255,107,107,0.6);border-radius:10px;background:rgba(255,107,107,0.14);font-size:15px;font-weight:700;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
 html.neon .ltk-ch b{margin-left:3px;font-weight:800;color:#ff9a9a}
 html.neon .ltk-ch .past{border-color:rgba(255,255,255,0.24);background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.66)}
 html.neon .ltk-ch .past b{color:inherit}
 @media (max-width:599px){html.neon .ltk-ch span{margin-right:5px;padding:4px 7px;font-size:13px}} /* три поїзди — в один ряд */
-html.neon #ltk-l{padding:0 13px 13px}
+html.neon #ltk-l,html.neon #uzc-box{padding:0 13px 13px}
 html.neon #ltk-l>.ltk:first-child{margin-top:0}
 html.neon .ltk-title{display:flex;align-items:center;gap:8px;flex:1 1 auto;font-size:18px}
 html.neon .ltk-title .og-i{color:#b48cff;filter:drop-shadow(0 0 5px rgba(180,140,255,0.9))}
@@ -543,10 +544,10 @@ html.neon .nx-short{display:none}
   html.neon .trains-status-ok .ok-ico .og-i{width:25px;height:25px}
   html.neon .trains-status-ok .ok-title{font-size:14.5px}
   html.neon .trains-status-ok .ok-sub{font-size:12.5px}
-  html.neon .uzc-panel{padding:11px 10px 10px;border-radius:17px}
-  html.neon .lt-delays.ltk-panel{border-radius:17px}
-  html.neon .ltk-head{padding:11px 10px 10px;border-radius:15px}
-  html.neon #ltk-l{padding:0 10px 10px}
+  html.neon .uzc-panel,html.neon .lt-delays.ltk-panel{border-radius:17px}
+  html.neon .ltk-head,html.neon .uzc-head{padding:11px 10px 10px;border-radius:15px}
+  html.neon #ltk-l,html.neon #uzc-box{padding:0 10px 10px}
+  html.neon .uzc-panel>.uzc-note{padding:0 10px 10px}
   html.neon .uzc-title,html.neon .ltk-title{font-size:16px}
   html.neon .uzc-card{margin-top:10px;padding:11px 10px;border-radius:14px}
   html.neon .uzc-delay b{font-size:24px}
@@ -756,7 +757,7 @@ html.neon .th-tile .th-pill.tp-bad{--rgb:255,107,107;background:#ff6b6b;color:#2
 @media (max-width:359px){html.neon .tp-w,html.neon .th-tile .tp-bad svg{display:none}} /* найвужчі: важливіший поїзд, ніж «Потяги • Автобуси» */
 @media (max-width:330px){html.neon .tile-home [data-merge="transport"] .th-l{font-size:11.5px}}
 @media (min-width:1100px){html.neon .th-d .tp-go{font-size:12px;letter-spacing:0} html.neon .th-d .tp-go b{font-size:13.5px} html.neon .th-d .tp-go i{display:inline;margin-left:7px}}
-@media (prefers-reduced-motion:reduce){html.neon .tp-more .og-i,html.neon .tb-st .og-i,html.neon .ltk-head>.og-i{transition:none}}
+@media (prefers-reduced-motion:reduce){html.neon .tp-more .og-i,html.neon .tb-st .og-i,html.neon .ltk-head>.og-i,html.neon .uzc-head>.og-i{transition:none}}
 @media (min-width:600px){
   html.neon .tr-c .tp-r{font-size:16.5px}
   html.neon .tr-n .og-i{width:22px;height:22px}

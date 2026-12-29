@@ -1070,7 +1070,7 @@ function switchAppTab(tabId, btn, group) {
   if (tabId === 'blablacar') bbEnter();
   if (tabId === 'long-trains') { tpRender(); loadLtDelays(); } // затримки поїздів — одразу, далі раз на 5 с
   // затримки електричок від Укрзалізниці — одразу (давні з пам'яті браузера спершу прибираємо), далі раз на 5 с
-  if (tabId === 'trains') { trOpen = ''; trRender(); loadLtDelays(); }
+  if (tabId === 'trains') { trOpen = ''; trLateOpen = false; trRender(); loadLtDelays(); }
   statTab(tabId, group);
 }
 
@@ -4625,6 +4625,7 @@ let trSrv = null;                   // затримки з «Адмінки ВО
 let trLate = { list: [], by: {} };  // хто запізнюється зараз: картки вгорі розділу; by — номер рейсу → { min, at, uz }
 let trUz = { day: '', off: {} };    // сьогоднішні рейси, які скасувала Укрзалізниця
 let trOpen = '';                    // рейс, зупинки якого розгорнуто
+let trLateOpen = false;             // шторка «Затримки електричок» розгорнута
 const trNow = () => { const n = getKyivNow(); return n.getHours() * 60 + n.getMinutes(); };
 
 // ---- Рядки «Змін» (note у schedule.yaml) ----
@@ -4968,15 +4969,18 @@ function trSection() {
   const lost = ltdFails >= 2 && (!ltdOkAt || Date.now() - ltdOkAt > 60 * 1000), wait = ltdData && ltdData.off ? !trSrv : !ltdPageOk('suburban');
   const down = wait && !lost && !!(ltdData && ltdData.ok && ltdData.pages && ltdData.pages.suburban && ltdData.pages.suburban.error);
   const why = lost ? 'Немає зв\'язку із сервером — спробуємо ще' : down ? 'Укрзалізниця не відповідає — спробуємо ще' : 'Оновлюємо дані Укрзалізниці';
-  let cls = '', parts = [];
+  let cls = '', parts = [], cards = null;
   if (late.length) {
+    // Шторка, як у «Потягах» (29.12.2026): згорнуто — лише хто й на скільки, картки — на дотик
     const uz = late.filter(d => d.uz).length, sub = (uz && ltdData.pages && ltdData.pages.suburban) || {}, hm = ltdHm(sub.updated), at = +sub.at || Date.parse(sub.at) || 0;
     cls = 'uzc-panel';
-    parts = [['head', `<div class="uzc-head"><span class="uzc-title"><span class="delay-live-dot"></span>Затримки електричок</span><span class="uzc-cnt">${late.length}</span></div>`],
-      ['line', '<div class="uzc-sub">Дніпро — Кам\'янське — Вільногірськ — П\'ятихатки</div>']];
-    if (wait) parts.push(['wait', `<div class="uzc-note">${ogIcon('alert')} ${escapeHTML(why)} — затримки з її сайту покажемо, щойно надійдуть</div>`]);
-    late.forEach((d, i) => parts.push(['c' + trKey(d.number), d.train ? uzcTrainHtml(d, i, hm) : uzcPlainHtml(d, String(d.updated || '').trim())]));
-    if (uz) parts.push(['foot', `<div class="uzc-foot">${escapeHTML(`Дані Укрзалізниці${hm ? ` · оновлено о ${hm}` : ''}${at ? ` · перевірено о ${alarmKyiv(at).hms}` : ''}`)}</div>`]);
+    const chip = (d) => `<span${d.train && d.train.vil && d.train.vil.passed ? ' class="past"' : ''}>№ ${escapeHTML(String(d.number).trim())} <b>${ltdHmm(parseDelayMinutes(d))}</b></span>`;
+    parts = [['head', `<button type="button" class="uzc-head" aria-expanded="${trLateOpen}" aria-controls="uzc-box"><span class="uzc-title"><span class="delay-live-dot"></span>Затримки електричок</span><span class="uzc-cnt">${late.length}</span>${ogIcon('down')}${trLateOpen ? '' : `<span class="ltk-ch">${late.map(chip).join('')}</span>`}</button>`]];
+    if (wait) parts.push(['wait', `<div class="uzc-note">${ogIcon('alert')} ${escapeHTML(why)}. Затримки ${lost ? 'від Укрзалізниці' : 'з її сайту'} покажемо, щойно надійдуть</div>`]);
+    parts.push(['l', `<div id="uzc-box"${trLateOpen ? '' : ' hidden'}></div>`]);
+    cards = !trLateOpen ? [] : [['line', '<div class="uzc-sub">Дніпро — Кам\'янське — Вільногірськ — П\'ятихатки</div>']]
+      .concat(late.map((d, i) => ['c' + trKey(d.number), d.train ? uzcTrainHtml(d, i, hm) : uzcPlainHtml(d, String(d.updated || '').trim())]));
+    if (uz && trLateOpen) cards.push(['foot', `<div class="uzc-foot">${escapeHTML(`Дані Укрзалізниці${hm ? ` · оновлено о ${hm}` : ''}${at ? ` · перевірено о ${alarmKyiv(at).hms}` : ''}`)}</div>`]);
   } else if (rows && !done && wait) {
     cls = 'trains-status-ok wait'; parts = trStatus('refresh', 'Перевіряємо затримки електричок…', [why]);
   } else if (rows && !done && !chg.length) {
@@ -4985,6 +4989,7 @@ function trSection() {
   if (host.className !== cls) host.className = cls;
   host.style.display = !cls ? 'none' : late.length ? 'block' : 'flex';
   trPatch(host, parts);
+  if (cards) trPatch(document.getElementById('uzc-box'), cards);
 
   // Наступні дні: новий розклад і зміни
   let next = '';
@@ -5075,8 +5080,18 @@ function trTap(e) {
   const d = document.getElementById(b.getAttribute('aria-controls')), box = document.getElementById('main-list-widget').getBoundingClientRect();
   if (trOpen && d && (d.getBoundingClientRect().bottom > box.bottom || b.getBoundingClientRect().top < box.top)) b.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+// Дотик до «Затримки електричок»: розгорнути картки чи згорнути
+function trLateTap(e) {
+  const b = e.target.closest && e.target.closest('.uzc-head');
+  if (!b) return;
+  trLateOpen = !trLateOpen;
+  trSection();
+  const d = document.getElementById('uzc-box'), box = document.getElementById('main-list-widget').getBoundingClientRect();
+  if (trLateOpen && d && (d.getBoundingClientRect().bottom > box.bottom || b.getBoundingClientRect().top < box.top)) b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 window.addEventListener('online', () => { if (!trData) trRetry(); });
 if (document.getElementById('list')) document.getElementById('list').addEventListener('click', trTap);
+if (document.getElementById('trains-delays-banner')) document.getElementById('trains-delays-banner').addEventListener('click', trLateTap);
 
 // =========================================================================
 // === «ТРАНСПОРТ»: «Потяги» (tp…) й «Автобуси» (tb…) ===
