@@ -1,18 +1,51 @@
 /* Розділ «Пам'ятаємо» — js/pamyat.js. Відмінність від решти розділів — рамка одразу двох кольорів,
-   синього та жовтого, і заголовки із засічками. Нічого не блимає й не рухається */
+   синього та жовтого, і заголовки із засічками. Рухається лише вогник свічки — повільно, без блимання */
 :root{--pm-b:47,139,255;--pm-y:255,210,63;--pm-i:255,240,205}
 .pm-tile,.pm-tile *,.pm-near *,.pm-bar *,.pm-grid *{box-sizing:border-box}
 
 /* ===== Плитка на головній: одразу під смужкою тривоги, над графіком світла. Завжди та сама — свічка і два рядки.
    Невисока: 65 точок на телефоні, 76 на комп'ютері (сусідні — 85); свічка й слова стоять на одній лінії зі значками та назвами плиток нижче ===== */
-.pm-tile{-webkit-appearance:none;appearance:none;position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);grid-gap:0 12px;align-items:center;width:100%;margin:0 0 11px;padding:8px 14px 8px 12px;border:2px solid transparent;border-radius:21px;overflow:hidden;color:#fff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;
+.pm-tile{-webkit-appearance:none;appearance:none;position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);grid-gap:0 12px;align-items:center;width:100%;margin:0 0 11px;padding:8px 14px 8px 12px;border:2px solid transparent;border-radius:21px;overflow:hidden;isolation:isolate;color:#fff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;
   background:linear-gradient(108deg,#123672 0%,#10254c 46%,#33290f 100%) padding-box,linear-gradient(100deg,rgb(var(--pm-b)) 0%,rgb(var(--pm-b)) 40%,rgb(var(--pm-y)) 60%,rgb(var(--pm-y)) 100%) border-box;
   box-shadow:-6px 0 26px -3px rgba(var(--pm-b),0.75),6px 0 26px -3px rgba(var(--pm-y),0.62)}
 .pm-tile:active{transform:scale(0.988)}
 /* Свічка і її світло: сяйво — частина свічки, тож завжди там, де вона */
 .pm-cd{position:relative;display:block;width:28px;height:45px}
 .pm-cd:before{content:"";position:absolute;top:24%;left:50%;width:150px;height:130px;margin:-65px 0 0 -75px;background:radial-gradient(closest-side,rgba(255,201,84,0.42),rgba(255,184,50,0.15) 52%,rgba(255,184,50,0));pointer-events:none}
-.pm-cd svg{position:relative;display:block;width:100%;height:100%;overflow:visible}
+.pm-cd svg{position:absolute;top:0;left:0;display:block;width:100%;height:100%;overflow:visible}
+/* Вогник живий: хитається від ґнота, тягнеться вгору, світло поволі дихає. Кожен шар рухає відеокарта — сторінку не перемальовуємо.
+   Світла середина хитається разом із полум'ям (ті самі кути та час), тож за його край не виходить */
+.pm-fl,.pm-fc{transform-origin:50% 37.2%;animation:pmFl 5.8s ease-in-out infinite}
+.pm-fc{animation-name:pmFc}
+.pm-cd:before,.pm-ha{animation:pmHa 4.3s ease-in-out infinite}
+.pm-ha{transform-origin:50% 23%}
+html.section-open .pm-cd:before,html.section-open .pm-cd svg{animation-play-state:paused} /* головна за розділом — не працює даремно */
+@keyframes pmFl{
+  0%,100%{transform:skewX(-3deg) scale(1,1)}
+  13%{transform:skewX(7deg) scale(0.96,1.07)}
+  25%{transform:skewX(-1deg) scale(1.03,0.96)}
+  39%{transform:skewX(9deg) scale(0.94,1.1)}
+  52%{transform:skewX(1deg) scale(1.03,0.95)}
+  66%{transform:skewX(-9deg) scale(0.95,1.08)}
+  78%{transform:skewX(2deg) scale(1.02,0.97)}
+  89%{transform:skewX(-6deg) scale(0.97,1.05)}
+}
+@keyframes pmFc{
+  0%,100%{transform:skewX(-3deg) scale(1,1)}
+  13%{transform:skewX(7deg) scale(0.94,1.14)}
+  25%{transform:skewX(-1deg) scale(1.08,0.9)}
+  39%{transform:skewX(9deg) scale(0.92,1.18)}
+  52%{transform:skewX(1deg) scale(1.08,0.88)}
+  66%{transform:skewX(-9deg) scale(0.94,1.15)}
+  78%{transform:skewX(2deg) scale(1.05,0.93)}
+  89%{transform:skewX(-6deg) scale(0.96,1.09)}
+}
+@keyframes pmHa{
+  0%,100%{opacity:1;transform:scale(1)}
+  28%{opacity:0.8;transform:scale(0.95)}
+  55%{opacity:0.97;transform:scale(1.05)}
+  80%{opacity:0.84;transform:scale(0.97)}
+}
 .pm-tx{position:relative;display:block;min-width:0}
 .pm-t{display:block;font:700 18px/1.14 Georgia,"Times New Roman",serif;color:#fff7e0;text-shadow:0 0 14px rgba(255,206,96,0.55);text-wrap:balance}
 .pm-s{display:block;margin-top:4px;font-size:13.5px;font-weight:600;line-height:1.35;color:rgba(var(--pm-i),0.95);text-wrap:balance}
@@ -130,4 +163,4 @@
   .pm-m:nth-child(5){display:flex}
 }
 @media (min-width:940px){.pm-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.pm-c b{padding:10px 4px 0;font-size:14px}}
-@media (prefers-reduced-motion:reduce){.pm-tile:active,.pm-one:active,.pm-m:active,.pm-c:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.pm-tile:active,.pm-one:active,.pm-m:active,.pm-c:active{transform:none}.pm-cd:before,.pm-cd svg{animation:none}}
