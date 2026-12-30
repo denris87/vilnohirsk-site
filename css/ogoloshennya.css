@@ -6,6 +6,7 @@
 .og-g{display:grid;gap:13px;padding:3px 0 14px}
 .og-gj{grid-template-columns:minmax(0,1fr);padding-bottom:10px}
 .jobs-head+.og-g{padding-top:12px}
+.jobs-head+.jobs-group{padding-top:9px}
 .og-gf{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (min-width:600px){.og-gj{grid-template-columns:repeat(2,minmax(0,1fr))}.og-gf{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .og-c{-webkit-appearance:none;appearance:none;position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;box-sizing:border-box;margin:0;padding:0;border:1.5px solid rgba(var(--rgb),0.78);border-radius:20px;
@@ -34,6 +35,7 @@
 .og-firm{margin-top:6px;font-size:13.5px;font-weight:600;line-height:1.35;color:rgba(255,255,255,0.82);overflow-wrap:break-word}
 .og-em{margin-top:5px;font-size:13.5px;line-height:1.35;color:rgba(255,255,255,0.62)}
 .og-em b{font-weight:700;color:rgba(255,255,255,0.9)}
+.og-gist{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;color:rgba(255,255,255,0.74)}
 .og-low{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:auto;padding-top:12px}
 .og-cj .og-price{align-self:center}
 /* Барахолка й нерухомість */
@@ -98,11 +100,9 @@
 /* Сортування й розділи — усі на виду: раніше на телефоні крайні ховались за краєм */
 .flea-categories-wrapper{display:grid;grid-template-columns:repeat(4,auto);gap:9px;padding:4px 0 14px}
 .flea-categories-wrapper select.form-input{grid-column:1/-1;height:40px;padding:0 14px;border:1.5px solid rgba(56,189,248,0.4);border-radius:13px;background-color:rgba(9,20,42,0.5);font-size:13px;font-weight:700}
-.og-sort{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:2px}
 @media (min-width:600px){
   .flea-categories-wrapper{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.5fr)}
   .flea-categories-wrapper select.form-input{grid-column:auto}
-  .og-sort{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 .flea-category-tag{display:flex;align-items:center;justify-content:center;min-height:38px;box-sizing:border-box;padding:4px 6px;border:1.5px solid rgba(56,189,248,0.4);border-radius:13px;background:rgba(9,20,42,0.5);font-size:13px;font-weight:700;white-space:nowrap;color:rgba(255,255,255,0.86);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background 0.2s ease,border-color 0.2s ease,box-shadow 0.2s ease}
 .flea-category-tag.active{border-color:#3dff9a;background:rgba(0,255,128,0.14);box-shadow:0 0 16px rgba(0,255,128,0.4);color:#fff}
@@ -125,6 +125,16 @@ button.flea-category-tag:focus-visible{outline:2px solid #fff;outline-offset:2px
   .og-cats select.form-input{flex:1 1 200px;width:auto;margin:4.5px}
   .og-cats0 select.form-input{flex:0 1 260px;margin-left:auto}
 }
+/* «Вакансії» (js/app.js, jobsBarHtml): ряд сфер, під ним — «Без досвіду» й порядок. На телефоні все в трьох рівних стовпчиках, ширше — кожен ряд на всю ширину */
+.jb{grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:9px}
+.jb-low{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:0 0 12px}
+.jb-tick::before{content:"";flex:0 0 16px;height:16px;margin-right:6px;box-sizing:border-box;border:1.5px solid rgba(255,255,255,0.5);border-radius:5px}
+.jb-tick.active::before{border-color:rgb(var(--sec));background:rgb(var(--sec)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4l2.5 2.5 5-5.6' fill='none' stroke='%23061631' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+.jb button{white-space:normal}
+@media (max-width:599px){.jb-sort .og-i{display:none}.jb-low button{padding:4px 2px;letter-spacing:-0.2px}.jb-tick::before{flex-basis:14px;height:14px;margin-right:5px}}
+@media (max-width:380px){.jb-low button{font-size:12.5px;letter-spacing:-0.35px}}
+@media (max-width:719px){.jb-1 button:first-child{grid-column:1/-1}.jb-2 button:first-child{grid-column:span 2}}
+@media (min-width:720px){.jb{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
 
 /* ---- Вікно ---- */
 .og-w.custom-modal-overlay{align-items:flex-end;overflow:hidden;overscroll-behavior:contain;box-sizing:border-box;padding:calc(10px + env(safe-area-inset-top,0px)) 8px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(3,8,20,0.86);-webkit-backdrop-filter:none;backdrop-filter:none;touch-action:none;color:#fff}

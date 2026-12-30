@@ -96,11 +96,11 @@ document.addEventListener('touchend', function(e){
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js" integrity="sha384-+pxiN6T7yvpryuJmE1gM9PX7yQit15auDb+ZwwvJOd/4be2Cie5/IuVXgQb/S9du" crossorigin="anonymous" defer></script>
-<link rel="stylesheet" href="./css/styles.css?v=20261229ub">
+<link rel="stylesheet" href="./css/styles.css?v=20261230va">
 <link rel="stylesheet" href="./css/problems.css?v=20261223pb">
 <link rel="stylesheet" href="./css/komunalni.css?v=20261229ub">
 <link rel="stylesheet" href="./css/kvartplata.css?v=20261227kv">
-<link rel="stylesheet" href="./css/ogoloshennya.css?v=20261229og">
+<link rel="stylesheet" href="./css/ogoloshennya.css?v=20261230va">
 <link rel="stylesheet" href="./css/neon.css?v=20261227vr">
 <link rel="stylesheet" href="./css/rozdily.css?v=20261229og">
 <link rel="stylesheet" href="./css/kabinet.css?v=20261227tk">
@@ -184,12 +184,14 @@ document.addEventListener('touchend', function(e){
     <h3 class="form-title" style="color: #00b8ff;">💼 Додати вакансію</h3>
     <form id="custom-job-form" onsubmit="submitGenericForm(event, 'custom-job-form', 'job-modal', 'job-submit-btn', 'job', 0)">
       <div class="form-group"><label class="form-label">Посада</label><input type="text" class="form-input" name="title" placeholder="Наприклад: Продавець" required></div>
-      <div class="form-row"><div class="form-group"><label class="form-label">Зарплата</label><input type="tel" class="form-input" name="salary" placeholder="15000" required maxlength="6" inputmode="numeric" autocomplete="off" oninput="if (/\D/.test(this.value)) this.value = this.value.replace(/\D/g, '')"></div><div class="form-group"><label class="form-label">Компанія</label><input type="text" class="form-input" name="company" placeholder="Назва фірми" required></div></div>
-      <div class="form-row"><div class="form-group"><label class="form-label">Кого шукають</label><select class="form-input" name="gender" required><option value="Не має значення">Не має значення</option><option value="Чоловік">Чоловік</option><option value="Жінка">Жінка</option></select></div><div class="form-group"><label class="form-label">Зайнятість</label><select class="form-input" name="employment" required><option value="Повна">Повна</option><option value="Неповна">Неповна</option><option value="Віддалена">Віддалена</option></select></div></div>
+      <div class="form-row"><div class="form-group"><label class="form-label">Зарплата, грн</label><input type="tel" class="form-input" name="salary" placeholder="Договірна" maxlength="6" inputmode="numeric" autocomplete="off" oninput="if (/\D/.test(this.value)) this.value = this.value.replace(/\D/g, '')"></div><div class="form-group"><label class="form-label">Компанія</label><input type="text" class="form-input" name="company" placeholder="Назва фірми" required></div></div>
+      <input type="hidden" name="gender" value=""><!-- колонка «стать» у таблиці лишилась; з 30.12.2026 її не питаємо -->
+      <!-- Замість цього списку js/robota.js ставить графік із галочками, як у резюме -->
+      <div class="form-group"><label class="form-label">Графік</label><select class="form-input" name="employment" required><option>Повний день</option><option>Неповний день</option><option>Позмінно</option><option>Вахта</option><option>Підробіток</option><option>У вихідні</option><option>Віддалено</option></select></div>
       <div class="form-group"><label class="form-label">Опис</label><textarea class="form-input" name="description" rows="4" required></textarea></div>
       <div class="form-group"><label class="form-label">Телефон</label><input type="tel" class="form-input" name="phone" pattern="^\+380[0-9]{9}$" value="+380" placeholder="+380971234567" required oninput="formatUAPhone(this)"></div>
-      <div class="form-group captcha-group"><label class="form-label captcha-label">🤖 Анти-спам: скільки буде <b class="captcha-expression captcha-expr" translate="no"></b> ?</label><input type="tel" class="form-input captcha-input" required placeholder="Введіть відповідь" inputmode="numeric" autocomplete="off" oninput="if (/\D/.test(this.value)) this.value = this.value.replace(/\D/g, '')"><input type="hidden" class="captcha-answer"></div>
       <button type="submit" class="form-submit-btn" style="background: linear-gradient(135deg, #00b8ff, #0055ff); color: #fff;" id="job-submit-btn">Опублікувати</button>
+      <p class="form-note">Вакансію з телефоном бачитимуть усі. За 30 днів вона зникне сама, а раніше її можна видалити в кабінеті.</p>
     </form>
   </div>
 </div>
@@ -515,8 +517,7 @@ document.addEventListener('touchend', function(e){
           <div id="lost-found-list-content"><div class="empty-msg">Завантаження…</div></div>
         </div>
         <div id="jobs-tab" class="content-section">
-          <div style="padding: 10px; text-align: center;"><button onclick="openModalForm('custom-job-form', 'job-modal')" style="border:none; background: linear-gradient(135deg, #00b8ff, #0055ff); color: #fff; font-weight: 800; padding: 12px 20px; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 15px rgba(0, 184, 255, 0.3);">➕ Додати вакансію</button></div>
-          <div style="padding: 10px; text-align: center; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 5px;">Актуальні вакансії у Вільногірську</div>
+          <div style="padding: 10px; text-align: center;"><button onclick="cabAdNew('job', event)" style="border:none; background: linear-gradient(135deg, #00b8ff, #0055ff); color: #fff; font-weight: 800; padding: 12px 20px; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 15px rgba(0, 184, 255, 0.3);">➕ Додати вакансію</button></div>
           <div id="jobs-list-content" class="empty-msg">Завантаження вакансій...</div>
         </div>
         <div id="city-guide-tab" class="content-section">
@@ -602,15 +603,15 @@ document.addEventListener('touchend', function(e){
 <!-- Firebase SDK для push-уведомлений (lazy: загружается всегда, но используется только при подписке) -->
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-messaging-compat.js" defer></script>
-<script src="./js/ogoloshennya.js?v=20261229og" defer></script>
-<script src="./js/rozdily.js?v=20261229og" defer></script>
+<script src="./js/ogoloshennya.js?v=20261230va" defer></script>
+<script src="./js/rozdily.js?v=20261230va" defer></script>
 <!-- «Новини», «Допомога ЗСУ», «ФЕНІКС» — перед app.js: він віддає їм малювання -->
 <script src="./js/novyny.js?v=20261229ub" defer></script>
 <script src="./js/dopomoha.js?v=20261229ub" defer></script>
 <script src="./js/fenix.js?v=20261229yc" defer></script>
 <script src="./js/kabinet.js?v=20261229ky" defer></script>
-<script src="./js/robota.js?v=20261227tk" defer></script>
-<script src="./js/app.js?v=20261229og" defer></script>
+<script src="./js/robota.js?v=20261230va" defer></script>
+<script src="./js/app.js?v=20261230va" defer></script>
 <script src="./js/problems.js?v=20261229ky" defer></script>
 <script src="./js/kvartplata.js?v=20261229ub" defer></script>
 <script src="./js/komunalni.js?v=20261229ub" defer></script>

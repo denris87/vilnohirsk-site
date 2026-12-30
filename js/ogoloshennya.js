@@ -5,7 +5,6 @@
 const OG_ICONS = {
   // джерело вакансії
   dcz: 'M3.4 9 12 3.8 20.6 9zM6 9.4v7.4M10 9.4v7.4M14 9.4v7.4M18 9.4v7.4M4.6 17h14.8M3.4 20.2h17.2',
-  workua: 'M12 3.2a8.8 8.8 0 1 0 0 17.6 8.8 8.8 0 0 0 0-17.6zM3.4 12h17.2M12 3.4c4.8 5 4.8 12.2 0 17.2M12 3.4c-4.8 5-4.8 12.2 0 17.2',
   local: 'M9 11.4a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8zM2.8 19.6c.3-3.4 2.9-5.4 6.2-5.4s5.9 2 6.2 5.4M15.6 4.9a3.4 3.4 0 0 1 0 6.2M17.6 14.7c2.1.7 3.4 2.4 3.6 4.9',
   // розділи барахолки
   device: 'M7.2 2.9h9.6v18.2H7.2zM10.8 18.2h2.4',
@@ -50,10 +49,21 @@ const OG_ICONS = {
   close: 'M6 6l12 12M18 6 6 18'
 };
 // Кольори типів — для запасного вигляду без неону; у неоні їх замінює js/rozdily.js кольором розділу
-const OG_COLORS = { dcz: '56,189,248', workua: '46,229,157', local: '255,204,0', device: '86,156,255', wear: '255,104,190', box: '46,229,197', rent: '0,184,255', sale: '255,77,121', found: '224,86,253', lost: '224,86,253', shop: '0,255,156', promo: '255,159,67' };
+const OG_COLORS = { dcz: '56,189,248', local: '255,204,0', device: '86,156,255', wear: '255,104,190', box: '46,229,197', rent: '0,184,255', sale: '255,77,121', found: '224,86,253', lost: '224,86,253', shop: '0,255,156', promo: '255,159,67' };
 const OG_MONTHS = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
 // Рядки, якими центр зайнятості закінчує кожен опис: «Освіта: …», «Графік: …»
 const OG_FACTS = { 'Освіта': 'study', 'Досвід': 'star', 'Вимоги': 'list', 'Графік': 'week', 'Характер': 'paper', 'Умови': 'shield', 'Соцпакет': 'gift' };
+// Однакове майже в усіх вакансіях — не показуємо: лишається те, чим вакансія відрізняється
+const OG_SAME = { 'Характер': /^постійн/i, 'Умови': /^оптимальні$/i, 'Соцпакет': /^(професійний розвиток|інше соцпакет)$/i };
+// Сфери — за назвою посади. Вакансія може підходити до двох («Психолог» — «Медицина» та «Освіта»); чого не впізнали — «Робітничі»
+const OG_FIELDS = [
+  ['work', 'Робітничі'],
+  ['med', 'Медицина', /лікар(?!н)|медичн|медсестр|медбрат|фельдшер|санітар(?!н)|фармац|провізор|терапевт|хірург|стоматолог|масаж|реабіліт|акушер|психолог/i],
+  ['drive', 'Водії', /(^|[^а-яіїєґ'’ʼ])воді[йєяї]|тракторист|екскаватор|навантажувач|бульдозер|автокран/i],
+  ['office', 'Офіс', /бухгалтер|спеціаліст|інженер|реєстратор|економіст|юрист|юрисконсульт|менеджер|секретар|діловод|адміністратор|програміст|дизайнер|інспектор|начальник|директор|оператор (поштов|комп|пк|кол|call)/i],
+  ['teach', 'Освіта', /виховател|вчител|учител|викладач|педагог|музичн|психолог|логопед|дефектолог|методист|тренер|бібліотекар|керівник гуртк|няня/i],
+  ['serve', 'Послуги', /продав|касир|бариста|бармен|офіціант|кухар|кондитер|пекар|перукар|манікюр|косметолог|покоївк|консультант|охорон|кур.?єр|адміністратор/i]
+];
 
 const ogItems = new Map(); // картка (data-og) → { kind: 'job' | 'flea' | 'estate' | 'lost' | 'shop' | 'promo', item }
 // Малюнок магазину — за словом у його розділі; чого тут немає — сумка
@@ -173,18 +183,65 @@ function ogCallsHtml(phone, link, text) {
 }
 
 // ---- Картки ----
-// Сервер вакансій ріже назву роботодавця на сотому знаку — показуємо, що це не кінець
-function ogFirm(job) { const s = ogClean(job.company); return ogEmpty(s) ? '' : s.length === 100 ? s.trimEnd() + '…' : s; }
-function ogSalary(job) { const s = ogClean(job.salary); return !s || s === '-' ? '' : ogMoney(/^\d+$/.test(s) ? s + ' грн' : s); }
+// Центр зайнятості пише роботодавця ВЕЛИКИМИ літерами й повністю: «КОМУНАЛЬНЕ ПІДПРИЄМСТВО "УПРАВЛЯЮЧА КОМПАНІЯ "ЖИЛКОМСЕРВІС" ВІЛЬНОГІРСЬКОЇ
+// МІСЬКОЇ РАДИ…» — у нас «КП «УК «Жилкомсервіс»». Скорочення (ЦМЛ, КДНЗ) лишаються великими. cut — сервер обрізав назву на сотому знаку
+const OG_LATIN = { A: 'А', B: 'В', C: 'С', E: 'Е', H: 'Н', I: 'І', K: 'К', M: 'М', O: 'О', P: 'Р', T: 'Т', X: 'Х', Y: 'У' };
+const OG_SMALL = /^(В|У|З|ЗІ|ІЗ|ТА|І|НА|ДО|ПО|ДЛЯ|ПРИ|ВІД|ПІД)$/, OG_SHORT = /^(ПЛЮС|ДІМ|САД|СВІТ|ЛІС|ЛЮКС|МІСТ|НОВА|НОВЕ|КРАЙ|ПОЛЕ|МОДА|СТАР|СМАК|ХЛІБ)$/;
+const OG_PROPER = /^(ВІЛЬНОГІРС|ДНІПРО|КАМ.?ЯНС|ВЕРХНЬОДНІПРОВС|ВЕРХІВЦЕВ|П.?ЯТИХАТС|КРИВОРІЗ|УКРАЇН|КИЇВ)/;
+function ogFirmName(name, cut) {
+  let s = ogClean(name).replace(/\s+/g, ' ');
+  if (/[а-яіїєґ]{3}/.test(s)) return cut ? s + '…' : s; // звичайними літерами — так і лишаємо
+  s = s.replace(/[A-ZА-ЯІЇЄҐ'’ʼ]+/g, w => (/[А-ЯІЇЄҐ]/.test(w) ? w.replace(/[A-Z]/g, c => OG_LATIN[c] || c) : w)); // «ВIДДIЛ» з латинськими «I»
+  const form = typeof NX_FORMS === 'undefined' ? null : NX_FORMS.find(f => f[0].test(s)), full = s;
+  if (form) s = s.replace(form[0], form[1]);
+  s = s.replace(/УПРАВЛЯЮЧА КОМПАНІЯ/, 'УК').replace(/(["»”]) *(ВІЛЬНОГІРСЬКОЇ|ДНІПРОПЕТРОВСЬКОЇ|ВМР|АКЦІОНЕРНОГО|ДЕРЖАВНОГО)( .*)?$/, '$1').replace(/(КОЛЕДЖ|ЛІЦЕЙ) (УКРАЇНСЬКОГО|НАЦІОНАЛЬНОГО|ДЕРЖАВНОГО) .*$/, '$1"');
+  if (cut && full.endsWith(s.slice(-8))) s += '…';
+  s = s.replace(/["“”„«»]/g, (q, i) => (i === 0 || /[\s("“„«]/.test(s[i - 1]) ? '«' : '»')).replace(/№ ?/, '№\u00a0');
+  if (s.includes('«') && !s.includes('»')) s += '»';
+  const person = /^(ФОП )?[^ ]+ [^ ]+ [^ ]+(ИЧ|ІВНА|ЇВНА)$/.test(s);
+  let first = true, named = 0; // first — далі початок назви; named — скільки слів після «ім.» пишемо з великої
+  return s.replace(/«|ІМ\. ?|[А-ЯІЇЄҐ][А-ЯІЇЄҐ'’ʼ]*/g, (w, i) => {
+    if (w === '«') { first = true; return w; }
+    if (/^ІМ\./.test(w)) { named = 2; return 'ім.\u00a0'; }
+    if (i && OG_SMALL.test(w)) { first = false; return w.toLowerCase(); }
+    if (w.length < 5 && !OG_SHORT.test(w) && !person && !named) return w;
+    const joined = s[i - 1] === '-', big = first || named > 0 || person || OG_PROPER.test(w) || (joined && /(^|[^А-ЯІЇЄҐ])[А-ЯІЇЄҐ]{1,4}-$/.test(s.slice(0, i)));
+    first = false; if (named && !joined) named--;
+    return big ? w[0] + w.slice(1).toLowerCase() : w.toLowerCase();
+  });
+}
+function ogFirm(job) { const s = ogClean(job.company), cut = s.length === 100; return ogEmpty(s) ? '' : jobSourceKey(job) === 'dcz' ? ogFirmName(s, cut) : s; }
+function ogSalary(job) { const s = ogClean(job.salary); return !s || s === '-' ? (jobSourceKey(job) === 'dcz' ? '' : 'Договірна') : ogMoney(/^\d+$/.test(s) ? s + ' грн' : s); }
+// Що показати на картці й за чим вибирати; рахуємо раз на вакансію. Дата — коли вакансію відкрили: вона в самому номері
+// (0460 + 26 12 28 + 0011), а «date» центр зайнятості щотижня міняє на свіжу
+function ogJobInfo(job) {
+  if (job.info) return job.info;
+  const center = jobSourceKey(job) === 'dcz', p = center ? ogParseJob(job.description) : null, title = ogClean(job.title), work = ogClean(job.employment);
+  const fact = name => { const f = p && p.facts.find(x => x[0] === name); return f ? f[1] : ''; };
+  const no = ogClean(job.vacancyNumber || (p && p.no)), m = no.match(/^\d{4}(\d\d)(\d\d)(\d\d)\d{4}$/);
+  const fields = OG_FIELDS.filter(f => f[2] && f[2].test(title)).map(f => f[0]), exp = fact('Досвід');
+  const how = [[/позмін|змінами/i, 'позмінно'], [/вахт/i, 'вахта'], [/неповн/i, 'неповний день'], [/тимчас|сезон/i, 'тимчасово']].filter(x => x[0].test(work + ' ' + fact('Графік'))).map(x => x[1]);
+  if (exp) how.unshift(/^без/i.test(exp) ? 'Без досвіду' : 'З досвідом');
+  return (job.info = {
+    p, no: m ? no : '', open: m ? `${m[3]}.${m[2]}.${m[1]}` : ogClean(job.date), fields: fields.length ? fields : ['work'], line: center ? how : ogEmpty(work) ? [] : [work],
+    easy: center ? /^без/i.test(exp) : /без\s+досвід|досвід\S*(\s+роботи)?\s+не\s*(обов|потріб|вимаг)/i.test(title + '\n' + ogClean(job.description))
+  });
+}
+// Дві вакансії з однаковою назвою в одного роботодавця (job.twin) — видно, чим різняться: початок обов'язків
+function ogGist(job) {
+  const p = ogJobInfo(job).p, s = ogClean(p ? p.body[0] : job.description).replace(/\s+/g, ' '), end = s.search(/[:;]|\.\s/), t = end > 20 ? s.slice(0, end) : s;
+  return ogCap(t.length > 90 ? t.slice(0, 90).replace(/[\s,;:.–—-]+\S*$/, '') + '…' : t);
+}
 function ogJobCard(job, id) {
   ogItems.set(id, { kind: 'job', item: job });
-  const src = jobSourceKey(job), vip = job.isVip || job.vip, date = ogDate(job.date), firm = ogFirm(job);
+  const src = jobSourceKey(job), vip = job.isVip || job.vip, info = ogJobInfo(job), date = ogDate(info.open), firm = ogFirm(job), gist = job.twin ? ogGist(job) : '';
   const nx = typeof nxOn === 'function' && nxOn(), title = escapeHTML(ogCap(job.title) || 'Без назви'); // nx — розділи неоном: js/rozdily.js
   return `<button type="button" class="og-c og-cj${vip ? ' og-vip' : ''}" style="--rgb:${OG_COLORS[src]}" data-og="${escapeHTML(id)}" aria-haspopup="dialog">
     <span class="og-top"><span class="og-src">${ogIcon(src)}${escapeHTML(JOB_SOURCES[src].badge)}</span>${date ? `<span class="og-date">${escapeHTML(date)}</span>` : ''}</span>
     <span class="og-name">${nx ? nxSoft(title) : title}${job.isNewItem ? NEW_BADGE_HTML : ''}</span>
     ${firm ? `<span class="og-firm">${nx ? nxFirm(firm) : escapeHTML(firm)}</span>` : ''}
-    ${ogEmpty(job.employment) ? '' : `<span class="og-em">Зайнятість: <b>${escapeHTML(ogClean(job.employment))}</b></span>`}
+    ${gist ? `<span class="og-em og-gist">${nx ? nxSoft(escapeHTML(gist)) : escapeHTML(gist)}</span>` : ''}
+    ${info.line.length ? `<span class="og-em"><b>${escapeHTML(ogCap(info.line[0]))}</b>${escapeHTML(info.line.slice(1).map(x => ', ' + x).join(''))}</span>` : ''}
     <span class="og-low"><span class="og-price">${ogSalary(job)}</span><span class="og-go">Деталі${ogIcon('next')}</span></span>
     ${vip ? '<span class="og-vb">VIP</span>' : ''}
   </button>`;
@@ -266,19 +323,21 @@ function ogPromoCard(item, id) {
 
 // ---- Вікно для читання ----
 function ogJobView(job) {
-  const src = jobSourceKey(job), p = src === 'dcz' ? ogParseJob(job.description) : null;
+  const src = jobSourceKey(job), info = ogJobInfo(job), p = info.p;
   const url = ogClean(job.url), tel = /^tel:/i.test(url) ? url.slice(4) : '';
-  const facts = p ? p.facts.slice() : [];
+  const facts = p ? p.facts.filter(f => !(OG_SAME[f[0]] && OG_SAME[f[0]].test(f[1]))) : [];
   if (!ogEmpty(job.employment)) facts.unshift(['Зайнятість', ogClean(job.employment), 'time']);
-  // «Вільногірськ, Кам'янський район, … область (… міська ТГ)» — на сайті міста досить назви міста
-  if (p && p.place) facts.push(['Локація', /^Вільногірськ(,|$)/.test(p.place) ? 'Вільногірськ' : p.place, 'pin']);
-  const text = p ? ogBodyHtml(p.body) : ogPlainHtml(job.description), date = ogDate(job.date);
+  if (p && p.place && !/^Вільногірськ(,|$)/.test(p.place)) facts.push(['Локація', p.place, 'pin']); // саме місто — у всіх однакове
+  const text = p ? ogBodyHtml(p.body) : ogPlainHtml(job.description), date = ogDate(info.open);
+  // Один номер у багатьох роботодавців (job.byCenter) — це телефон центру зайнятості: там треба назвати номер вакансії
+  const no = info.no.replace(/^(.{4})(.{6})/, '$1\u00a0$2\u00a0'), ask = job.byCenter && no ? `<p>Телефон центру зайнятості.<br>Назвіть номер вакансії: <b>${no}</b></p>` : '';
+  const fresh = info.no && parseDczDate(job.date) > parseDczDate(info.open) ? 'оновлено ' + ogDate(job.date) : '';
   return {
     color: jobSourceKey(job), photos: [], cls: 'og-wj',
     top: `<span class="og-src">${ogIcon(src)}${escapeHTML(JOB_SOURCES[src].badge)}</span>${date ? `<span class="og-date">${escapeHTML(date)}</span>` : ''}`,
     title: ogCap(job.title) || 'Без назви', under: ogFirm(job) ? ogIcon('firm') + `<span>${escapeHTML(ogFirm(job))}</span>` : '',
-    price: ogSalary(job), text, facts: ogFactsHtml(facts), foot: p && p.no ? `№ вакансії: ${escapeHTML(p.no)}` : '',
-    calls: ogCallsHtml(ogClean(job.phone) || tel, safeHttpUrl(url))
+    price: ogSalary(job), text, facts: ogFactsHtml(facts), foot: escapeHTML(ogCap([no && !ask ? '№ вакансії: ' + no : '', fresh].filter(Boolean).join(' · '))),
+    calls: ask + ogCallsHtml(ogClean(job.phone) || tel, safeHttpUrl(url))
   };
 }
 // Локація — лише коли це не саме місто: «Вільногірськ» скрізь однаковий

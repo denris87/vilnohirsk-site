@@ -108,7 +108,7 @@ function nxGalleryHtml(photos) {
 
 // ---- Картки всіх оголошень — кольору свого розділу ----
 if (typeof OG_COLORS !== 'undefined') {
-  [['jobs-tab', 'dcz', 'workua', 'local'], ['flea-market-tab', 'device', 'wear', 'box'], ['estate-tab', 'rent', 'sale'], ['lost-found-tab', 'found', 'lost'], ['shopping-tab', 'shop'], ['alert-promos', 'promo']]
+  [['jobs-tab', 'dcz', 'local'], ['flea-market-tab', 'device', 'wear', 'box'], ['estate-tab', 'rent', 'sale'], ['lost-found-tab', 'found', 'lost'], ['shopping-tab', 'shop'], ['alert-promos', 'promo']]
     .forEach(x => x.slice(1).forEach(k => { OG_COLORS[k] = NX_RGB[x[0]]; }));
 }
 
@@ -141,8 +141,7 @@ function nxStatic() {
   put('#estate-tab>div:first-child', add('Додати оголошення', "cabAdNew('estate', event)"));
   put('#lost-found-tab>div:first-child', add('Повідомити про знахідку/втрату', "cabAdNew('lost', event)"));
   put('#flea-market-tab>div:first-child', add('Додати оголошення', "cabAdNew('flea', event)"));
-  put('#jobs-tab>div:first-child', add('Додати вакансію', "openModalForm('custom-job-form', 'job-modal')"));
-  put('#jobs-tab>div:nth-child(2)', '<div class="nb-note">Актуальні вакансії у Вільногірську</div>');
+  put('#jobs-tab>div:first-child', add('Додати вакансію', "cabAdNew('job', event)"));
   put('#alert-volunteers>div:first-child', `<div class="nb-note">Тут публікуються перевірені збори від місцевих волонтерів. Підтримуйте ЗСУ! ${NX_FLAG}</div>`);
   put('#alert-promos>div:first-child', `<div class="nb nb-tip">Бажаєте додати гарячу акцію вашого закладу?<br>Пишіть нам у Telegram: ${NX_TG}</div>`);
   put('#alert-promos>div:nth-child(2)', '<div class="nb-note">Гарячі знижки та пропозиції нашого міста</div>');

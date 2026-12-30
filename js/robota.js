@@ -1,7 +1,7 @@
 // «Вакансії та резюме» (26.12.2026; назва — RB_TITLE, спершу була «Робота»): плитка «Вакансії» стає плиткою з двома частинами —
 // «Вакансії» і «Шукаю роботу».
 // У «Шукаю роботу» — анкети мешканців: людина коротко розповідає про себе, а роботодавець їй телефонує.
-// В обох частинах — вибір «Всі | Повний день | Підробіток».
+// У ній — вибір «Всі | Повний день | Підробіток»; вибір у «Вакансіях» — у js/app.js (jobsBarHtml).
 // Анкету подають з кабінету (як барахолку), кожну перевіряє адміністратор у боті, видно її 30 днів.
 // Дані — аркуш «Шукаю роботу» тієї самої таблиці, що й решта оголошень; пише туди скрипт сайту (Code.gs).
 // Для всіх — з 26.12.2026.
@@ -13,7 +13,7 @@ const RB_TITLE = 'Вакансії та резюме'; // назва розді�
 const RB_DAYS = 30; // скільки днів видно анкету
 const RB_RGB = typeof NX_RGB !== 'undefined' ? NX_RGB['seek-tab'] : ''; // усі кольори — в js/rozdily.js; без нього вкладки немає
 const RB_WORK = { all: 'Всі', full: 'Повний день', part: 'Підробіток' };
-// Форма резюме. Графік — можна одразу декілька; останній варіант («будь-який») вибирають без решти
+// Форми резюме й вакансії. Графік — можна одразу декілька; останній варіант («будь-який», лише в резюме) вибирають без решти
 const RB_PLANS = ['Повний день', 'Неповний день', 'Позмінно', 'Вахта', 'Підробіток', 'У вихідні', 'Віддалено', 'Будь-який графік'];
 // Решта — за бажанням: підпис, значок, варіанти, чи можна кілька. Підписів не перейменовуйте: за ними сайт впізнає їх у розповіді (rbAbout)
 const RB_ASK = [
@@ -28,32 +28,28 @@ const RB_ASK = [
 // Аркуш беремо за назвою. Поки його немає, Google віддає перший аркуш таблиці — тому далі перевіряємо заголовки
 const RB_URL = 'https://docs.google.com/spreadsheets/d/10MgSaPFFh0mDE094UkrG1BQwHabmGvSg124F5B4T1lg/gviz/tq?tqx=out:csv&headers=1&sheet=' + encodeURIComponent('Шукаю роботу');
 
-const rbPick = { jobs: 'all', seek: 'all' }; // що вибрано в кожній частині
-let rbJobs = [];     // усі вакансії, які показує сайт
+let rbPick = 'all';  // що вибрано в «Шукаю роботу»
 let rbSeek = null;   // анкети; null — ще не завантажились
 
 // ---- Вибір «Всі | Повний день | Підробіток» ----
-// «Повна», «Повна, позмінна», «Повний день», «Позмінно», «Вахта» — повний день; «Неповна», «Тимчасова», «Підробіток», «У вихідні» —
-// підробіток; у резюме буває кілька варіантів одразу — досить одного. «Будь-який графік» підходить під обидва;
-// «Віддалено», «Невизначено» — лише у «Всі»
+// «Повний день», «Позмінно», «Вахта» — повний день; «Неповний день», «Підробіток», «У вихідні» — підробіток; у резюме буває кілька
+// варіантів одразу — досить одного. «Будь-який графік» підходить під обидва; «Віддалено» — лише у «Всі»
 function rbFits(employment, pick) {
   const s = ogClean(employment);
   if (pick === 'all' || /^будь-як/i.test(s)) return true;
-  if (pick === 'part') return /неповн|тимчас|підробіт|сезон|погодин|вихідн/i.test(s);
-  return /(^|, ?)повн/i.test(s) || (/позмін|вахт/i.test(s) && !/неповна/i.test(s));
+  return pick === 'part' ? /неповн|підробіт|вихідн/i.test(s) : /(^|, ?)повн|позмін|вахт/i.test(s);
 }
-function rbChips(part) {
-  return `<div class="flea-categories-wrapper" id="${part}-work" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.1fr)">`
-    + Object.keys(RB_WORK).map(k => `<div class="flea-category-tag${k === rbPick[part] ? ' active' : ''}" onclick="rbFilter('${part}','${k}')">${RB_WORK[k]}</div>`).join('') + '</div>';
+function rbChips() {
+  return `<div class="flea-categories-wrapper" id="seek-work" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.1fr)">`
+    + Object.keys(RB_WORK).map(k => `<div class="flea-category-tag${k === rbPick ? ' active' : ''}" onclick="rbFilter('${k}')">${RB_WORK[k]}</div>`).join('') + '</div>';
 }
-function rbFilter(part, pick) {
-  rbPick[part] = pick;
-  const box = document.getElementById(part + '-work');
+function rbFilter(pick) {
+  rbPick = pick;
+  const box = document.getElementById('seek-work');
   if (box) Object.keys(RB_WORK).forEach((k, i) => box.children[i].classList.toggle('active', k === pick));
-  if (part === 'seek') rbSeekDraw(); else if (rbJobs.length) renderJobs(rbJobs);
+  rbSeekDraw();
 }
-// Вакансії під вибір — питає renderJobs перед кожним малюванням
-function rbJobsShown(jobs) { rbJobs = jobs; return jobs.filter(j => rbFits(j.employment, rbPick.jobs)); }
+function rbJobsShown(jobs) { return jobs; } // питає ще старий js/app.js — на сторінці, відкритій під час оновлення 30.12.2026
 
 // ---- Анкети ----
 // Скільки днів минуло від дати «26.12.2026» (за Києвом); не розібрати дату — вважаємо свіжою
@@ -97,7 +93,7 @@ function rbSeekView(x) {
 function rbSeekDraw() {
   const box = document.getElementById('seek-list-content');
   if (!box || !rbSeek) return;
-  const list = rbSeek.filter(x => rbFits(x.employment, rbPick.seek));
+  const list = rbSeek.filter(x => rbFits(x.employment, rbPick));
   box.innerHTML = list.length ? `<div class="og-g og-gj">${list.map(rbSeekCard).join('')}</div>` : nxEmpty('user', rbSeek.length ? 'Таких резюме зараз немає' : 'Резюме поки немає');
 }
 // Разом із вакансіями: при відкритті сайту й далі кожні 5 хвилин (кличе loadJobsData)
@@ -123,23 +119,24 @@ async function loadSeekData() {
 // Число на вкладці й плитці — лише нові анкети з минулого разу; відкрили частину — зникає (0)
 function rbBadge(n) { setTabBadge(tileSourceTab('seek-tab'), 'seek-live-badge', n ? tabSeg('person', n) : '', `Нових резюме: ${n}`); }
 
-// ---- «Мої оголошення» в кабінеті: зарплата — як на сайті; анкету, якій понад 30 днів, на сайті вже не видно ----
+// ---- «Мої оголошення» в кабінеті: зарплата — як на сайті; анкету й вакансію, яким понад 30 днів, на сайті вже не видно ----
 function rbAds(list) {
   return list.map(a => {
-    if (a.kind !== 'seek') return a;
-    const pay = Number(String(a.price || '').replace(/\D/g, '')), d = new Date(a.date);
+    if (a.kind !== 'seek' && a.kind !== 'job') return a;
+    const seek = a.kind === 'seek', pay = Number(String(a.price || '').replace(/\D/g, '')), d = new Date(a.date);
     const age = isNaN(d) ? 0 : rbAge(d.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Kyiv' }));
-    return Object.assign({}, a, { price: pay ? `від ${String(pay).replace(/\B(?=(\d{3})+$)/g, '\u00a0')} грн` : '', state: a.state === 'published' && age > RB_DAYS ? 'expired' : a.state });
+    return Object.assign({}, a, seek ? { price: pay ? `від ${String(pay).replace(/\B(?=(\d{3})+$)/g, '\u00a0')} грн` : '' } : {}, a.state === 'published' && age > RB_DAYS ? { state: seek ? 'expired' : 'jobend' } : {});
   });
 }
 
-// ---- Форма резюме ----
-// Скрипт таблиці знає два поля: «зайнятість» і «розповідь». Вибране складаємо в них щоразу, як людина щось змінила чи форму очищено
+// ---- Форми резюме й вакансії ----
+// Скрипт таблиці знає два поля: «зайнятість» і «розповідь». Вибране складаємо в них щоразу, як людина щось змінила чи форму очищено.
+// У вакансії зі списків — лише графік
 const rbLow = v => /^[А-ЯІЇЄҐ]/.test(v) ? v.charAt(0).toLowerCase() + v.slice(1) : v;
 const rbTicks = box => Array.from(box.querySelectorAll('input')).filter(c => c.checked).map((c, i) => i ? rbLow(c.value) : c.value).join(', ');
 function rbFormSync(form, ev) {
   const all = q => Array.from(form.querySelectorAll(q)), plan = all('.rb-plan input'), any = plan[plan.length - 1];
-  if (any.checked && plan.some(c => c !== any && c.checked)) { // «будь-який» — або він, або решта: лишаємо те, що натиснули щойно
+  if (/^Будь/.test(any.value) && any.checked && plan.some(c => c !== any && c.checked)) { // «будь-який» — або він, або решта: лишаємо те, що натиснули щойно
     if (ev && ev.target === any) plan.forEach(c => { c.checked = c === any; }); else any.checked = false;
   }
   const one = ev && ev.target.checked && ev.target.closest('.rb-one'); // тут лише один варіант: решту знімаємо, список згортаємо
@@ -152,7 +149,7 @@ function rbFormSync(form, ev) {
   const work = rbTicks(form.querySelector('.rb-plan')), head = all('[data-fact]').map(d => [d.dataset.fact, rbLow(rbTicks(d))]).filter(f => f[1]);
   plan[0].setCustomValidity(work ? '' : 'Оберіть хоча б один варіант');
   form.querySelector('[name="employment"]').value = work;
-  form.querySelector('[name="description"]').value = (head.length ? head.map(f => f.join(': ')).join('\n') + '\n\n' : '') + form.querySelector('#seek-about').value.trim();
+  if (form.querySelector('#seek-about')) form.querySelector('[name="description"]').value = (head.length ? head.map(f => f.join(': ')).join('\n') + '\n\n' : '') + form.querySelector('#seek-about').value.trim();
 }
 
 // ---- Розмітка: плитка, вкладка, розділ і форма. Звичайна сторінка їх не має ----
@@ -182,6 +179,7 @@ function rbStatic() {
     + '.rb-ch input:checked+span::before{border-color:rgb(var(--rgb));background:rgb(var(--rgb)) url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 12 12\'%3E%3Cpath d=\'M2.200 6.400l2.500 2.500 5-5.600\' fill=\'none\' stroke=\'%2306241a\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E") center/13px no-repeat}'
     + '.rb-ch input:focus-visible+span,.rb-dd summary:focus-visible{outline:2px solid #fff;outline-offset:2px}.rb-dd[open] summary{outline:0}'
     + '@media (max-width:345px){.rb-plan.rb-no .rb-v,.rb-f .rb-v{font-size:14px;letter-spacing:-0.4px}.rb-f small{font-size:11px;letter-spacing:-0.2px}html.neon .nb-form .rb-f summary{padding-right:19px}.rb-f summary::after{right:7px}}'
+    + '#job-modal .rb-ch label:last-child{grid-column:1/-1}' // у вакансії графіків сім: останній — на всю ширину
     + '.rb-em{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}</style>');
   const tile = $('#tile-home .th-tile[data-tab="jobs-tab"]'), name = tile && tile.querySelector('.th-l');
   if (name) {
@@ -190,11 +188,10 @@ function rbStatic() {
   }
   const btn = $('.tab-btn[onclick*="\'jobs-tab\'"]');
   btn.insertAdjacentHTML('afterend', '<button class="tab-btn" onclick="switchAppTab(\'seek-tab\', this, \'market\')">Шукаю роботу</button>');
-  $('#jobs-list-content').insertAdjacentHTML('beforebegin', rbChips('jobs'));
   $('#jobs-tab').insertAdjacentHTML('afterend', `<div id="seek-tab" class="content-section">
     <div><button type="button" class="nb-add" onclick="cabAdNew('seek', event)">${ogIcon('plus')}Розповісти про себе</button></div>
     <div><div class="nb-note">Жителі Вільногірська, які шукають роботу</div></div>
-    ${rbChips('seek')}<div id="seek-list-content"><div class="empty-msg">Завантаження резюме...</div></div></div>`);
+    ${rbChips()}<div id="seek-list-content"><div class="empty-msg">Завантаження резюме...</div></div></div>`);
   const digits = 'oninput="if (/\\D/.test(this.value)) this.value = this.value.replace(/\\D/g, \'\')"';
   // Згорнутий рядок із вибраним, під ним — варіанти поверх форми. Де варіант лише один, список згортається сам, тож «Готово» не потрібне.
   // ontouchend: захист від збільшення подвійним дотиком (index.html) глушить дотики, частіші за 0,35 с, — а галочки ставлять швидко
@@ -211,25 +208,34 @@ function rbStatic() {
       <div class="rb-g"><span class="form-label" style="margin-bottom:-3px">За бажанням</span>${RB_ASK.map(a => drop(a[2], 'rb-f', 'Не вказано', a[0], a[3])).join('')}</div>
       <div class="form-group"><label class="form-label" for="seek-about">Розкажіть про себе</label><input type="hidden" name="description"><textarea class="form-input" id="seek-about" rows="4" placeholder="Де працювали, що вмієте, коли можете почати" required maxlength="700"></textarea></div>
       <div class="form-group"><label class="form-label">Телефон</label><input type="tel" class="form-input" name="phone" pattern="^\\+380[0-9]{9}$" value="+380" placeholder="+380971234567" required oninput="formatUAPhone(this)"></div>
-      <div class="form-group captcha-group"><label class="form-label captcha-label">${ogIcon('shield')}Анти-спам: скільки буде <b class="captcha-expression captcha-expr" translate="no"></b> ?</label><input type="tel" class="form-input captcha-input" required placeholder="Введіть відповідь" inputmode="numeric" autocomplete="off" ${digits}><input type="hidden" class="captcha-answer"></div>
       <button type="submit" class="form-submit-btn" id="seek-submit-btn">Опублікувати</button>
       <p class="form-note">Резюме з іменем і телефоном бачитимуть усі. За 30 днів воно зникне саме, а раніше його можна видалити в кабінеті.</p>
     </form>
   </div>
 </div>`);
+  // Форма вакансії (index.html): замість «Повна | Неповна | Віддалена» — той самий графік із галочками
+  const job = $('#custom-job-form'), work = job && job.querySelector('select[name="employment"]');
+  if (work) {
+    const box = work.parentNode;
+    box.classList.add('rb-w'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Графік');
+    box.innerHTML = `<span class="form-label">Графік</span>${drop(RB_PLANS.slice(0, -1), 'rb-plan', 'Можна одразу декілька варіантів', '', true)}<input type="hidden" name="employment">`;
+    ['input', 'change'].forEach(t => job.addEventListener(t, ev => rbFormSync(job, ev)));
+    job.addEventListener('reset', () => setTimeout(rbFormSync, 0, job));
+  }
 }
 if (rbOn()) {
   rbStatic();
-  // Не вибрано графік — браузер не може показати підказку в згорнутому списку, тож розгортаємо його (коли поля вище заповнено)
-  const form = document.getElementById('custom-seek-form');
-  form.addEventListener('invalid', e => { const d = e.target.closest('.rb-dd'); if (d && e.target === e.currentTarget.querySelector(':invalid')) d.open = true; }, true);
-  // app.js за 0,3 с після натискання підкручує форму до поля — під клавіатуру телефона. Список не поле: форма має стояти, бо палець уже над варіантом
-  form.addEventListener('focus', e => { if (e.target.tagName === 'SUMMARY') e.stopPropagation(); }, true);
+  ['custom-seek-form', 'custom-job-form'].map(id => document.getElementById(id)).filter(f => f && f.querySelector('.rb-plan')).forEach(form => {
+    // Не вибрано графік — браузер не може показати підказку в згорнутому списку, тож розгортаємо його (коли поля вище заповнено)
+    form.addEventListener('invalid', e => { const d = e.target.closest('.rb-dd'); if (d && e.target === e.currentTarget.querySelector(':invalid')) d.open = true; }, true);
+    // app.js за 0,3 с після натискання підкручує форму до поля — під клавіатуру телефона. Список не поле: форма має стояти, бо палець уже над варіантом
+    form.addEventListener('focus', e => { if (e.target.tagName === 'SUMMARY') e.stopPropagation(); }, true);
+  });
   // Натиснули повз розгорнутий список — згортаємо його; повз саму форму — теж спершу лише список, форма лишається
   document.addEventListener('click', e => {
     const past = Array.from(document.querySelectorAll('.rb-dd[open]')).filter(d => !d.contains(e.target));
     past.forEach(d => { d.open = false; });
-    if (past.length && e.target.id === 'seek-modal') e.stopPropagation();
+    if (past.length && /^(seek|job)-modal$/.test(e.target.id)) e.stopPropagation();
   }, true);
 }
 
@@ -238,8 +244,9 @@ function rbJoin() {
   if (!rbOn()) return;
   TILE_TITLES['seek-tab'] = 'Шукаю роботу';
   TILE_MERGES.work = { title: RB_TITLE, parts: [['jobs-tab', 'market', 'Вакансії', '#E056FD'], ['seek-tab', 'market', 'Шукаю роботу', '#2EE59D']] };
-  ['jobs', 'seek'].forEach(part => { SEC_RESET[part + '-tab'] = () => { if (rbPick[part] !== 'all') rbFilter(part, 'all'); }; });
+  SEC_RESET['seek-tab'] = () => { if (rbPick !== 'all') rbFilter('all'); };
   CAB_AD_KINDS.seek = { name: 'Шукаю роботу', ico: '👤', i: 'user', btn: 'Шукаю роботу', form: ['custom-seek-form', 'seek-modal'], cache: 'seek_csv', reload: () => loadSeekData() };
   CAB_LOGIN_ONLY.seek = true;
   CAB_AD_ST.expired = ['cab-ad-st-off', 'Термін минув', 'Резюме було видно 30 днів. Досі шукаєте роботу — подайте нове.'];
+  CAB_AD_ST.jobend = ['cab-ad-st-off', 'Термін минув', 'Вакансію було видно 30 днів. Досі актуальна — подайте нову.'];
 }

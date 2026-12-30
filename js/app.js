@@ -242,6 +242,8 @@ const NEW_BADGE_HTML = '<span style="display:inline-block; width:8px; height:8px
 function itemKey(item) {
     if (item == null) return '';
     if (typeof item !== 'object') return String(item).slice(0, 80);
+    // Вакансія центру зайнятості: дату він щотижня міняє на свіжу, а номер — ні (раніше стара вакансія з новою датою ставала «Новою»)
+    if (/^\d{14}$/.test(item.vacancyNumber)) return '№' + item.vacancyNumber;
     const pick = (names) => {
         for (const n of names) {
             if (item[n] != null && String(item[n]).trim() !== '') return String(item[n]).trim();
@@ -1180,6 +1182,7 @@ const SEC_RESET = {
   'blablacar': () => { bbKind = 'all'; },
   'estate-tab': () => { if (ADS.estate.cat !== AD_ALL) adsPick('estate', 'cat', AD_ALL); },
   'flea-market-tab': () => { if (ADS.flea.cat !== AD_ALL) adsPick('flea', 'cat', AD_ALL); },
+  'jobs-tab': () => jobsFresh(),
   'city-guide-tab': () => { if (phonebookFilter !== 'all') pbSetFilter('all'); }
 };
 function secFresh(tabId) {
@@ -2545,7 +2548,7 @@ async function cabBye() {
 // Без входу кнопка «Додати оголошення» відкриває кабінет із підказкою, а щойно людина ввійде — форма відкривається
 // сама. Скрипт сайту (Cabinet.gs, версія 7+) теж не прийме таке оголошення без входу — якщо у Властивостях скрипта
 // CABINET_LOGIN_ONLY = flea,estate,lost.
-const CAB_LOGIN_ONLY = { flea: true, estate: true, lost: true };
+const CAB_LOGIN_ONLY = { flea: true, estate: true, lost: true, job: true };
 function cabAdNew(kind, ev) {
   if (ev) ev.stopPropagation();
   const k = CAB_AD_KINDS[kind];
@@ -6477,9 +6480,14 @@ function updateZsuTabIndicator(activeItems) {
 async function loadVolunteersData(opts) { if (ZS) return zsLoad(opts); }
 function showDailyVolunteerAlert() { if (ZS) zsWindow(); }
 
-// === Стан сортування для ДЦЗ-секції ===
-let dczSortMode = 'date'; // 'date' (спочатку нові) | 'date_asc' (спочатку старі) | 'salary_asc' | 'salary_desc'
-let allDczJobs = [];
+// === ВАКАНСІЇ: центр зайнятості (наш сервер) і місцеві підприємці (таблиця) ===
+const JOB_DAYS = 30; // вакансію підприємця видно 30 днів, як і резюме; VIP — доки її не прибере адміністратор
+const JOB_SOURCES = {
+  dcz:   { icon: '\u{1F3DB}\uFE0F', badge: 'Центр зайнятості', head: 'Державний центр зайнятості' },
+  local: { icon: '\u{1F465}', badge: 'Від місцевих', head: 'Від місцевих підприємців' }
+};
+let jobsAll = [], jobsNoCenter = false; // усе, що зараз на сайті; true — центр зайнятості не відповів
+let jobsPick = { field: 'all', easy: false, sort: 'new' }; // вибір угорі: сфера, «Без досвіду», порядок (new — спочатку нові, pay — за зарплатою)
 
 function parseSalaryNum(s) {
   if (!s) return 0;
@@ -6499,69 +6507,12 @@ function parseDczDate(s) {
   return new Date(year, month, day).getTime();
 }
 
-function setDczSort(mode, ev) {
-  if (ev && ev.stopPropagation) ev.stopPropagation();
-  dczSortMode = mode;
-  const d = document.getElementById('dcz-list');
-  if (d) d.innerHTML = renderDczListContent();
-}
-
-function renderDczListContent() {
-  let filtered = allDczJobs.slice();
-  if (dczSortMode === 'salary_asc')  filtered.sort((a, b) => parseSalaryNum(a.salary) - parseSalaryNum(b.salary));
-  if (dczSortMode === 'salary_desc') filtered.sort((a, b) => parseSalaryNum(b.salary) - parseSalaryNum(a.salary));
-  // Вакансії без розпізнаної дати parseDczDate віддає як 0. При сортуванні
-  // від нових вони й так опиняються в кінці, а от від старих 0 виштовхнув би
-  // їх на самий верх, ніби вони найдавніші. Тому тримаємо їх у кінці завжди.
-  if (dczSortMode === 'date')        filtered.sort((a, b) => parseDczDate(b.date) - parseDczDate(a.date));
-  if (dczSortMode === 'date_asc')    filtered.sort((a, b) => {
-    const da = parseDczDate(a.date), db = parseDczDate(b.date);
-    if (!da && !db) return 0;
-    if (!da) return 1;
-    if (!db) return -1;
-    return da - db;
-  });
-
-  const subtitle = '<div class="og-note">Офіційні вакансії з державного центру зайнятості Вільногірська</div>';
-
-  const sortBar = `<div class="flea-categories-wrapper og-sort">
-    <div class="flea-category-tag${dczSortMode === 'date' ? ' active' : ''}" onclick="setDczSort('date', event)">${nxI('📅', 'week')} Спочатку нові</div>
-    <div class="flea-category-tag${dczSortMode === 'date_asc' ? ' active' : ''}" onclick="setDczSort('date_asc', event)">${nxI('📅', 'week')} Спочатку старі</div>
-    <div class="flea-category-tag${dczSortMode === 'salary_asc' ? ' active' : ''}" onclick="setDczSort('salary_asc', event)">${nxI('💵', 'card')} Зарплата ↑</div>
-    <div class="flea-category-tag${dczSortMode === 'salary_desc' ? ' active' : ''}" onclick="setDczSort('salary_desc', event)">${nxI('💵', 'card')} Зарплата ↓</div>
-  </div>`;
-
-  const grid = filtered.length > 0
-    ? ogJobsHtml(filtered, 'd')
-    : '<div class="empty-msg" style="padding: 20px;">Немає вакансій</div>';
-
-  return subtitle + sortBar + grid;
-}
-
-// === Джерело вакансії ===
-// Раніше ці дві перевірки жили всередині renderJobs і потрібні були тільки
-// щоб розкласти вакансії по групах. Тепер підпис стоїть на кожній картці —
-// групи більше не згортаються, і поки прокручуєш сорок вакансій поспіль,
-// заголовок групи давно поїхав угору.
-function isWorkUaJob(j) {
-  const s = (((j && j.source) || '') + ' ' + ((j && j.date) || '')).toLowerCase().replace(/[\s._-]/g, '');
-  return s.includes('workua');
-}
 // Джерело ДЦЗ визначаємо терпимо: зайвий пробіл чи інший регістр раніше
 // мовчки перекидав державні вакансії у «Від місцевих підприємців».
 function isDczJob(j) {
   return String((j && j.source) || '').toLowerCase().replace(/[\s._-]/g, '').includes('дцз');
 }
-const JOB_SOURCES = {
-  dcz:    { icon: '\u{1F3DB}\uFE0F', badge: 'Центр зайнятості',      head: 'Державний центр зайнятості' },
-  workua: { icon: '\u{1F310}',        badge: 'Work.ua',               head: 'Вакансії з Work.ua' },
-  local:  { icon: '\u{1F465}',        badge: 'Від місцевих',          head: 'Від місцевих підприємців' },
-};
-function jobSourceKey(job) {
-  if (isDczJob(job)) return 'dcz';
-  if (isWorkUaJob(job)) return 'workua';
-  return 'local';
-}
+function jobSourceKey(job) { return isDczJob(job) ? 'dcz' : 'local'; }
 function jobsGroupHeadHtml(key, count) {
   const src = JOB_SOURCES[key];
   return `<div class="jobs-head jobs-head-${key}"><span class="jobs-head-name">`
@@ -6582,102 +6533,110 @@ function filterSafeJobs(jobs) {
   });
 }
 
-function renderJobs(jobs) {
-  const container = document.getElementById('jobs-list-content'); if (!container) return;
-  if (!jobs || jobs.length === 0) { container.innerHTML = '<div class="empty-msg">Актуальних вакансій немає</div>'; return; }
+// Сфера, досвід і дата відкриття — у js/ogoloshennya.js (ogJobInfo); у сторінки, відкритої під час оновлення, він ще може бути старий
+const jobInfo = j => (typeof ogJobInfo === 'function' ? ogJobInfo(j) : { open: j.date, fields: [], easy: false });
 
-  let safeJobs = filterSafeJobs(jobs); // ідемпотентно: список уже відфільтрований
-  if (!safeJobs.length) { container.innerHTML = '<div class="empty-msg">Актуальних вакансій немає</div>'; return; }
-  if (typeof rbOn === 'function' && rbOn()) { // вибір «Повний день | Підробіток» (js/robota.js)
-    safeJobs = rbJobsShown(safeJobs);
-    if (!safeJobs.length) { container.classList.remove('empty-msg'); container.innerHTML = nxEmpty('firm', 'Таких вакансій зараз немає'); return; }
-  }
-  
-  // Розкладка по групах: визначення джерела тепер спільне з підписом на картці
-  const vipJobs = safeJobs.filter(j => j.isVip || j.vip).reverse();
-  const plain = safeJobs.filter(j => !j.isVip && !j.vip);
-  const dczJobs = plain.filter(j => jobSourceKey(j) === 'dcz');
-  const internetJobs = plain.filter(j => jobSourceKey(j) === 'workua');
-  const regularJobs = plain.filter(j => jobSourceKey(j) === 'local');
-  
+// Кнопки вибору. Сфери — лише ті, де зараз є вакансії; ряди на телефоні рівні за будь-якої кількості (зайве місце бере «Всі»)
+function jobsBarHtml() {
+  const info = jobsAll.map(jobInfo), easy = info.filter(x => x.easy).length;
+  const fields = (typeof OG_FIELDS === 'undefined' ? [] : OG_FIELDS).filter(f => info.some(x => x.fields.includes(f[0])));
+  if (!fields.some(f => f[0] === jobsPick.field)) jobsPick.field = 'all'; // останню вакансію цієї сфери закрили
+  if (!easy) jobsPick.easy = false;
+  const btn = (what, value, html, cls) => `<button type="button" class="flea-category-tag${cls || ''}" data-what="${what}" data-value="${value}" onclick="jobsSet('${what}','${value}')">${html}</button>`;
+  const top = fields.length > 1 ? [btn('field', 'all', 'Всі')].concat(fields.map(f => btn('field', f[0], f[1]))) : [];
+  const low = [easy && easy < info.length ? btn('easy', '', 'Без досвіду', ' jb-tick') : ''].concat(info.length > 3 ? [btn('sort', 'new', nxI('📅', 'week') + ' Спочатку нові', ' jb-sort'), btn('sort', 'pay', nxI('💵', 'card') + ' Зарплата ↓', ' jb-sort')] : []).filter(Boolean);
+  const row = (list, cls) => (list.length ? `<div class="flea-categories-wrapper jb ${cls}">${list.join('')}</div>` : '');
+  return row(top, 'jb-' + top.length % 3) + row(low, 'jb-low');
+}
+function jobsSet(what, value) {
+  if (what === 'easy') jobsPick.easy = !jobsPick.easy; else jobsPick[what] = value;
+  jobsDraw();
+}
+// Розділ відкрили з плитки — вибір з початку (SEC_RESET)
+function jobsFresh() {
+  if (jobsPick.field === 'all' && !jobsPick.easy && jobsPick.sort === 'new') return;
+  jobsPick = { field: 'all', easy: false, sort: 'new' };
+  jobsDraw();
+}
+function jobsDraw() {
+  const box = document.getElementById('jobs-cards'); if (!box) return;
+  document.querySelectorAll('.jb button').forEach(b => {
+    const on = b.dataset.what === 'easy' ? jobsPick.easy : jobsPick[b.dataset.what] === b.dataset.value;
+    b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on));
+  });
+  const list = jobsAll.map((job, n) => { const i = jobInfo(job); return { job, i, n, by: jobsPick.sort === 'pay' ? parseSalaryNum(job.salary) : parseDczDate(i.open) }; })
+    .filter(x => (jobsPick.field === 'all' || x.i.fields.includes(jobsPick.field)) && (!jobsPick.easy || x.i.easy))
+    .sort((a, b) => b.by - a.by || a.n - b.n).map(x => x.job);
+  const vip = list.filter(j => j.isVip), of = key => list.filter(j => !j.isVip && jobSourceKey(j) === key), local = of('local'), center = of('dcz');
   let html = '';
-  container.classList.remove('empty-msg'); // відступи й центрування «Завантаження…» карткам зайві
-  if (vipJobs.length > 0) {
-      html += NX ? `<div class="jobs-head nx-vip"><span class="jobs-head-name"><span aria-hidden="true">${ogIcon('star')}</span>VIP Вакансії</span></div>` : '<div style="font-size:11px; color:var(--highlight-color); text-transform:uppercase; font-weight:800; margin-bottom:10px; text-align:left; padding-left:5px; letter-spacing: 0.5px;">🌟 VIP Вакансії</div>';
-      html += `<div class="jobs-group">${ogJobsHtml(vipJobs, 'v')}</div>`;
+  if (vip.length) {
+    html += (NX ? `<div class="jobs-head nx-vip"><span class="jobs-head-name"><span aria-hidden="true">${ogIcon('star')}</span>VIP Вакансії</span></div>` : '<div style="font-size:11px; color:var(--highlight-color); text-transform:uppercase; font-weight:800; margin-bottom:10px; text-align:left; padding-left:5px; letter-spacing: 0.5px;">🌟 VIP Вакансії</div>')
+      + `<div class="jobs-group">${ogJobsHtml(vip, 'v')}</div>`;
   }
-
-  // Порядок груп: після VIP — спершу місцеві роботодавці, далі центр зайнятості й Work.ua
-  if (regularJobs.length > 0) {
-      html += `<div class="jobs-group">
-        ${jobsGroupHeadHtml('local', regularJobs.length)}
-        <div class="og-note">Оголошення, які додали місцеві підприємці та роботодавці</div>
-        ${ogJobsHtml(getStableShuffled(regularJobs, 'jobs'), 'r')}
-      </div>`;
-  }
-
-  if (dczJobs.length > 0) {
-      allDczJobs = dczJobs;
-      html += `<div class="jobs-group">
-        ${jobsGroupHeadHtml('dcz', dczJobs.length)}
-        <div id="dcz-list">${renderDczListContent()}</div>
-      </div>`;
-  }
-
-  if (internetJobs.length > 0) {
-      html += `<div class="jobs-group">
-        ${jobsGroupHeadHtml('workua', internetJobs.length)}
-        ${ogJobsHtml(internetJobs, 'i')}
-      </div>`;
-  }
-  container.innerHTML = html;
+  // Після VIP — спершу місцеві роботодавці, далі центр зайнятості
+  if (local.length) html += `<div class="jobs-group">${jobsGroupHeadHtml('local', local.length)}<div class="og-note">Оголошення, які додали місцеві підприємці та роботодавці</div>${ogJobsHtml(local, 'r')}</div>`;
+  if (center.length) html += `<div class="jobs-group">${jobsGroupHeadHtml('dcz', center.length)}${ogJobsHtml(center, 'd')}</div>`;
+  box.innerHTML = html || (NX ? nxEmpty('firm', 'Таких вакансій зараз немає') : '<div class="empty-msg">Таких вакансій зараз немає</div>');
+  if (jobsNoCenter) { box.insertAdjacentHTML('beforeend', '<div id="jobs-fail"></div>'); showSectionFailure('jobs-fail', 'loadJobsData', 'jobs'); }
+}
+function renderJobs(jobs) {
+  const box = document.getElementById('jobs-list-content'); if (!box) return;
+  const extra = document.getElementById('jobs-work'); if (extra) extra.remove(); // «Повний день | Підробіток» зі старого js/robota.js — на сторінці, відкритій під час оновлення
+  jobsAll = jobs || [];
+  if (!jobsAll.length) { box.innerHTML = '<div class="empty-msg">Актуальних вакансій немає</div>'; return; }
+  box.classList.remove('empty-msg'); // відступи й центрування «Завантаження…» карткам зайві
+  box.innerHTML = jobsBarHtml() + '<div id="jobs-cards"></div>';
+  jobsDraw();
 }
 
-// Бейдж, позначки «Нове» і сам список — усе від одного відфільтрованого набору
-function publishJobs(allJobs) {
-  const visible = filterSafeJobs(allJobs);
+// Бейдж, позначки «Нове» і сам список — усе від одного відфільтрованого набору. null замість списку — джерело не відповіло
+function publishJobs(center, local) {
+  const visible = filterSafeJobs((center || []).concat(local || [])), full = !!(center && local);
+  const same = j => (j.title + '|' + j.company).toLowerCase(), firms = {}, twins = {};
+  visible.forEach(j => { twins[same(j)] = (twins[same(j)] || 0) + 1; if (isDczJob(j) && j.phone) (firms[j.phone] = firms[j.phone] || {})[j.company] = 1; });
+  visible.forEach(j => {
+    if (twins[same(j)] > 1) j.twin = true;                                                    // однакові назва й роботодавець — картка покаже обов'язки
+    if (isDczJob(j) && j.phone && Object.keys(firms[j.phone]).length > 2) j.byCenter = true;  // один номер у трьох і більше роботодавців — це телефон центру зайнятості
+  });
+  // До 30.12.2026 вакансію впізнавали за назвою й датою, тепер — за номером: перший захід після цього нічого не підсвічує
+  const seen = readSeenSet('jobs'), keys = visible.map(itemKey), byNo = k => k.charAt(0) === '№';
+  if (seen && keys.some(byNo) && !Array.from(seen).some(byNo)) saveSeenSet('jobs', keys);
   markNewItems(visible, 'jobs');
-  checkNotification('jobs', visible);
-  jobsTileState = { total: visible.length, fresh: visible.filter(j => j && j.isNewItem).length };
-  updateJobsTabBadge(visible.length);
-  if (dataChanged('render_jobs', visible)) renderJobs(visible);
+  if (full) checkNotification('jobs', visible); // неповний список не запам'ятовуємо: інакше решта потім стала б «Новою»
+  jobsTileState = center ? { total: visible.length, fresh: visible.filter(j => j.isNewItem).length } : { total: 0, fresh: 0 };
+  updateJobsTabBadge(jobsTileState.total);
+  jobsNoCenter = !center;
+  if (dataChanged('render_jobs', [jobsNoCenter, getKyivDateISO(), visible])) renderJobs(visible); // новий день — «сьогодні» стає «вчора»
   syncTileHome();
 }
 
+async function jobsFromCenter() {
+  try {
+    const list = await fetchCachedJson('https://vilnohirsk-jobs-api-production.up.railway.app/api/jobs', 'jobs_api', 1);
+    return Array.isArray(list) ? list.filter(isDczJob) : null;
+  } catch (e) { logSectionError('вакансії (центр зайнятості)', e); delete memoryDataCache.jobs_api; return null; }
+}
+// Аркуш вивантажується БЕЗ рядка заголовків: перший рядок — уже дані. Колонки: [0] дата, [1] статус, [2] посада,
+// [3] зарплата, [4] компанія, [5] опис, [6] телефон, [7] стать (з 30.12.2026 не питаємо), [8] зайнятість, [9] VIP
+async function jobsFromLocal() {
+  try {
+    const rows = Papa.parse(await fetchCachedText(AD_SHEET + '1809375718', 'jobs_csv', 3), { skipEmptyLines: true }).data;
+    return rows.map(r => {
+      const c = i => String(r[i] == null ? '' : r[i]).trim(), added = adAdded(c(0)), isVip = isVipFlag(c(9)), phone = c(6);
+      if (c(1).toLowerCase() !== 'одобрено' || (added && added.age > JOB_DAYS && !isVip)) return null;
+      return { title: c(2) || 'Без назви', salary: c(3) || '-', company: c(4) || 'Не вказано', description: c(5), date: added ? added.at : c(0).split(' ')[0] || 'Нещодавно', phone, employment: c(8), url: phone ? `tel:${phone.replace(/[^0-9+]/g, '')}` : '#', isVip, source: 'User' };
+    }).filter(Boolean);
+  } catch (e) { logSectionError('вакансії (таблиця)', e); return null; }
+}
 async function loadJobsData() {
   if (typeof loadSeekData === 'function') loadSeekData(); // анкети «Шукаю роботу» (js/robota.js)
-  if (!cardsReady('jobs', loadJobsData, () => showSectionFailure('jobs-list-content', 'loadJobsData', 'jobs'))) return;
-  let allJobs = [];
-  try { const parsedJobs = await fetchCachedJson('https://vilnohirsk-jobs-api-production.up.railway.app/api/jobs', 'jobs_api', 1); if (Array.isArray(parsedJobs)) { allJobs = allJobs.concat(parsedJobs); } } catch(e) { logSectionError('вакансії (сервер)', e); }
-  const SHEET_GID = '1809375718'; const csvUrl = `https://docs.google.com/spreadsheets/d/10MgSaPFFh0mDE094UkrG1BQwHabmGvSg124F5B4T1lg/gviz/tq?tqx=out:csv&gid=${SHEET_GID}`;
-  try {
-    const csvText = await fetchCachedText(csvUrl, 'jobs_csv', 3);
-    Papa.parse(csvText, {
-      // Аркуш вакансій вивантажується БЕЗ рядка заголовків: перший рядок — уже дані.
-      // З header:true PapaParse «з'їдав» першу вакансію як заголовки, а коли в
-      // таблиці лишалась одна — розділ «Від місцевих підприємців» ставав порожнім.
-      header: false, skipEmptyLines: true,
-      complete: function(results) {
-        // Позиційні колонки аркуша: [0] дата, [1] статус, [2] посада, [3] зарплата,
-        // [4] компанія, [5] опис, [6] телефон, [7] стать, [8] зайнятість, [9] VIP
-        const cell = (r, i) => String(r && r[i] != null ? r[i] : '').trim();
-        const userJobs = results.data
-          .filter(r => Array.isArray(r) && cell(r, 1).toLowerCase() === 'одобрено')
-          .map(r => {
-            const phone = cell(r, 6);
-            return { title: cell(r, 2) || 'Без назви', salary: cell(r, 3) || '-', company: cell(r, 4) || 'Не вказано', description: cell(r, 5), date: cell(r, 0) ? cell(r, 0).split(' ')[0] : 'Нещодавно', phone: phone, gender: cell(r, 7), employment: cell(r, 8), url: phone ? `tel:${phone.replace(/[^0-9+]/g, '')}` : '#', isVip: isVipFlag(cell(r, 9)), source: 'User' };
-          });
-        allJobs = allJobs.concat(userJobs);
-        publishJobs(allJobs);
-      }
-    });
-  } catch (e) {
-    logSectionError('вакансії (таблиця)', e);
-    // Якщо мовчать обидва джерела — це збій зв'язку, а не «вакансій немає».
-    // Писати «Актуальних вакансій немає» у такому разі означало б збрехати.
-    if (!allJobs.length) { invalidateRender('render_jobs'); showSectionFailure('jobs-list-content', 'loadJobsData', 'jobs'); return; }
-    publishJobs(allJobs);
-  }
+  const failed = document.querySelector('#jobs-list-content .sec-fail'); // натиснули «Спробувати ще раз» — видно, що пробуємо
+  if (failed) { failed.parentNode.innerHTML = '<div class="empty-msg">Завантаження вакансій...</div>'; invalidateRender('render_jobs'); }
+  const fail = () => { invalidateRender('render_jobs'); showSectionFailure('jobs-list-content', 'loadJobsData', 'jobs'); };
+  if (!cardsReady('jobs', loadJobsData, fail)) return;
+  const [center, local] = await Promise.all([jobsFromCenter(), jobsFromLocal()]);
+  // Центр зайнятості мовчить і місцевих вакансій теж не видно — це збій, а не «вакансій немає»
+  if (!center && !(local && local.length)) fail(); else publishJobs(center, local);
 }
 
 // === ТЕХПІДТРИМКА: звернення → Apps Script (Support.gs) → адміністраторам у Telegram (@Vilnogirsk_bot) ===
