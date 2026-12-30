@@ -3,15 +3,17 @@
 :root{--pm-b:47,139,255;--pm-y:255,210,63;--pm-i:255,240,205}
 .pm-tile,.pm-tile *,.pm-near *,.pm-bar *,.pm-grid *{box-sizing:border-box}
 
-/* ===== Плитка на головній: одразу під смужкою тривоги, над графіком світла. Завжди та сама — свічка і два рядки.
-   Невисока: 65 точок на телефоні, 76 на комп'ютері (сусідні — 85); свічка й слова стоять на одній лінії зі значками та назвами плиток нижче ===== */
-.pm-tile{-webkit-appearance:none;appearance:none;position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);grid-gap:0 12px;align-items:center;width:100%;margin:0 0 11px;padding:8px 14px 8px 12px;border:2px solid transparent;border-radius:21px;overflow:hidden;isolation:isolate;color:#fff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;
+/* ===== Плитка на головній: одразу під смужкою тривоги, над графіком світла. Завжди та сама — свічка і один рядок.
+   Невисока: 45 точок на телефоні, 50 на комп'ютері (смужка тривоги — 42). Свічка та слова стоять на одній лінії зі значками та назвами
+   плиток нижче, стрілка — рівно під стрілкою тривоги ===== */
+.pm-tile{-webkit-appearance:none;appearance:none;position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);grid-gap:0 12px;align-items:center;width:100%;margin:0 0 11px;padding:5px 29px 5px 12px;border:2px solid transparent;border-radius:21px;overflow:hidden;isolation:isolate;color:#fff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;
   background:linear-gradient(108deg,#123672 0%,#10254c 46%,#33290f 100%) padding-box,linear-gradient(100deg,rgb(var(--pm-b)) 0%,rgb(var(--pm-b)) 40%,rgb(var(--pm-y)) 60%,rgb(var(--pm-y)) 100%) border-box;
   box-shadow:-6px 0 26px -3px rgba(var(--pm-b),0.75),6px 0 26px -3px rgba(var(--pm-y),0.62)}
 .pm-tile:active{transform:scale(0.988)}
+.pm-tile:after{content:"›";position:absolute;top:50%;right:13px;height:18px;margin-top:-9px;font-size:18px;font-weight:700;line-height:1;color:rgba(var(--pm-i),0.75);pointer-events:none}
 /* Свічка і її світло: сяйво — частина свічки, тож завжди там, де вона */
-.pm-cd{position:relative;display:block;width:28px;height:45px}
-.pm-cd:before{content:"";position:absolute;top:24%;left:50%;width:150px;height:130px;margin:-65px 0 0 -75px;background:radial-gradient(closest-side,rgba(255,201,84,0.42),rgba(255,184,50,0.15) 52%,rgba(255,184,50,0));pointer-events:none}
+.pm-cd{position:relative;display:block;justify-self:center;width:19px;height:31px}
+.pm-cd:before{content:"";position:absolute;top:24%;left:50%;width:104px;height:90px;margin:-45px 0 0 -52px;background:radial-gradient(closest-side,rgba(255,201,84,0.42),rgba(255,184,50,0.15) 52%,rgba(255,184,50,0));pointer-events:none}
 .pm-cd svg{position:absolute;top:0;left:0;display:block;width:100%;height:100%;overflow:visible}
 /* Вогник живий: хитається від ґнота, тягнеться вгору, світло поволі дихає. Кожен шар рухає відеокарта — сторінку не перемальовуємо.
    Світла середина хитається разом із полум'ям (ті самі кути та час), тож за його край не виходить */
@@ -48,15 +50,13 @@ html.section-open .pm-cd:before,html.section-open .pm-cd svg{animation-play-stat
 }
 .pm-tx{position:relative;display:block;min-width:0}
 .pm-t{display:block;font:700 18px/1.14 Georgia,"Times New Roman",serif;color:#fff7e0;text-shadow:0 0 14px rgba(255,206,96,0.55);text-wrap:balance}
-.pm-s{display:block;margin-top:4px;font-size:13.5px;font-weight:600;line-height:1.35;color:rgba(var(--pm-i),0.95);text-wrap:balance}
-/* Відступи — як у плиток нижче, щоб значки та слова стояли на одній лінії. На вузьких телефонах кожна фраза — цілим рядком:
-   на 1px літер їй треба 15,7 (Georgia) і 20,5 (шрифт айфона) ширини */
+.pm-s{display:none} /* другий рядок — лише в старій сторінці з пам'яті браузера */
+/* Відступи — як у плиток нижче, щоб значки та слова стояли на одній лінії. Фраза — цілим рядком: на 1px літер їй треба 15,7 ширини
+   (Georgia на айфоні; Noto Serif на андроїді — 15,3), а від краю екрана з усіма відступами та стрілкою йде 115, 113 або 106 точок */
 @media (min-width:412px){.pm-tile{padding-left:14px}}
-@media (max-width:389px){.pm-tile{grid-gap:0 11px;padding:8px 10px 8px 11px}}
-@media (max-width:380px){.pm-t{font-size:calc((100vw - 94px)/15.9)}}
-@media (max-width:374px){.pm-tile{grid-gap:0 8px;padding-left:9px}.pm-t{font-size:calc((100vw - 89px)/15.9)}}
-@media (max-width:368px){.pm-s{font-size:calc((100vw - 89px)/20.7)}}
-@media (max-width:350px){.pm-s{font-size:calc((100vw - 89px)/21.5)}}
+@media (max-width:397px){.pm-t{font-size:calc((100vw - 115px)/15.8)}}
+@media (max-width:389px){.pm-tile{grid-gap:0 11px;padding-left:11px}.pm-t{font-size:calc((100vw - 113px)/15.8)}}
+@media (max-width:374px){.pm-tile{grid-gap:0 8px;padding-left:9px;padding-right:27px}.pm-tile:after{right:11px}.pm-t{font-size:calc((100vw - 106px)/15.8)}}
 
 /* Портрет 4:5 (padding, а не aspect-ratio — його немає в старих айфонах) */
 .pm-i{position:relative;display:block;flex:0 0 auto;width:100%;padding-top:125%;overflow:hidden;background:#16294a}
@@ -132,10 +132,9 @@ html.section-open .pm-cd:before,html.section-open .pm-cd svg{animation-play-stat
   .pm-one:hover{box-shadow:0 0 24px rgba(var(--pm-y),0.6)}
 }
 @media (min-width:720px){
-  .pm-tile{grid-template-columns:32px minmax(0,1fr);grid-gap:0 10px;padding:10px 20px 10px 12px}
-  .pm-cd{width:32px;height:52px}
-  .pm-t{font-size:24px}
-  .pm-s{font-size:15px}
+  .pm-tile{grid-template-columns:32px minmax(0,1fr);grid-gap:0 10px;padding-left:12px}
+  .pm-cd{width:22px;height:36px}
+  .pm-t{font-size:22px}
   .pm-near{grid-template-columns:minmax(0,1fr) repeat(3,98px);grid-gap:12px}
   .pm-one{grid-column:auto;grid-template-columns:104px minmax(0,1fr);grid-gap:0 14px;padding:11px}
   .pm-one b{font-size:18px}
