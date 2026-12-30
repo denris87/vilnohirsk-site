@@ -1,7 +1,7 @@
-// Розділ «Пам'ятаємо» — загиблі Герої громади. Поки що лише в беті (?tiles=1): решта відвідувачів цих файлів не вантажить.
+// Розділ «Пам'ятаємо» — загиблі Герої громади. Для всіх із 30.12.2026.
 // Дані: data/pamyat.json і фото в img/pamyat — їх щодня звіряє з порталом vilnohirsk-memory.site робот
 // (.github/scripts/update_pamyat.py). Беремо лише відомості; життєпис читають на самому порталі — туди веде кнопка у вікні.
-// Розділ підключає себе сам (назва, колір, «з початку»), тож у app.js про нього нічого немає. Плитка на головній завжди та сама — вона просто в index.html.
+// Плитка на головній завжди та сама — вона просто в index.html, тож дані вантажимо аж тоді, коли розділ відкрили.
 // «Герой» про загиблих — завжди з великої літери (про зниклих безвісти, у «ФЕНІКСі», — з малої). Вигляд — css/pamyat.css.
 
 const PM_TAB = 'memory-tab', PM_SITE = 'https://vilnohirsk-memory.site', PM_IMG = './img/pamyat/';
@@ -75,7 +75,7 @@ function pmDraw() {
 }
 
 // ===== Вікно Героя — те саме, що й на порталі: фото, ім'я, дати, «Віддав життя за Україну», звання чи посада. Нічого понад це =====
-OG_COLORS.hero = '255,214,102';
+OG_COLORS.hero = '255,214,102'; // як у розділу (NX_RGB, js/rozdily.js)
 OG_VIEWS.hero = x => {
   // Вікно ще не намальоване — розміри дістане одразу після цього: --pk — пропорції фото (рамка без смуг, текст не стрибає), --pn — довжина імені
   Promise.resolve().then(() => { if (ogWin) { ogWin.el.style.setProperty('--pk', x.ratio); ogWin.el.style.setProperty('--pn', x.full.length); } });
@@ -102,16 +102,18 @@ async function pmLoad() {
   if (pmRaw) pmCount();
   pmDraw();
 }
+// Розділ відкрили (switchAppTab у js/app.js)
+function pmEnter() {
+  if (typeof ogOpen !== 'function') { showSectionFailure(PM_TAB, 'secReload', ''); return; } // js/ogoloshennya.js не завантажився — а там значки й вікно
+  if (!pmRaw) pmLoad();
+}
 // Розділ щоразу відкривається з початку: повний список за абеткою
 SEC_RESET[PM_TAB] = () => {
   const q = document.getElementById('pm-q');
   clearTimeout(pmTimer);
   if (q) { q.value = ''; document.getElementById('pm-x').hidden = true; }
   if (pmRaw && (pmQuery || pmSort !== 'abc')) { pmQuery = ''; pmSort = 'abc'; pmGrid(); }
-  if (!pmRaw && pmDown) pmLoad();
 };
-TILE_TITLES[PM_TAB] = 'Пам’ятаємо';
-NX_RGB[PM_TAB] = OG_COLORS.hero;
 document.getElementById(PM_TAB).addEventListener('click', ev => {
   const card = ev.target.closest('[data-pm]'), sort = ev.target.closest('[data-pm-sort]');
   if (card) pmOpen(card.dataset.pm, card);
@@ -121,4 +123,4 @@ document.getElementById(PM_TAB).addEventListener('click', ev => {
 function pmTick() { if (!document.hidden && pmRaw && pmDay !== getKyivDateISO()) pmLoad(); }
 document.addEventListener('visibilitychange', pmTick);
 setInterval(pmTick, 60 * 1000);
-pmLoad();
+if (document.getElementById(PM_TAB).classList.contains('active')) pmEnter(); // розділ відкрили ще до того, як завантажився цей файл

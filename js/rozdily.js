@@ -49,7 +49,7 @@ if (typeof OG_ICONS !== 'undefined') Object.assign(OG_ICONS, {
 // зеленими й червоними. «Тривога» міняє колір шапки сама
 const NX_RGB = {
   trains: '56,189,248', 'long-trains': '180,140,255', buses: '205,245,150', blablacar: '43,255,126', 'problems-tab': '255,138,61', 'map-tab': '63,205,180',
-  'city-news': '255,243,80', 'alert-feed': '0,225,255', 'garbage-tab': '122,223,92', 'utilities-tab': '64,190,255', 'alert-volunteers': '91,141,255', 'alert-phoenix': '255,77,77', 'air-alarm': '46,229,157',
+  'city-news': '255,243,80', 'alert-feed': '0,225,255', 'garbage-tab': '122,223,92', 'utilities-tab': '64,190,255', 'alert-volunteers': '91,141,255', 'alert-phoenix': '255,77,77', 'memory-tab': '255,214,102', 'air-alarm': '46,229,157',
   'estate-tab': '0,255,234', 'flea-market-tab': '255,217,143', 'lost-found-tab': '240,165,255', 'jobs-tab': '224,86,253', 'seek-tab': '140,255,210', 'shopping-tab': '166,242,48', 'alert-promos': '255,138,122',
   'alert-events': '255,79,168', 'alert-gallery': '168,228,255', 'city-guide-tab': '233,221,176', support: '201,190,255', donate: '255,176,208',
   cabinet: '232,240,255', 'cab-push': '255,212,0', 'cab-ads': '0,255,234', 'cab-fav': '255,107,130', 'cab-me': '203,116,255', 'cab-support': '201,190,255', 'cab-mytrains': '56,189,248'

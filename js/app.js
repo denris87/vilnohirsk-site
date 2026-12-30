@@ -1084,6 +1084,9 @@ function switchAppTab(tabId, btn, group) {
   if (tabId === 'utilities-tab') {
     try { if (typeof kuOpen === 'function') kuOpen(); else if (document.readyState === 'complete') showSectionFailure('utilities-content', 'secReload', ''); } catch(e) { logSectionError('комунальні послуги', e); } // js/komunalni.js не завантажився
   }
+  if (tabId === 'memory-tab') {
+    try { if (typeof pmEnter === 'function') pmEnter(); else if (document.readyState === 'complete') showSectionFailure('memory-tab', 'secReload', ''); } catch(e) { logSectionError('Пам’ятаємо', e); } // js/pamyat.js не завантажився
+  }
   if (tabId === 'long-trains' || tabId === 'buses') tpEnter(tabId);
   if (tabId === 'blablacar') bbEnter();
   if (NF) nfEnter(tabId);
@@ -1140,7 +1143,7 @@ const TILE_TITLES = {
   'trains': 'Електрички', 'long-trains': 'Потяги', 'buses': 'Автобуси', 'blablacar': 'Попутники', 'map-tab': 'Карта міста',
   'city-guide-tab': 'Міський довідник', 'estate-tab': 'Нерухомість', 'shopping-tab': 'Шопінг', 'flea-market-tab': 'Барахолка',
   'jobs-tab': 'Вакансії', 'lost-found-tab': 'Знахідки', 'garbage-tab': 'Вивіз сміття', 'air-alarm': 'Повітряна тривога',
-  'problems-tab': 'Проблеми міста', 'utilities-tab': 'Комунальні послуги'
+  'problems-tab': 'Проблеми міста', 'utilities-tab': 'Комунальні послуги', 'memory-tab': 'Пам’ятаємо'
 };
 
 // Об'єднані плитки (спершу бета ?tiles=1, з 20.12.2026 — для всіх): одна плитка — кілька схожих розділів, а на екрані розділу
