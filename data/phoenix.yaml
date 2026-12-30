@@ -451,5 +451,5 @@ phoenix:
     date_missing: "05.09.2024"
     callsign: ""
     photos:
-      - "https://github.com/denris87/vilnohirsk-phoenix-api/blob/main/photo_2026-12-30_19-15-00.jpg"
+      - "https://vilnohirsk.online/img/phoenix/photo_2026-12-30_19-15-00.jpg"
     active: true
