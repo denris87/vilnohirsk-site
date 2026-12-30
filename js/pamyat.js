@@ -1,7 +1,6 @@
 // Розділ «Пам'ятаємо» — загиблі герої громади. Поки що лише в беті (?tiles=1): решта відвідувачів цих файлів не вантажить.
 // Дані: data/pamyat.json і фото в img/pamyat — їх щодня звіряє з порталом vilnohirsk-memory.site робот
 // (.github/scripts/update_pamyat.py). Беремо лише відомості; життєпис читають на самому порталі — туди веде кнопка у вікні.
-// «Загинув» не пишемо: частина воїнів померла від хвороби чи поранень — тому «Роки життя».
 // Розділ підключає себе сам (назва, колір, «з початку»), тож у app.js про нього нічого немає. Вигляд — css/pamyat.css.
 
 const PM_TAB = 'memory-tab', PM_SITE = 'https://vilnohirsk-memory.site', PM_IMG = './img/pamyat/';
@@ -14,13 +13,13 @@ let pmSort = 'abc', pmQuery = '', pmTimer = 0;
 
 // ===== Дати: рахуємо цілими днями за Києвом =====
 const pmParts = iso => iso.split('-').map(Number), pmNum = (y, m, d) => Date.UTC(y, m - 1, d) / 864e5;
-const pmLong = iso => { const [y, m, d] = pmParts(iso); return `${d} ${PM_MON[m - 1]} ${y}`; };
+const pmDot = iso => iso.split('-').reverse().join('.');
 function pmTake(x) {
-  const [y, m, d] = pmParts(x.d), [by, bm, bd] = pmParts(x.b), [ny, nm, nd] = pmParts(pmDay), today = pmNum(ny, nm, nd);
+  const [y, m, d] = pmParts(x.d), by = pmParts(x.b)[0], [ny, nm, nd] = pmParts(pmDay), today = pmNum(ny, nm, nd);
   let next = Math.max(ny, y + 1); // перші роковини — через рік
   if (pmNum(next, m, d) < today) next++;
-  return { id: x.id, first: x.i, full: `${x.i} ${x.o || ''}`.trim(), sur: x.p, born: x.b, died: x.d, year: y, rank: x.r || '', awards: x.a || [], honor: !!x.h, place: x.m || '', pic: PM_IMG + encodeURIComponent(x.f),
-    age: y - by - (m < bm || (m === bm && d < bd) ? 1 : 0), left: pmNum(next, m, d) - today, count: next - y, day: `${d} ${PM_MON[m - 1]}`, dm: `${x.d.slice(8)}.${x.d.slice(5, 7)}`, span: `${by} — ${y}` };
+  return { id: x.id, first: x.i, full: `${x.i} ${x.o || ''}`.trim(), sur: x.p, born: x.b, died: x.d, year: y, rank: x.r || '', ratio: x.k || 1.25, pic: PM_IMG + encodeURIComponent(x.f),
+    left: pmNum(next, m, d) - today, day: `${d} ${PM_MON[m - 1]}`, dm: `${x.d.slice(8)}.${x.d.slice(5, 7)}`, span: `${by} — ${y}` };
 }
 function pmCount() {
   pmDay = getKyivDateISO();
@@ -28,7 +27,7 @@ function pmCount() {
   pmNear = pmAll.slice().sort((a, b) => a.left - b.left || a.sur.localeCompare(b.sur, 'uk'));
 }
 const pmWhen = x => (x.left === 0 ? 'сьогодні' : x.left === 1 ? 'завтра' : '');
-const pmYears = n => `${n} ${pluralUk(n, 'рік', 'роки', 'років')}`, pmNames = n => `${n} ${pluralUk(n, 'ім’я', 'імені', 'імен')}`;
+const pmNames = n => `${n} ${pluralUk(n, 'ім’я', 'імені', 'імен')}`;
 const pmLongSur = (x, n) => (x.sur.length >= n ? ' class="pm-l"' : ''); // довге прізвище — дрібнішим, щоб не рвалося
 const pmPic = (x, size, lazy) => `<span class="pm-i"><img alt="" src="${x.pic}${size}.jpg"${lazy ? ' loading="lazy"' : ''} decoding="async" onerror="this.style.visibility='hidden'"></span>`;
 
@@ -50,7 +49,8 @@ function pmBuild(box) {
     <h3 class="pm-h">Усі герої<span id="pm-n"></span></h3>
     <div class="pm-bar"><div class="pm-find">${ogIcon('search')}<input type="search" id="pm-q" placeholder="Прізвище або ім’я" aria-label="Пошук за прізвищем або ім’ям" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" id="pm-x" aria-label="Очистити пошук" hidden>${ogIcon('close')}</button></div>
       <div class="pm-seg"><button type="button" data-pm-sort="abc">За абеткою</button><button type="button" data-pm-sort="date">За датою</button></div></div>
-    <div class="pm-grid" id="pm-grid"></div>`;
+    <div class="pm-grid" id="pm-grid"></div>
+    <p class="pm-src">За матеріалами порталу «Пам’ятаємо»<br><a href="${PM_SITE}" target="_blank" rel="noopener">vilnohirsk-memory.site</a></p>`;
   const q = document.getElementById('pm-q'), x = document.getElementById('pm-x');
   const find = () => { pmQuery = q.value; x.hidden = !pmQuery; pmGrid(); };
   q.addEventListener('input', () => { clearTimeout(pmTimer); x.hidden = !q.value; pmTimer = setTimeout(find, 120); });
@@ -59,7 +59,7 @@ function pmBuild(box) {
 }
 function pmNearDraw() {
   const [a, ...rest] = pmNear;
-  document.getElementById('pm-near').innerHTML = `<button type="button" class="pm-one" data-pm="${a.id}" aria-haspopup="dialog">${pmPic(a, '-m')}<span><em>${a.day}${pmWhen(a) ? ' · ' + pmWhen(a) : ''}</em><b>${escapeHTML(a.full)} <u>${escapeHTML(a.sur)}</u></b><small>${a.born.split('-').reverse().join('.')} — ${a.died.split('-').reverse().join('.')}</small></span></button>`
+  document.getElementById('pm-near').innerHTML = `<button type="button" class="pm-one" data-pm="${a.id}" aria-haspopup="dialog">${pmPic(a, '-m')}<span><em>${a.day}${pmWhen(a) ? ' · ' + pmWhen(a) : ''}</em><b>${escapeHTML(a.full)} <u>${escapeHTML(a.sur)}</u></b><small>${pmDot(a.born)} — ${pmDot(a.died)}</small></span></button>`
     + rest.slice(0, 4).map(x => `<button type="button" class="pm-m" data-pm="${x.id}" aria-haspopup="dialog">${pmPic(x, '-m')}<em>${x.day}</em><b${pmLongSur(x, 10)}>${escapeHTML(x.first)}<br>${escapeHTML(x.sur)}</b></button>`).join('');
 }
 // Спершу — ті, у кого прізвище чи ім'я починається з набраного; нікого — шукаємо будь-де
@@ -87,14 +87,14 @@ function pmDraw() {
   pmNearDraw(); pmGrid();
 }
 
-// ===== Вікно героя — те саме, що й у решті розділів (js/ogoloshennya.js) =====
+// ===== Вікно героя — те саме, що й на порталі: фото, ім'я, дати, «Віддав життя за Україну», звання чи посада. Нічого понад це =====
 OG_COLORS.hero = '255,214,102';
 OG_VIEWS.hero = x => {
-  const wide = (label, icon, lines) => (lines.length ? ogTile(label, icon, lines.map(escapeHTML).join('<br>'), true) : '');
+  // Вікно ще не намальоване — розміри дістане одразу після цього: --pk — пропорції фото (рамка без смуг, текст не стрибає), --pn — довжина імені
+  Promise.resolve().then(() => { if (ogWin) { ogWin.el.style.setProperty('--pk', x.ratio); ogWin.el.style.setProperty('--pn', x.full.length); } });
   return {
-    color: 'hero', photos: [x.pic + '-b.jpg'], cls: 'og-wf fx-w pm-w', title: `${x.full}\n${x.sur.toUpperCase()}`, price: '', text: '', top: '<span class="og-src">Віддав життя за Україну</span>', under: escapeHTML(x.rank),
-    facts: `<dl class="og-facts">${wide('Роки життя', 'week', [`${pmLong(x.born)} — ${pmLong(x.died)}`])}${ogTile('Вік', 'user', pmYears(x.age))}${ogTile('Роковини', 'time', `${ogCap(pmWhen(x) || x.day)}, ${pmYears(x.count)}`)}${wide('Звання', 'shield', x.honor ? ['Почесний громадянин громади (посмертно)'] : [])}${wide(x.awards.length > 1 ? 'Державні нагороди' : 'Державна нагорода', 'star', x.awards)}${wide('Похований', 'pin', x.place ? [x.place] : [])}</dl>`,
-    foot: 'За матеріалами порталу «Пам’ятаємо»<br>vilnohirsk-memory.site',
+    color: 'hero', photos: [x.pic + '-b.jpg'], cls: 'pm-w' + (x.ratio < 1 ? ' pm-wide' : ''), title: `${x.full}\n${x.sur.toUpperCase()}`, price: '', text: '', top: '', under: '', foot: '',
+    facts: `<p class="pm-dt">${pmDot(x.born)} — ${pmDot(x.died)}</p><p class="pm-vz">Віддав життя за Україну</p>${x.rank ? `<p class="pm-rk">${escapeHTML(x.rank)}</p>` : ''}`,
     calls: `<a class="og-call pm-read" href="${PM_SITE}/person/${x.id}" target="_blank" rel="noopener">${ogIcon('paper')}<span>Читати життєпис</span></a>`
   };
 };

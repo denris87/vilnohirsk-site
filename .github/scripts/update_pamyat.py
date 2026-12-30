@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Розділ «Пам'ятаємо»: data/pamyat.json і фото в img/pamyat — за порталом vilnohirsk-memory.site.
 
-Беремо лише відомості: ім'я, роки життя, звання чи посаду, державні нагороди, місце поховання — і портрет.
-Самих життєписів не копіюємо: із сайту на них веде посилання.
+Беремо лише ім'я, дати, звання чи посаду — і портрет. Самих життєписів не копіюємо: із сайту на них веде посилання.
 
 Сторінка порталу — застосунок: список людей лежить у його файлі /static/js/main.<версія>.js. Чужий код не
 запускаємо, лише читаємо з нього список. Назви змінних у ньому міняються з кожною збіркою, тому шукаємо за виглядом.
@@ -10,8 +9,7 @@
 Захисти:
   • список не прочитався, став замалий або за раз зникло понад MAX_GONE людей — нічого не міняємо, запуск падає;
   • у когось одного дані не схожі на правду (дати, ім'я) або не відкрилось фото — його попередній запис лишаємо як був;
-  • портал не відповідає — спокійно чекаємо наступного запуску: дані на сайті лишаються;
-  • власні виправлення — у MISCE (місця поховання, перевірені за текстом): вони важливіші за розбір.
+  • портал не відповідає — спокійно чекаємо наступного запуску: дані на сайті лишаються.
 
 Запуск:  update_pamyat.py [--js файл] [--data data/pamyat.json] [--img img/pamyat] [--dry-run]
 Код виходу: 0 — готово, 1 — помилка, 10 — є нові фото, а Pillow чи OpenCV ще не встановлено (нічого не записано).
@@ -31,14 +29,6 @@ USER_AGENT = "Mozilla/5.0 (compatible; daily-update-bot/1.0)"
 MIN_PEOPLE = 100
 MAX_GONE = 3
 NEED_PHOTO_LIBS = 10
-
-ALLEY = "Алея Слави вільногірського кладовища"
-TOWN = "Вільногірське кладовище"
-MISCE = {9: TOWN, 36: "Вільногірськ", 55: TOWN, 71: TOWN, 85: TOWN, 96: TOWN, 106: TOWN, 107: TOWN, 112: TOWN, 115: TOWN, 116: TOWN,
-         24: "Село Терно-Лозуватка", 40: "Балабине, Запорізька область", 42: "Село Андріївка", 43: "Село Осикувате", 44: "Село Лозуватка",
-         45: "Шевченківське кладовище, Дніпро", 46: "Південноукраїнськ", 47: "Вишневе", 57: "Село Ряське, Полтавська область",
-         59: "Село Доброгірське", 62: "Село Мар’янівка", 84: "Село Дмитрівка", 86: "Село Бикове", 88: "Село Дідове",
-         97: "Алея Героїв, селище Гостомель", 102: "Село Вільні Хутори"}
 
 
 def fail(text):
@@ -153,29 +143,6 @@ def rank(text):
     return text[:1].upper() + text[1:]
 
 
-STEP = r"(І{1,3}|I{1,3})\s+ступен[яю]"
-AWARDS = [(r"«За мужність»\s+" + STEP, "Орден «За мужність» {} ступеня"),
-          (r"[Оо]рден\w*\s+(?:«)?Богдана Хмельницького(?:»)?\s+" + STEP, "Орден Богдана Хмельницького {} ступеня"),
-          (r"медал\w+\s+«За військову службу Україні»", "Медаль «За військову службу Україні»"),
-          (r"медал\w+\s+«Захиснику Вітчизни»", "Медаль «Захиснику Вітчизни»"),
-          (r"відзнак\w+\s+Президента України\s+«За оборону України»", "Відзнака Президента України «За оборону України»"),
-          (r"відзнак\w+\s+Президента України\s+«За участь в [Аа]нтитерористичній операції»", "Відзнака Президента України «За участь в антитерористичній операції»")]
-
-
-def facts(texts, pid):
-    text = clean(" ".join(t for t in texts if isinstance(t, str)))
-    text = re.sub(r"(?<!\w)[\"“”„'’`‘]([^\"“”„'’`‘«»]{3,90})[\"“”„'’`‘](?!\w)", r"«\1»", text)  # лапки в текстах усякі
-    awards = []
-    for pattern, name in AWARDS:
-        found = list(re.finditer(pattern, text))
-        if found:
-            full = name.format(*[g.replace("I", "І") for g in found[0].groups()])
-            after = any(re.match(r"\s*\((?:[\d.]+;\s*)?посмертно", text[m.end():m.end() + 30]) for m in found)
-            awards.append(full + (" (посмертно)" if after else ""))
-    place = MISCE.get(pid) or (ALLEY if re.search(r"[Пп]охов[^.!?]{0,90}\sАле[їя] [Сс]лави", text) else "")
-    return awards, bool(re.search(r"«Почесний громадянин Вільногірської міської територіальної громади»? \(посмертно\)", text)), place
-
-
 def person(x):
     pid = int(str(x["id"]).lstrip("#"))
     words = clean(x["name"]).strip(" .").split(" ")
@@ -188,10 +155,9 @@ def person(x):
     born, died = map(day, dates)
     if not (dt.date(1940, 1, 1) < born and dt.date(2014, 1, 1) <= died <= dt.date.today() + dt.timedelta(1) and 17 <= (died - born).days / 365.25 <= 80):
         raise ValueError(f"дати не схожі на правду: {x['date']}")
-    awards, honor, place = facts(x.get("texts") or [], pid)
     out = {"id": pid, "i": title(given[0]), "o": " ".join(map(title, given[1:])), "p": title(sur[0]), "b": born.isoformat(), "d": died.isoformat(),
-           "r": rank(x.get("position")), "a": awards, "h": int(honor), "m": place, "f": f"{pid}-{photo[1][:6]}"}
-    return {k: v for k, v in out.items() if v not in ("", [], 0)}, x["photo"]
+           "r": rank(x.get("position")), "f": f"{pid}-{photo[1][:6]}"}
+    return {k: v for k, v in out.items() if v != ""}, x["photo"]
 
 
 # ---- Фото: картка 4:5, маленьке з обличчям для плитки, велике для вікна ----
@@ -226,6 +192,16 @@ def photos(raw, name, folder):
     big.thumbnail((900, 900), Image.LANCZOS)
     save(big, "-b", 78)
     return bool(fw)
+
+
+def ratio(path):
+    """Висота великого фото до ширини — із заголовка JPEG: сторінка тримає для фото місце ще до завантаження."""
+    b, p = path.read_bytes(), 2
+    while b[p] == 0xFF:
+        if b[p + 1] in (0xC0, 0xC1, 0xC2):
+            return round(int.from_bytes(b[p + 5:p + 7], "big") / int.from_bytes(b[p + 7:p + 9], "big"), 3)
+        p += 2 + int.from_bytes(b[p + 2:p + 4], "big")
+    raise ValueError(f"незвичний JPEG: {path.name}")
 
 
 def dump(people):
@@ -281,6 +257,8 @@ def main():
             except Exception as e:  # людину покажемо, коли фото відкриється
                 print(f"::warning::Фото № {x['id']} не вдалося: {e}")
                 rows = sorted([z for z in rows if z["id"] != x["id"]] + [old[i] for i in old if i == x["id"]], key=lambda z: z["id"])
+    for x in rows:
+        x["k"] = ratio(folder / f"{x['f']}-b.jpg")
     keep = {x["f"] for x in rows}
     for p in folder.glob("*.jpg"):
         if re.sub(r"-[mb]$", "", p.stem) not in keep:
