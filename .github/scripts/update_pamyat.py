@@ -160,7 +160,7 @@ def person(x):
     return {k: v for k, v in out.items() if v != ""}, x["photo"]
 
 
-# ---- Фото: картка 4:5, маленьке з обличчям для плитки, велике для вікна ----
+# ---- Фото: картка 4:5, маленьке з обличчям для найближчих роковин, велике для вікна ----
 def photos(raw, name, folder):
     from PIL import Image, ImageOps
     import cv2

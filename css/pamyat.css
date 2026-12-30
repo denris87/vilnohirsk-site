@@ -1,84 +1,27 @@
 /* Розділ «Пам'ятаємо» — js/pamyat.js. Поки що лише в беті. Відмінність від решти розділів — рамка одразу двох кольорів,
    синього та жовтого, і заголовки із засічками. Нічого не блимає й не рухається */
 :root{--pm-b:47,139,255;--pm-y:255,210,63;--pm-i:255,240,205}
-.pm-tile,.pm-tile *,.pm-top,.pm-top *,.pm-near *,.pm-bar *,.pm-grid *{box-sizing:border-box}
+.pm-tile,.pm-tile *,.pm-near *,.pm-bar *,.pm-grid *{box-sizing:border-box}
+
+/* ===== Плитка на головній: одразу під смужкою тривоги, над графіком світла. Завжди та сама — свічка і два рядки ===== */
+.pm-tile{-webkit-appearance:none;appearance:none;position:relative;display:grid;grid-template-columns:58px minmax(0,1fr);grid-gap:0 14px;align-items:center;width:100%;margin:0 0 11px;padding:16px 16px 16px 18px;border:2px solid transparent;border-radius:22px;overflow:hidden;color:#fff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(108deg,#123672 0%,#10254c 46%,#33290f 100%) padding-box,linear-gradient(100deg,rgb(var(--pm-b)) 0%,rgb(var(--pm-b)) 40%,rgb(var(--pm-y)) 60%,rgb(var(--pm-y)) 100%) border-box;
+  box-shadow:-6px 0 26px -3px rgba(var(--pm-b),0.75),6px 0 26px -3px rgba(var(--pm-y),0.62)}
+.pm-tile:active{transform:scale(0.988)}
 /* Свічка і її світло: сяйво — частина свічки, тож завжди там, де вона */
-.pm-cd{position:relative;display:block}
+.pm-cd{position:relative;display:block;width:58px;height:94px}
 .pm-cd:before{content:"";position:absolute;top:24%;left:50%;width:310px;height:270px;margin:-135px 0 0 -155px;background:radial-gradient(closest-side,rgba(255,201,84,0.42),rgba(255,184,50,0.15) 52%,rgba(255,184,50,0));pointer-events:none}
 .pm-cd svg{position:relative;display:block;width:100%;height:100%;overflow:visible}
-.pm-tx,.pm-td,.pm-t,.pm-s,.pm-f,.pm-big,.pm-top>div{position:relative}
+.pm-tx{position:relative;display:block;min-width:0}
+.pm-t{display:block;font:700 24px/1.14 Georgia,"Times New Roman",serif;font-size:min(24px,6.1vw);color:#fff7e0;text-shadow:0 0 16px rgba(255,206,96,0.55);text-wrap:balance}
+.pm-s{display:block;margin-top:7px;font-size:14px;font-weight:600;line-height:1.35;color:rgba(var(--pm-i),0.95);text-wrap:balance}
+@media (max-width:359px){.pm-tile{grid-template-columns:46px minmax(0,1fr);grid-gap:0 11px;padding:14px 12px}.pm-cd{width:46px;height:74px}}
+
 /* Портрет 4:5 (padding, а не aspect-ratio — його немає в старих айфонах) */
 .pm-i{position:relative;display:block;flex:0 0 auto;width:100%;padding-top:125%;overflow:hidden;background:#16294a}
 .pm-i img{position:absolute;top:0;left:0;display:block;width:100%;height:100%;object-fit:cover}
 
-/* ===== Плитка на головній: одразу під смужкою тривоги, над графіком світла ===== */
-.pm-tile,.pm-top{border:2px solid transparent;border-radius:22px;overflow:hidden;color:#fff;
-  background:linear-gradient(108deg,#123672 0%,#10254c 46%,#33290f 100%) padding-box,linear-gradient(100deg,rgb(var(--pm-b)) 0%,rgb(var(--pm-b)) 40%,rgb(var(--pm-y)) 60%,rgb(var(--pm-y)) 100%) border-box;
-  box-shadow:-6px 0 26px -3px rgba(var(--pm-b),0.75),6px 0 26px -3px rgba(var(--pm-y),0.62)}
-.pm-tile{-webkit-appearance:none;appearance:none;position:relative;display:grid;grid-template-columns:46px minmax(0,1fr);grid-gap:0 13px;align-items:center;width:100%;min-height:191px;margin:0 0 11px;padding:13px;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.pm-tile:active{transform:scale(0.988)}
-.pm-tile .pm-cd{width:46px;height:74px}
-.pm-tx{display:block;min-width:0}
-.pm-t{display:block;font:700 27px/1.05 Georgia,"Times New Roman",serif;letter-spacing:0.2px;color:#fff7e0;text-shadow:0 0 16px rgba(255,206,96,0.6)}
-.pm-s{display:block;margin-top:5px;font-size:13px;font-weight:700;line-height:1.25}
-.pm-n{display:block;margin-top:6px;font-size:12.5px;font-weight:600;letter-spacing:-0.1px;line-height:1.3;color:rgba(var(--pm-i),0.88)}
-.pm-n b{font-weight:800;color:rgb(var(--pm-y))}
-.pm-go{position:absolute;top:16px;right:12px;display:block;color:rgba(var(--pm-i),0.9)}
-.pm-go .og-i{display:block;width:20px;height:20px;stroke-width:2.6}
-.pm-f{display:block;min-width:0}
-.pm-f .pm-i{border:1px solid rgba(var(--pm-i),0.5);border-radius:9px}
-.pm-f i{display:block;font-style:normal;font-variant-numeric:tabular-nums;color:rgba(var(--pm-i),0.86)}
-.pm-fs{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-gap:7px;margin-top:11px}
-.pm-fs i{margin-top:4px;font-size:11px;font-weight:700;line-height:1;text-align:center}
-.pm-fs .pm-f:first-child .pm-i{border:2px solid rgb(var(--pm-y));box-shadow:0 0 12px rgba(var(--pm-y),0.75)}
-.pm-fs .pm-f:first-child i{color:rgb(var(--pm-y));font-weight:800}
-.pm-fs .pm-f:nth-child(n+7){display:none}
-/* У день роковин — лише ця людина (двоє, троє — якщо дати збіглися) */
-.pm-td{display:block;margin-bottom:7px;font-size:14px;font-weight:800;line-height:1.2;color:rgb(var(--pm-y))}
-.pm-big .pm-i,.pm-d2 .pm-i,.pm-d3 .pm-i{border:2px solid rgb(var(--pm-y));box-shadow:0 0 14px rgba(var(--pm-y),0.6)}
-/* одна людина: свічка й «Сьогодні роковини» — рядком, під ними ім'я на всю ширину; --k — довжина найдовшого слова */
-.pm-d1{grid-template-columns:38px minmax(0,1fr) 120px;grid-gap:0 12px;align-content:center}
-.pm-tile.pm-d1 .pm-cd{grid-column:1;grid-row:1;width:36px;height:58px}
-.pm-d1 .pm-td{grid-column:2;grid-row:1;margin:14px 0 0;font-size:15px}
-.pm-d1 .pm-t{grid-column:1/3;grid-row:2;margin-top:9px;font-size:20px;line-height:1.12}
-@supports (width:min(1px,2px)){.pm-d1 .pm-t{font-size:min(25px,calc((100vw - 194px)/(var(--k)*0.72)))}}
-.pm-d1 .pm-s{grid-column:1/3;grid-row:3;margin-top:7px;font-size:14.5px;font-variant-numeric:tabular-nums}
-.pm-d1 .pm-big{grid-column:3;grid-row:1/4}
-.pm-big .pm-i{border-radius:14px}
-.pm-d2 .pm-f,.pm-d3 .pm-f{align-self:start;text-align:center}
-.pm-d2 .pm-f b,.pm-d3 .pm-f b{display:block;margin-top:6px;font-size:12.5px;font-weight:800;letter-spacing:-0.1px;line-height:1.2;overflow-wrap:break-word}
-.pm-d2 .pm-f i,.pm-d3 .pm-f i{margin-top:3px;font-size:11.5px;font-weight:600;line-height:1.2}
-.pm-d2 .pm-td,.pm-d3 .pm-td{margin:0 0 9px;font-size:15px;text-align:center}
-/* двоє: свічка посередині, портрети обабіч */
-.pm-d2{grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);grid-gap:0 10px}
-.pm-d2 .pm-td{grid-column:1/-1;grid-row:1}
-.pm-d2 .pm-cd{grid-column:2;grid-row:2}
-.pm-d2 .pm-f{grid-column:1;grid-row:2}
-.pm-d2 .pm-f~.pm-f{grid-column:3}
-.pm-d2 .pm-i{width:80px;margin:0 auto;padding-top:100px}
-/* троє й більше: свічка ліворуч */
-.pm-d3{grid-template-columns:46px repeat(3,minmax(0,1fr));grid-gap:0 9px}
-.pm-d3 .pm-cd{grid-column:1;grid-row:1/span 3}
-.pm-d3 .pm-td{grid-column:2/-1}
-@media (max-width:359px){
-  .pm-t{font-size:24px}
-  .pm-d1{grid-template-columns:34px minmax(0,1fr) 104px}
-  .pm-tile.pm-d3 .pm-cd{width:34px;height:55px}
-  .pm-d3{grid-template-columns:34px repeat(3,minmax(0,1fr));grid-gap:0 7px}
-  .pm-d3 .pm-f b{font-size:11.5px;letter-spacing:-0.3px}
-  .pm-d3 .pm-f i{font-size:10.5px}
-}
-@media (min-width:480px){
-  .pm-fs{grid-template-columns:repeat(7,minmax(0,1fr))}
-  .pm-fs .pm-f:nth-child(7){display:block}
-  .pm-d3 .pm-i{width:90px;margin:0 auto;padding-top:112px}
-}
-
 /* ===== Розділ ===== */
-.pm-top{display:grid;grid-template-columns:58px minmax(0,1fr);grid-gap:0 14px;align-items:center;margin:4px 0 16px;padding:16px 16px 16px 18px}
-.pm-top .pm-cd{width:58px;height:94px}
-.pm-top h2{margin:0;font:700 24px/1.14 Georgia,"Times New Roman",serif;color:#fff7e0;text-shadow:0 0 16px rgba(255,206,96,0.55);text-wrap:balance}
-.pm-top p{margin:7px 0 0;font-size:14px;font-weight:600;line-height:1.35;color:rgba(var(--pm-i),0.95);text-wrap:balance}
 .pm-h{display:flex;align-items:baseline;justify-content:space-between;margin:0 4px 9px;font-size:16px;font-weight:800;line-height:1.3;color:#fff}
 .pm-h span{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:rgba(var(--pm-i),0.85)}
 .pm-one,.pm-m,.pm-c{-webkit-appearance:none;appearance:none;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;width:100%;min-width:0;margin:0;padding:0;border:1px solid rgba(var(--pm-i),0.42);border-radius:16px;overflow:hidden;background:#0f1c33;color:#fff;font:inherit;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -120,7 +63,7 @@
 .pm-src a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .pm-tile:focus-visible,.pm-one:focus-visible,.pm-m:focus-visible,.pm-c:focus-visible,.pm-seg button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
-/* ===== Вікно героя: лише те, що й на порталі. Рамка фото — у його пропорціях (--pk — висота до ширини), тому без смуг;
+/* ===== Вікно Героя: лише те, що й на порталі. Рамка фото — у його пропорціях (--pk — висота до ширини), тому без смуг;
    --pn — довжина імені: довге — дрібніше, щоб стало в рядок ===== */
 .pm-w .og-p{border:2px solid transparent!important;background:linear-gradient(180deg,#0f1c33,#0b1730) padding-box,linear-gradient(100deg,rgb(var(--pm-b)) 0%,rgb(var(--pm-b)) 40%,rgb(var(--pm-y)) 60%,rgb(var(--pm-y)) 100%) border-box!important;box-shadow:-6px 0 30px -2px rgba(var(--pm-b),0.6),6px 0 30px -2px rgba(var(--pm-y),0.5)!important}
 .pm-w .og-h{position:absolute;top:0;right:0;z-index:2;padding:10px}
@@ -143,31 +86,10 @@
   .pm-one:hover{box-shadow:0 0 24px rgba(var(--pm-y),0.6)}
 }
 @media (min-width:720px){
-  .pm-tile{grid-template-columns:62px minmax(0,1fr) 330px;grid-gap:0 18px;min-height:146px;padding:13px 16px 13px 20px}
-  .pm-tile .pm-cd{width:62px;height:100px}
-  .pm-t{font-size:34px}
-  .pm-s{margin-top:7px;font-size:15px}
-  .pm-n{margin-top:7px;font-size:13px}
-  .pm-go{display:none}
-  .pm-fs{grid-column:auto;grid-template-columns:repeat(5,minmax(0,1fr));grid-gap:9px;margin:0}
-  .pm-fs .pm-f:nth-child(n+6){display:none}
-  .pm-fs i{margin-top:5px;font-size:12px}
-  /* у день роковин — усе разом посередині, щоб між ім'ям і портретом не було порожнечі */
-  .pm-d1{grid-template-columns:62px auto 96px;justify-content:center;grid-gap:0 28px}
-  .pm-tile.pm-d1 .pm-cd{grid-row:1/4;width:62px;height:100px}
-  .pm-d1 .pm-td{align-self:end;margin:0;font-size:17px}
-  .pm-d1 .pm-t{grid-column:2;margin-top:6px;font-size:34px}
-  .pm-d1 .pm-t br{display:none}
-  .pm-d1 .pm-s{grid-column:2;align-self:start;font-size:17px}
-  .pm-d2,.pm-d3{display:flex;justify-content:center;padding:12px 16px}
-  .pm-d2 .pm-td,.pm-d3 .pm-td{margin:0 14px 0 26px;font:700 27px/1.15 Georgia,"Times New Roman",serif;color:#fff7e0;text-shadow:0 0 16px rgba(255,206,96,0.6)}
-  .pm-d2 .pm-f,.pm-d3 .pm-f{width:106px;margin-left:8px}
-  .pm-d2 .pm-i,.pm-d3 .pm-i{width:66px;margin:0 auto;padding-top:82px}
-  .pm-d2 .pm-f b,.pm-d3 .pm-f b{margin-top:5px}
-  .pm-top{grid-template-columns:78px minmax(0,1fr);grid-gap:0 24px;padding:20px 26px}
-  .pm-top .pm-cd{width:78px;height:126px}
-  .pm-top h2{font-size:36px}
-  .pm-top p{margin-top:9px;font-size:17px}
+  .pm-tile{grid-template-columns:78px minmax(0,1fr);grid-gap:0 24px;padding:20px 26px}
+  .pm-cd{width:78px;height:126px}
+  .pm-t{font-size:min(36px,4.1vw)}
+  .pm-s{margin-top:9px;font-size:17px}
   .pm-near{grid-template-columns:minmax(0,1fr) repeat(3,98px);grid-gap:12px}
   .pm-one{grid-column:auto;grid-template-columns:104px minmax(0,1fr);grid-gap:0 14px;padding:11px}
   .pm-one b{font-size:18px}
@@ -191,10 +113,6 @@
   .pm-rk{margin-top:9px;font-size:18.5px}
   .pm-w .og-f{grid-column:2;grid-row:3;justify-content:center;padding:32px 22px 0;border:0;background:none}
   .pm-w .og-call.pm-read{flex:0 1 300px}
-  .pm-tile{grid-template-columns:62px minmax(0,1fr) 470px}
-  .pm-tile.pm-d1{grid-template-columns:62px auto 96px}
-  .pm-fs{grid-template-columns:repeat(7,minmax(0,1fr))}
-  .pm-fs .pm-f:nth-child(n+6){display:block}
   .pm-near{grid-template-columns:minmax(0,1fr) repeat(4,98px)}
   .pm-m:nth-child(5){display:flex}
 }

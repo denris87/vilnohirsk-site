@@ -1,11 +1,11 @@
-// Розділ «Пам'ятаємо» — загиблі герої громади. Поки що лише в беті (?tiles=1): решта відвідувачів цих файлів не вантажить.
+// Розділ «Пам'ятаємо» — загиблі Герої громади. Поки що лише в беті (?tiles=1): решта відвідувачів цих файлів не вантажить.
 // Дані: data/pamyat.json і фото в img/pamyat — їх щодня звіряє з порталом vilnohirsk-memory.site робот
 // (.github/scripts/update_pamyat.py). Беремо лише відомості; життєпис читають на самому порталі — туди веде кнопка у вікні.
-// Розділ підключає себе сам (назва, колір, «з початку»), тож у app.js про нього нічого немає. Вигляд — css/pamyat.css.
+// Розділ підключає себе сам (назва, колір, «з початку»), тож у app.js про нього нічого немає. Плитка на головній завжди та сама — вона просто в index.html.
+// «Герой» про загиблих — завжди з великої літери (про зниклих безвісти, у «ФЕНІКСі», — з малої). Вигляд — css/pamyat.css.
 
 const PM_TAB = 'memory-tab', PM_SITE = 'https://vilnohirsk-memory.site', PM_IMG = './img/pamyat/';
 const PM_MON = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
-const PM_CANDLE = `<svg viewBox="0 0 48 78" aria-hidden="true"><defs><radialGradient id="pmH"><stop offset="0" stop-color="#fff3c4" stop-opacity=".95"/><stop offset=".3" stop-color="#ffd257" stop-opacity=".5"/><stop offset="1" stop-color="#ffb000" stop-opacity="0"/></radialGradient><linearGradient id="pmW" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#cbb486"/><stop offset=".4" stop-color="#fffaf0"/><stop offset="1" stop-color="#c2a970"/></linearGradient><linearGradient id="pmF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9d1c"/><stop offset=".55" stop-color="#ffd95e"/><stop offset="1" stop-color="#fffbe6"/></linearGradient></defs><circle cx="24" cy="18" r="27" fill="url(#pmH)"/><path d="M15 38c0-1.700 4-3 9-3s9 1.300 9 3v35c0 1.700-4 3-9 3s-9-1.300-9-3z" fill="url(#pmW)"/><path d="M15 55c2 1.500 5.300 2.200 9 2.200s7-.7 9-2.200v5c-2 1.500-5.300 2.200-9 2.200s-7-.7-9-2.200z" fill="#2f8bff"/><path d="M15 60c2 1.500 5.300 2.200 9 2.200s7-.7 9-2.200v5c-2 1.500-5.300 2.200-9 2.200s-7-.7-9-2.200z" fill="#ffd23f"/><ellipse cx="24" cy="38" rx="9" ry="2.900" fill="#fff6d8"/><path d="M24 38v-8" stroke="#5a4320" stroke-width="1.700" stroke-linecap="round"/><path d="M24 2c5.500 8.500 8 13 8 18.500a8 8 0 0 1-16 0C16 15 18.500 10.500 24 2z" fill="url(#pmF)"/><path d="M24 14.500c2.700 4.200 3.900 6.400 3.900 9a3.900 3.900 0 0 1-7.800 0c0-2.600 1.200-4.800 3.900-9z" fill="#fffdf4"/></svg>`;
 
 let pmRaw = null, pmAll = [], pmNear = []; // як у файлі; з полічені роковинами за абеткою; ті самі — за найближчими роковинами
 let pmDay = '', pmDown = false;            // за який день полічено; файл не відповів
@@ -19,7 +19,7 @@ function pmTake(x) {
   let next = Math.max(ny, y + 1); // перші роковини — через рік
   if (pmNum(next, m, d) < today) next++;
   return { id: x.id, first: x.i, full: `${x.i} ${x.o || ''}`.trim(), sur: x.p, born: x.b, died: x.d, year: y, rank: x.r || '', ratio: x.k || 1.25, pic: PM_IMG + encodeURIComponent(x.f),
-    left: pmNum(next, m, d) - today, day: `${d} ${PM_MON[m - 1]}`, dm: `${x.d.slice(8)}.${x.d.slice(5, 7)}`, span: `${by} — ${y}` };
+    left: pmNum(next, m, d) - today, day: `${d} ${PM_MON[m - 1]}`, span: `${by} — ${y}` };
 }
 function pmCount() {
   pmDay = getKyivDateISO();
@@ -29,24 +29,12 @@ function pmCount() {
 const pmWhen = x => (x.left === 0 ? 'сьогодні' : x.left === 1 ? 'завтра' : '');
 const pmNames = n => `${n} ${pluralUk(n, 'ім’я', 'імені', 'імен')}`;
 const pmLongSur = (x, n) => (x.sur.length >= n ? ' class="pm-l"' : ''); // довге прізвище — дрібнішим, щоб не рвалося
-const pmPic = (x, size, lazy) => `<span class="pm-i"><img alt="" src="${x.pic}${size}.jpg"${lazy ? ' loading="lazy"' : ''} decoding="async" onerror="this.style.visibility='hidden'"></span>`;
-
-// ===== Плитка на головній: найближчі роковини, а в самий день — лише ці люди =====
-function pmTile() {
-  const el = document.getElementById('th-pm');
-  if (!el || !pmNear.length) return;
-  const now = pmNear.filter(x => x.left === 0), a = pmNear[0], name = (x, gap) => escapeHTML(x.first) + gap + escapeHTML(x.sur), candle = `<span class="pm-cd">${PM_CANDLE}</span>`;
-  ['pm-d1', 'pm-d2', 'pm-d3'].forEach((c, i) => el.classList.toggle(c, Math.min(now.length, 3) === i + 1));
-  if (now.length === 1) el.innerHTML = `${candle}<span class="pm-td">Сьогодні роковини</span><span class="pm-t" style="--k:${Math.max(a.first.length, a.sur.length)}">${name(a, ' <br>')}</span><span class="pm-s">${a.span}</span><span class="pm-big">${pmPic(a, '-m')}</span>`;
-  else if (now.length) el.innerHTML = `${candle}<span class="pm-td">Сьогодні роковини</span>${now.map(x => `<span class="pm-f">${pmPic(x, '-m')}<b>${name(x, '<br>')}</b><i>${x.span}</i></span>`).join('')}`;
-  else el.innerHTML = `${candle}<span class="pm-tx"><span class="pm-t">Пам’ятаємо</span><span class="pm-s">${pmAll.length} ${pluralUk(pmAll.length, 'герой', 'герої', 'героїв')} нашої громади</span><span class="pm-n">Роковини <b>${a.day}</b>: ${pmNear.filter(x => x.left === a.left).map(x => name(x, ' ')).join(', ')}</span></span><span class="pm-go">${ogIcon('next')}</span><span class="pm-fs">${pmNear.slice(0, 7).map(x => `<span class="pm-f">${pmPic(x, '-m')}<i>${x.dm}</i></span>`).join('')}</span>`;
-}
+const pmPic = (x, size) => `<span class="pm-i"><img alt="" src="${x.pic}${size}.jpg" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'"></span>`;
 
 // ===== Розділ =====
 function pmBuild(box) {
-  box.innerHTML = `<div class="pm-top"><span class="pm-cd">${PM_CANDLE}</span><div><h2>Вільногірськ пам’ятає героїв</h2><p>Завдяки кожному з них — є кожен з нас!</p></div></div>
-    <h3 class="pm-h">Найближчі роковини</h3><div class="pm-near" id="pm-near"></div>
-    <h3 class="pm-h">Усі герої<span id="pm-n"></span></h3>
+  box.innerHTML = `<h3 class="pm-h">Найближчі роковини</h3><div class="pm-near" id="pm-near"></div>
+    <h3 class="pm-h">Усі Герої<span id="pm-n"></span></h3>
     <div class="pm-bar"><div class="pm-find">${ogIcon('search')}<input type="search" id="pm-q" placeholder="Прізвище або ім’я" aria-label="Пошук за прізвищем або ім’ям" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" id="pm-x" aria-label="Очистити пошук" hidden>${ogIcon('close')}</button></div>
       <div class="pm-seg"><button type="button" data-pm-sort="abc">За абеткою</button><button type="button" data-pm-sort="date">За датою</button></div></div>
     <div class="pm-grid" id="pm-grid"></div>
@@ -69,7 +57,7 @@ function pmFound() {
   const names = x => [`${x.sur} ${x.full}`, `${x.first} ${x.sur}`, `${x.full} ${x.sur}`].map(foldForSearch), start = pmAll.filter(x => names(x).some(n => n.indexOf(q) === 0));
   return start.length ? start : pmAll.filter(x => names(x).some(n => n.indexOf(q) >= 0));
 }
-const pmCard = x => `<button type="button" class="pm-c" data-pm="${x.id}" aria-haspopup="dialog">${pmPic(x, '', true)}<b><u${pmLongSur(x, 12)}>${escapeHTML(x.sur)}</u>${escapeHTML(x.full)}</b><small>${x.span}</small></button>`;
+const pmCard = x => `<button type="button" class="pm-c" data-pm="${x.id}" aria-haspopup="dialog">${pmPic(x, '')}<b><u${pmLongSur(x, 12)}>${escapeHTML(x.sur)}</u>${escapeHTML(x.full)}</b><small>${x.span}</small></button>`;
 function pmGrid() {
   const list = pmFound(), box = document.getElementById('pm-grid');
   document.getElementById('pm-n').textContent = pmNames(list.length);
@@ -87,7 +75,7 @@ function pmDraw() {
   pmNearDraw(); pmGrid();
 }
 
-// ===== Вікно героя — те саме, що й на порталі: фото, ім'я, дати, «Віддав життя за Україну», звання чи посада. Нічого понад це =====
+// ===== Вікно Героя — те саме, що й на порталі: фото, ім'я, дати, «Віддав життя за Україну», звання чи посада. Нічого понад це =====
 OG_COLORS.hero = '255,214,102';
 OG_VIEWS.hero = x => {
   // Вікно ще не намальоване — розміри дістане одразу після цього: --pk — пропорції фото (рамка без смуг, текст не стрибає), --pn — довжина імені
@@ -112,7 +100,7 @@ async function pmLoad() {
     if (!list.length) throw new Error('порожній список');
     pmRaw = list; pmDown = false;
   } catch (e) { logSectionError('Пам’ятаємо', e); pmDown = true; }
-  if (pmRaw) { pmCount(); pmTile(); }
+  if (pmRaw) pmCount();
   pmDraw();
 }
 // Розділ щоразу відкривається з початку: повний список за абеткою
