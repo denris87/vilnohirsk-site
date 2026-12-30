@@ -15,11 +15,11 @@ let pmSort = 'abc', pmQuery = '', pmTimer = 0;
 const pmParts = iso => iso.split('-').map(Number), pmNum = (y, m, d) => Date.UTC(y, m - 1, d) / 864e5;
 const pmDot = iso => iso.split('-').reverse().join('.');
 function pmTake(x) {
-  const [y, m, d] = pmParts(x.d), by = pmParts(x.b)[0], [ny, nm, nd] = pmParts(pmDay), today = pmNum(ny, nm, nd);
+  const [y, m, d] = pmParts(x.d), [ny, nm, nd] = pmParts(pmDay), today = pmNum(ny, nm, nd);
   let next = Math.max(ny, y + 1); // перші роковини — через рік
   if (pmNum(next, m, d) < today) next++;
-  return { id: x.id, first: x.i, full: `${x.i} ${x.o || ''}`.trim(), sur: x.p, born: x.b, died: x.d, year: y, rank: x.r || '', ratio: x.k || 1.25, pic: PM_IMG + encodeURIComponent(x.f),
-    left: pmNum(next, m, d) - today, day: `${d} ${PM_MON[m - 1]}`, span: `${by} — ${y}` };
+  return { id: x.id, first: x.i, full: `${x.i} ${x.o || ''}`.trim(), sur: x.p, died: x.d, year: y, from: pmDot(x.b), to: pmDot(x.d), rank: x.r || '', ratio: x.k || 1.25, pic: PM_IMG + encodeURIComponent(x.f),
+    left: pmNum(next, m, d) - today, day: `${d} ${PM_MON[m - 1]}` };
 }
 function pmCount() {
   pmDay = getKyivDateISO();
@@ -34,7 +34,6 @@ const pmPic = (x, size) => `<span class="pm-i"><img alt="" src="${x.pic}${size}.
 // ===== Розділ =====
 function pmBuild(box) {
   box.innerHTML = `<h3 class="pm-h">Найближчі роковини</h3><div class="pm-near" id="pm-near"></div>
-    <h3 class="pm-h">Усі Герої<span id="pm-n"></span></h3>
     <div class="pm-bar"><div class="pm-find">${ogIcon('search')}<input type="search" id="pm-q" placeholder="Прізвище або ім’я" aria-label="Пошук за прізвищем або ім’ям" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" id="pm-x" aria-label="Очистити пошук" hidden>${ogIcon('close')}</button></div>
       <div class="pm-seg"><button type="button" data-pm-sort="abc">За абеткою</button><button type="button" data-pm-sort="date">За датою</button></div></div>
     <div class="pm-grid" id="pm-grid"></div>
@@ -47,7 +46,7 @@ function pmBuild(box) {
 }
 function pmNearDraw() {
   const [a, ...rest] = pmNear;
-  document.getElementById('pm-near').innerHTML = `<button type="button" class="pm-one" data-pm="${a.id}" aria-haspopup="dialog">${pmPic(a, '-m')}<span><em>${a.day}${pmWhen(a) ? ' · ' + pmWhen(a) : ''}</em><b>${escapeHTML(a.full)} <u>${escapeHTML(a.sur)}</u></b><small>${pmDot(a.born)} — ${pmDot(a.died)}</small></span></button>`
+  document.getElementById('pm-near').innerHTML = `<button type="button" class="pm-one" data-pm="${a.id}" aria-haspopup="dialog">${pmPic(a, '-m')}<span><em>${a.day}${pmWhen(a) ? ' · ' + pmWhen(a) : ''}</em><b>${escapeHTML(a.full)} <u>${escapeHTML(a.sur)}</u></b><small>${a.from} — ${a.to}</small></span></button>`
     + rest.slice(0, 4).map(x => `<button type="button" class="pm-m" data-pm="${x.id}" aria-haspopup="dialog">${pmPic(x, '-m')}<em>${x.day}</em><b${pmLongSur(x, 10)}>${escapeHTML(x.first)}<br>${escapeHTML(x.sur)}</b></button>`).join('');
 }
 // Спершу — ті, у кого прізвище чи ім'я починається з набраного; нікого — шукаємо будь-де
@@ -57,10 +56,10 @@ function pmFound() {
   const names = x => [`${x.sur} ${x.full}`, `${x.first} ${x.sur}`, `${x.full} ${x.sur}`].map(foldForSearch), start = pmAll.filter(x => names(x).some(n => n.indexOf(q) === 0));
   return start.length ? start : pmAll.filter(x => names(x).some(n => n.indexOf(q) >= 0));
 }
-const pmCard = x => `<button type="button" class="pm-c" data-pm="${x.id}" aria-haspopup="dialog">${pmPic(x, '')}<b><u${pmLongSur(x, 12)}>${escapeHTML(x.sur)}</u>${escapeHTML(x.full)}</b><small>${x.span}</small></button>`;
+// Повні дати: одним рядком, а де картка вузька (комп'ютер, найменші телефони) — одна під одною (css/pamyat.css)
+const pmCard = x => `<button type="button" class="pm-c" data-pm="${x.id}" aria-haspopup="dialog">${pmPic(x, '')}<b><u${pmLongSur(x, 12)}>${escapeHTML(x.sur)}</u>${escapeHTML(x.full)}</b><small><span>${x.from}<i> —</i></span> <span>${x.to}</span></small></button>`;
 function pmGrid() {
   const list = pmFound(), box = document.getElementById('pm-grid');
-  document.getElementById('pm-n').textContent = pmNames(list.length);
   document.querySelectorAll('[data-pm-sort]').forEach(b => { const on = b.dataset.pmSort === pmSort; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   if (!list.length) { box.innerHTML = nxEmpty('search', 'Нікого не знайдено'); return; }
   if (pmSort === 'abc') { box.innerHTML = list.map(pmCard).join(''); return; }
@@ -82,7 +81,7 @@ OG_VIEWS.hero = x => {
   Promise.resolve().then(() => { if (ogWin) { ogWin.el.style.setProperty('--pk', x.ratio); ogWin.el.style.setProperty('--pn', x.full.length); } });
   return {
     color: 'hero', photos: [x.pic + '-b.jpg'], cls: 'pm-w' + (x.ratio < 1 ? ' pm-wide' : ''), title: `${x.full}\n${x.sur.toUpperCase()}`, price: '', text: '', top: '', under: '', foot: '',
-    facts: `<p class="pm-dt">${pmDot(x.born)} — ${pmDot(x.died)}</p><p class="pm-vz">Віддав життя за Україну</p>${x.rank ? `<p class="pm-rk">${escapeHTML(x.rank)}</p>` : ''}`,
+    facts: `<p class="pm-dt">${x.from} — ${x.to}</p><p class="pm-vz">Віддав життя за Україну</p>${x.rank ? `<p class="pm-rk">${escapeHTML(x.rank)}</p>` : ''}`,
     calls: `<a class="og-call pm-read" href="${PM_SITE}/person/${x.id}" target="_blank" rel="noopener">${ogIcon('paper')}<span>Читати життєпис</span></a>`
   };
 };
