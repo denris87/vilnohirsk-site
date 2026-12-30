@@ -1,8 +1,8 @@
 // «Квартплата» (25.12.2026, для всіх — з 27.12.2026): кошторис свого будинку. Людина обирає адресу, вводить площу —
 // і бачить, скільки платити за місяць. Дані — data/kv-all.bin: лише адреси й «ВСЬОГО» за 1 м²; вантажимо, коли картку
 // розгорнули. Плитку й картку ставить на місце komunalni.js (kuTile, kuWays, kuWaysToggle).
-// «Докладніше» — з чого складається ціна (бланк для всіх будинків один, змінюються лише числа) — бачить тільки
-// адміністратор, коли ввійшов у «Мій кабінет». У файлах сайту цих чисел немає: їх віддає сервер, перевіривши вхід.
+// «Докладніше» — з чого складається ціна (бланк для всіх будинків один, змінюються лише числа) — бачить кожен, хто
+// ввійшов у «Мій кабінет» (з 30.12.2026). У файлах сайту цих чисел немає: їх віддає сервер, перевіривши вхід.
 // Адресу й площу ніде не зберігаємо: закрили картку, розділ чи сайт — наступного разу обирають заново.
 let kvData = null;     // { tax, from, source, streets } з файлу
 let kvFail = false;    // файл не завантажився
@@ -12,11 +12,11 @@ let kvText = '';       // що ввели в пошук адреси
 let kvSize = '';       // площа, як її ввели
 let kvSizeOf = null;   // для якого будинку її ввели
 let kvMore = false;    // чи розгорнуто «Докладніше»
-let kvForm = null;     // бланк «Докладніше» — із сервера, лише для адміністратора
+let kvForm = null;     // бланк «Докладніше» — із сервера, коли людина ввійшла
 let kvWait = false, kvWhy = ''; // чекаємо на сервер; чому не вийшло
+let kvGoing = false;   // натиснули «Докладніше», а чи людина ввійшла, ще не відомо
 
 function kvOn(s) { return s.icon === 'home' && !s.meter; }
-function kvMine() { return typeof cabIsAdmin === 'function' && cabIsAdmin(); }
 
 // ---- Числа. Ціни — цілими десятитисячними гривні: 4,3567 → 43567 — додаємо й множимо без похибок ----
 function kvTax(v) { return Math.floor(v * kvData.tax / 100 + 0.5); }
@@ -89,10 +89,11 @@ function kvChosen() {
     + `<div class="kv-sum" id="kv-sum" aria-live="polite">${kvSum()}</div></div>`
     + `<div class="kv-own" id="kv-own">${kvOwn()}</div>` + kvNote();
 }
-// Кнопка «Докладніше» і бланк — лише адміністраторові; в інших тут порожньо
+// Кнопка «Докладніше» і бланк. Не ввійшли — бланка немає, а кнопка веде у «Мій кабінет»
 function kvOwn() {
-  return kvMine() ? `<button type="button" class="ku-go kv-go" id="kv-more" aria-expanded="${kvMore}" aria-controls="kv-doc" onclick="kvToggle(!kvMore)"><b>Докладніше</b> <small>видно лише вам</small>${KU_CHEVRON}</button>`
-    + `<div class="kv-doc${kvMore ? ' on' : ''}" id="kv-doc">${kvDoc()}</div>` : '';
+  if (!cabUser) return `<button type="button" class="ku-go kv-go" id="kv-more" onclick="kvLogin()"><b>Докладніше</b> <small>увійдіть у «Мій\u00a0кабінет»</small>${KU_CHEVRON}</button>`;
+  return `<button type="button" class="ku-go kv-go" id="kv-more" aria-expanded="${kvMore}" aria-controls="kv-doc" onclick="kvToggle(!kvMore)"><b>Докладніше</b> <small>з чого складається ціна</small>${KU_CHEVRON}</button>`
+    + `<div class="kv-doc${kvMore ? ' on' : ''}" id="kv-doc">${kvDoc()}</div>`;
 }
 // Під числами — з якого дня тарифи, звідки дані й чому їх можна показувати
 const KV_SHIELD = '<svg viewBox="3.8 1.8 16.4 20.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 19.2 5.5v5.4c0 4.7-3 8.2-7.2 10.3-4.2-2.1-7.2-5.6-7.2-10.3V5.5z"/><path d="m8.7 11.9 2.4 2.4 4.3-4.7"/></svg>';
@@ -191,6 +192,7 @@ function kvToggle(open) {
   doc.classList.toggle('on', open);
   btn.setAttribute('aria-expanded', open);
   if (open) kuBring(btn, 'start', true); else kuBring(btn, 'center');
+  if (open && kvWhy) kvDocLoad(); // минулого разу не завантажилось — пробуємо знову
 }
 // З чистого аркуша: ні адреси, ні площі. Кличемо щоразу, як картку розгортають, і коли настав новий день (komunalni.js)
 function kvReset() { kvHome = kvPick = kvSizeOf = null; kvText = kvSize = ''; kvMore = false; }
@@ -237,9 +239,35 @@ async function kvLoad() {
 // Картку розгорнули (kuWaysToggle у komunalni.js): дані вантажимо один раз
 function kvShow() { kvReset(); if (kvData) kvDraw(); else kvLoad(); }
 
-// ---- «Докладніше» — лише адміністраторові ----
-// Розклад по роботах просимо в сервера «Проблем міста», коли адміністратор обрав будинок. Сервер сам перевіряє вхід:
-// підправлений у браузері сайт чужому нічого не покаже. Числа живуть лише в пам'яті сторінки
+// ---- «Докладніше» — тим, хто ввійшов у «Мій кабінет» ----
+// Не ввійшли: ведемо на вхід, а звідти — назад до свого будинку, і бланк розгортається сам (kvSignedIn). Того, хто вже
+// входив на цьому пристрої, сайт міг іще не впізнати — трохи чекаємо (cabWhenKnown в app.js)
+function kvLogin() {
+  if (kvGoing) return;
+  kvGoing = true;
+  const slow = setTimeout(() => showToast('Завантаження…', 'info'), 900);
+  cabWhenKnown(() => {
+    kvGoing = false; clearTimeout(slow);
+    if (!kvHere()) return; // поки чекали, картку закрили
+    if (cabUser) { kvToggle(true); return; }
+    cabAfter = 'kvartplata';
+    openCabinet();
+    try { history.pushState({ tileSection: 'cabinet', back: 'section' }, ''); } catch (e) {}
+    if (KB) cabShowView('me', true);
+  });
+}
+function kvLoginNoteHtml() {
+  return `<div class="cab-note cab-after"><b>${ogIcon('home')} Кошторис вашого будинку</b><span>Докладний кошторис видно лише з входом. Увійдіть — і він відкриється сам.</span></div>`;
+}
+// Щойно ввійшли заради бланка й повернулися в розділ (app.js: cabRunAfter, kabinet.js: kbAuthDone)
+function kvSignedIn() { if (cabUser && kvHere()) kvToggle(true); }
+// Кнопка «Докладніше», якщо її видно: розділ відкрито, будинок обрано, і поверх немає кабінету
+function kvHere() {
+  const btn = document.getElementById('kv-more');
+  return btn && btn.getClientRects().length && !document.documentElement.classList.contains('cabinet-open') ? btn : null;
+}
+// Розклад по роботах просимо в сервера «Проблем міста», коли обрали будинок. Сервер сам перевіряє вхід: підправлений у
+// браузері сайт без входу нічого не покаже. Числа живуть лише в пам'яті сторінки
 async function kvAsk(u, fresh) {
   const res = await fetchWithTimeout(PR_API.replace('/problems', '/kvartplata'), { method: 'POST', headers: PR_JSON, body: JSON.stringify({ idToken: await u.getIdToken(!!fresh) }), cache: 'no-store' }, 30000);
   if (res.status === 401 && !fresh) return kvAsk(u, true); // ключ входу застарів — беремо свіжий
@@ -248,7 +276,7 @@ async function kvAsk(u, fresh) {
   return d;
 }
 async function kvDocLoad() {
-  if (!kvHome || kvForm || kvWait || !kvMine()) return;
+  if (!kvHome || kvForm || kvWait || !cabUser) return;
   const u = cabUser;
   kvWait = true; kvWhy = '';
   kvPut('kv-doc', kvDoc());
@@ -258,7 +286,11 @@ async function kvDocLoad() {
   } catch (e) { logSectionError('кошторис: докладніше', e); if (cabUser === u) kvWhy = prErrText(e); }
   kvWait = false;
   if (cabUser !== u) return kvDocLoad(); // поки чекали, вхід змінився
-  if (kvHome && kvMine()) kvPut('kv-doc', kvDoc());
+  if (!kvHome || !cabUser) return;
+  kvPut('kv-doc', kvDoc());
+  // Розгорнули раніше, ніж прийшли числа: картка була коротка, і кнопка могла не дійти до верху. Людина ще тут — підводимо
+  const btn = kvMore && kvHere(), y = btn ? btn.getBoundingClientRect().top : -1;
+  if (y >= 0 && y < innerHeight) kuBring(btn, 'start', true);
 }
 function kvTake(raw) {
   const form = kvArr(raw.form).map(f => {
@@ -276,13 +308,12 @@ function kvTake(raw) {
   });
   kvForm = form;
 }
-// Увійшли, вийшли чи скрипт сказав, що це адміністратор (app.js): кнопку показуємо або прибираємо разом із числами
+// Увійшли чи вийшли (app.js): кнопка розгортає бланк або веде на вхід. Вийшли — чисел на сторінці не лишається
 function kvOwner() {
-  const mine = kvMine();
-  if (!mine) {
+  if (!cabUser) {
     kvMore = false; kvWhy = '';
     if (kvForm) { kvForm = null; kvData.streets.forEach(st => st.houses.forEach(h => { h.n = { all: h.n.all, low: h.n.low }; })); }
   }
-  if (kvHome && mine !== !!document.getElementById('kv-more')) kvPut('kv-own', kvOwn());
+  if (kvHome && !cabUser === !!document.getElementById('kv-doc')) kvPut('kv-own', kvOwn());
   kvDocLoad();
 }

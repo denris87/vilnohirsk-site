@@ -1585,7 +1585,7 @@ let cabState = 'idle'; // idle | loading | ready | error
 let cabMode = 'in';     // in — вхід, up — реєстрація
 let cabEmailOpen = false; // форма входу через e-mail розгорнута (за замовчуванням — лише кнопка, щоб «Мій день» було видно одразу)
 let cabConfirmDelete = false;
-let cabAfter = ''; // що відкрити одразу після входу (форму оголошення: 'flea', 'estate' чи 'lost')
+let cabAfter = ''; // що відкрити одразу після входу (форму оголошення: 'flea', 'estate' чи 'lost'; 'problems'; 'kvartplata')
 const CAB_G_LOGO = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 38.2 44 33 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 const CAB_USER_ICO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>';
 
@@ -1664,7 +1664,7 @@ function renderCabinet() {
     top = `
       <div class="cab-hero"><span class="cab-hero-ico">${CAB_USER_ICO}</span><h2>Мій кабінет</h2>
         <p>Увійдіть, щоб подавати оголошення та керувати ними: бачити, що на модерації, і видаляти свої. Сповіщення, «Мій день» і «Обране» працюють і без входу.</p></div>
-      ${cabAfter === 'problems' && typeof prLoginNoteHtml === 'function' ? prLoginNoteHtml() : ''}${cabAfter && CAB_AD_KINDS[cabAfter] ? `<div class="cab-note cab-after"><b>${CAB_AD_KINDS[cabAfter].ico} ${CAB_AD_KINDS[cabAfter].name}: подати оголошення можна лише з входом</b><span>Увійдіть через Google або e-mail — і форма оголошення відкриється сама.</span></div>` : ''}
+      ${cabAfter === 'problems' && typeof prLoginNoteHtml === 'function' ? prLoginNoteHtml() : ''}${cabAfter === 'kvartplata' && typeof kvLoginNoteHtml === 'function' ? kvLoginNoteHtml() : ''}${cabAfter && CAB_AD_KINDS[cabAfter] ? `<div class="cab-note cab-after"><b>${CAB_AD_KINDS[cabAfter].ico} ${CAB_AD_KINDS[cabAfter].name}: подати оголошення можна лише з входом</b><span>Увійдіть через Google або e-mail — і форма оголошення відкриється сама.</span></div>` : ''}
       ${cabInApp() ? `<div class="cab-note"><b>Сайт відкрито всередині ${cabInApp()}</b><span>Вхід через Google тут не працює. Увійдіть через e‑mail або відкрийте vilnohirsk.online у Chrome чи Safari.</span></div>` : ''}
       <button type="button" class="cab-google" data-act="google">${CAB_G_LOGO}<span>Увійти через Google</span></button>
       ${!cabEmailOpen && !up ? `<button type="button" class="cab-btn cab-btn-ghost cab-wide" data-act="email-open">Увійти через e-mail</button>
@@ -2504,7 +2504,7 @@ async function cabAdsAction(act, btn) {
 // Хто зареєструвався, картки людей і саме блокування — у застосунку «Адмінка ВО», розділ «Учасники сайту»
 // (до 15.12.2026 це була «Статистика» тут, у кабінеті адміністратора).
 let cabBanned = false;
-let cabAdmin = false; // адміністратор сайту (CABINET_ADMINS у скрипті): у «Квартплаті» йому видно «Докладніше» (kvartplata.js)
+let cabAdmin = false; // адміністратор сайту (CABINET_ADMINS у скрипті): у «Бонусах» йому видно «Налаштування» (bonusy.js)
 const CAB_DAY = 864e5;
 const CAB_BANNED_NOTE = '<div class="cab-confirm cab-banned"><b>' + nxI('🚫', 'alert') + ' Акаунт заблоковано</b><span>Адміністратор заблокував цей акаунт: подавати з нього оголошення та поїздки не можна. Якщо це помилка — напишіть нам у Telegram <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a>.</span></div>';
 
@@ -2538,7 +2538,6 @@ async function cabHello(force) {
     cabBanned = !!d.banned; cabAdmin = !!d.admin;
     try { localStorage.setItem('cab_hello', JSON.stringify({ uid: u.uid, t: Date.now(), banned: cabBanned, admin: cabAdmin })); } catch (e) {}
     renderAccount();
-    if (typeof kvOwner === 'function') kvOwner();
   } catch (e) { logSectionError('кабінет: відмітка візиту', e); }
 }
 // Перед видаленням акаунта: стерти e-mail та ім'я із записів статистики
@@ -2582,6 +2581,7 @@ function cabRunAfter() {
   const after = cabAfter, k = CAB_AD_KINDS[after];
   cabAfter = '';
   if (after === 'problems') cabBackThen(() => { if (cabUser && typeof prAfterLogin === 'function') prAfterLogin(); });
+  else if (after === 'kvartplata') cabBackThen(() => { if (typeof kvSignedIn === 'function') kvSignedIn(); });
   else if (k && k.form) cabBackThen(() => { if (cabUser) openModalForm(k.form[0], k.form[1]); });
 }
 // Спершу — з кабінету назад у розділ, далі go. Чекаємо, поки браузер справді повернеться (popstate), а не якусь паузу: на повільному

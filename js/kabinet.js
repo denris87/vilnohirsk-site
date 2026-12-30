@@ -306,6 +306,7 @@ function kbLoginHtml(title, text) {
   if (cabState !== 'ready' || !cabKnown) return kbWait();
   const up = cabMode === 'up', k = CAB_AD_KINDS[cabAfter], app = cabInApp();
   const why = cabAfter === 'problems' && typeof prLoginNoteHtml === 'function' ? prLoginNoteHtml().replace('📍', ogIcon('pin'))
+    : cabAfter === 'kvartplata' && typeof kvLoginNoteHtml === 'function' ? kvLoginNoteHtml()
     : k ? `<div class="cab-note cab-after"><b>${ogIcon(k.i)} ${k.name}</b><span>Подати оголошення можна лише з входом. Увійдіть — і форма відкриється сама.</span></div>` : '';
   return `<div class="kb-card kb-login"><h2>${title}</h2>${why || `<p>${text}</p>`}
     ${app ? `<div class="cab-note"><b>Сайт відкрито всередині ${app}</b><span>Вхід через Google тут не працює. Увійдіть через e‑mail або відкрийте vilnohirsk.online у Chrome чи Safari.</span></div>` : ''}
@@ -331,6 +332,7 @@ function kbAuthDone(u, first) {
   cabAfter = '';
   kbBackThen(() => {
     if (after === 'problems') { if (cabUser && typeof prAfterLogin === 'function') prAfterLogin(); }
+    else if (after === 'kvartplata') { if (typeof kvSignedIn === 'function') kvSignedIn(); }
     else if (k && k.form) { if (cabUser) openModalForm(k.form[0], k.form[1]); }
     else if (draft && cabUser) supportOpen(); // писали в техпідтримку й пішли входити — повертаємо недописане
   });

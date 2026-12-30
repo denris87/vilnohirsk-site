@@ -48,6 +48,7 @@
 .ku-ww .kv-go{min-height:50px;margin:0}
 .kv .kv-go svg{transform:none}
 .kv .kv-go[aria-expanded=true] svg{transform:rotate(180deg)}
+.kv .kv-go:not([aria-expanded]) svg{transform:rotate(-90deg)}
 #kv-more{scroll-margin-top:10px}
 
 /* Під числами: з якого дня тарифи, джерело, закон */
@@ -62,7 +63,7 @@
 .kv-src a svg{width:0.7em;height:0.7em;margin-left:0.35em}
 .kv-src small{margin-top:4px;text-wrap:balance;font-size:13px;font-weight:600;color:rgba(255,255,255,0.7)}
 
-/* «Докладніше» — лише в адміністратора: обгортка місця не займає, коли порожня */
+/* «Докладніше»: кнопка й бланк — окремі рядки картки, сама обгортка місця не займає */
 .kv-own{display:contents}
 
 /* Бланк кошторису. Телефон: розділ — окрема плитка; у рядку зліва суть, справа одна ціна (разом з податком), решта назви — дрібніше нижче */
