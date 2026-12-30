@@ -3,19 +3,27 @@
 :root{--pm-b:47,139,255;--pm-y:255,210,63;--pm-i:255,240,205}
 .pm-tile,.pm-tile *,.pm-near *,.pm-bar *,.pm-grid *{box-sizing:border-box}
 
-/* ===== Плитка на головній: одразу під смужкою тривоги, над графіком світла. Завжди та сама — свічка і два рядки ===== */
-.pm-tile{-webkit-appearance:none;appearance:none;position:relative;display:grid;grid-template-columns:58px minmax(0,1fr);grid-gap:0 14px;align-items:center;width:100%;margin:0 0 11px;padding:16px 16px 16px 18px;border:2px solid transparent;border-radius:22px;overflow:hidden;color:#fff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;
+/* ===== Плитка на головній: одразу під смужкою тривоги, над графіком світла. Завжди та сама — свічка і два рядки.
+   Невисока: 65 точок на телефоні, 76 на комп'ютері (сусідні — 85); свічка й слова стоять на одній лінії зі значками та назвами плиток нижче ===== */
+.pm-tile{-webkit-appearance:none;appearance:none;position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);grid-gap:0 12px;align-items:center;width:100%;margin:0 0 11px;padding:8px 14px 8px 12px;border:2px solid transparent;border-radius:21px;overflow:hidden;color:#fff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;
   background:linear-gradient(108deg,#123672 0%,#10254c 46%,#33290f 100%) padding-box,linear-gradient(100deg,rgb(var(--pm-b)) 0%,rgb(var(--pm-b)) 40%,rgb(var(--pm-y)) 60%,rgb(var(--pm-y)) 100%) border-box;
   box-shadow:-6px 0 26px -3px rgba(var(--pm-b),0.75),6px 0 26px -3px rgba(var(--pm-y),0.62)}
 .pm-tile:active{transform:scale(0.988)}
 /* Свічка і її світло: сяйво — частина свічки, тож завжди там, де вона */
-.pm-cd{position:relative;display:block;width:58px;height:94px}
-.pm-cd:before{content:"";position:absolute;top:24%;left:50%;width:310px;height:270px;margin:-135px 0 0 -155px;background:radial-gradient(closest-side,rgba(255,201,84,0.42),rgba(255,184,50,0.15) 52%,rgba(255,184,50,0));pointer-events:none}
+.pm-cd{position:relative;display:block;width:28px;height:45px}
+.pm-cd:before{content:"";position:absolute;top:24%;left:50%;width:150px;height:130px;margin:-65px 0 0 -75px;background:radial-gradient(closest-side,rgba(255,201,84,0.42),rgba(255,184,50,0.15) 52%,rgba(255,184,50,0));pointer-events:none}
 .pm-cd svg{position:relative;display:block;width:100%;height:100%;overflow:visible}
 .pm-tx{position:relative;display:block;min-width:0}
-.pm-t{display:block;font:700 24px/1.14 Georgia,"Times New Roman",serif;font-size:min(24px,6.1vw);color:#fff7e0;text-shadow:0 0 16px rgba(255,206,96,0.55);text-wrap:balance}
-.pm-s{display:block;margin-top:7px;font-size:14px;font-weight:600;line-height:1.35;color:rgba(var(--pm-i),0.95);text-wrap:balance}
-@media (max-width:359px){.pm-tile{grid-template-columns:46px minmax(0,1fr);grid-gap:0 11px;padding:14px 12px}.pm-cd{width:46px;height:74px}}
+.pm-t{display:block;font:700 18px/1.14 Georgia,"Times New Roman",serif;color:#fff7e0;text-shadow:0 0 14px rgba(255,206,96,0.55);text-wrap:balance}
+.pm-s{display:block;margin-top:4px;font-size:13.5px;font-weight:600;line-height:1.35;color:rgba(var(--pm-i),0.95);text-wrap:balance}
+/* Відступи — як у плиток нижче, щоб значки та слова стояли на одній лінії. На вузьких телефонах кожна фраза — цілим рядком:
+   на 1px літер їй треба 15,7 (Georgia) і 20,5 (шрифт айфона) ширини */
+@media (min-width:412px){.pm-tile{padding-left:14px}}
+@media (max-width:389px){.pm-tile{grid-gap:0 11px;padding:8px 10px 8px 11px}}
+@media (max-width:380px){.pm-t{font-size:calc((100vw - 94px)/15.9)}}
+@media (max-width:374px){.pm-tile{grid-gap:0 8px;padding-left:9px}.pm-t{font-size:calc((100vw - 89px)/15.9)}}
+@media (max-width:368px){.pm-s{font-size:calc((100vw - 89px)/20.7)}}
+@media (max-width:350px){.pm-s{font-size:calc((100vw - 89px)/21.5)}}
 
 /* Портрет 4:5 (padding, а не aspect-ratio — його немає в старих айфонах) */
 .pm-i{position:relative;display:block;flex:0 0 auto;width:100%;padding-top:125%;overflow:hidden;background:#16294a}
@@ -86,10 +94,10 @@
   .pm-one:hover{box-shadow:0 0 24px rgba(var(--pm-y),0.6)}
 }
 @media (min-width:720px){
-  .pm-tile{grid-template-columns:78px minmax(0,1fr);grid-gap:0 24px;padding:20px 26px}
-  .pm-cd{width:78px;height:126px}
-  .pm-t{font-size:min(36px,4.1vw)}
-  .pm-s{margin-top:9px;font-size:17px}
+  .pm-tile{grid-template-columns:32px minmax(0,1fr);grid-gap:0 10px;padding:10px 20px 10px 12px}
+  .pm-cd{width:32px;height:52px}
+  .pm-t{font-size:24px}
+  .pm-s{font-size:15px}
   .pm-near{grid-template-columns:minmax(0,1fr) repeat(3,98px);grid-gap:12px}
   .pm-one{grid-column:auto;grid-template-columns:104px minmax(0,1fr);grid-gap:0 14px;padding:11px}
   .pm-one b{font-size:18px}
