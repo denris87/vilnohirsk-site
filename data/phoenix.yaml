@@ -447,7 +447,7 @@ phoenix:
     active: true
 
   - name: "Кенебас Сергій Михайлович"
-    dob: ""
+    dob: "24.10.1973"
     date_missing: "05.09.2024"
     callsign: ""
     photos:
