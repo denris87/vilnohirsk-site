@@ -1,0 +1,17 @@
+# Cloudflare: сторінка й дані (графік світла, анкети) щоразу звіряються — зміни видно одразу.
+# Скрипти, стилі та фото браузер пам'ятає 10 хвилин, як і на GitHub (у скриптів і стилів свій ?v=).
+/*
+  Access-Control-Allow-Origin: *
+
+/js/*
+  Cache-Control: public, max-age=600
+
+/css/*
+  Cache-Control: public, max-age=600
+
+/img/*
+  Cache-Control: public, max-age=600
+
+# Тимчасова адреса — не для пошуку Google
+https://vilnohirsk-site.dopysy-scheduler.workers.dev/*
+  X-Robots-Tag: noindex

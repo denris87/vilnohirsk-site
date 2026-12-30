@@ -1,0 +1,8 @@
+# Що не потрапляє на сайт у Cloudflare: службове — роботи, налаштування, історія
+.*
+!.well-known
+!.well-known/*
+_config.yml
+CNAME
+wrangler.jsonc
+node_modules

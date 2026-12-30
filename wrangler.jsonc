@@ -1,0 +1,15 @@
+// Сайт vilnohirsk.online на Cloudflare: лише готові файли, без програми на сервері.
+// Сервер «Адмінки ВО» живе окремо (dopysy-scheduler) — цю назву на його не міняти, інакше сайт стане на його місце.
+{
+  "name": "vilnohirsk-site",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": ".",
+    // Сторінки відкриваються рівно за своїми назвами, як і на GitHub: /privacy.html, /map3d.html, файл перевірки Google.
+    // Головна «/» та короткі адреси — у файлі _redirects.
+    "html_handling": "none",
+    "not_found_handling": "none"
+  }
+}
