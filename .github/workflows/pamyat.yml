@@ -1,0 +1,67 @@
+name: pamyat
+
+# Розділ «Пам'ятаємо»: раз на добу звіряє data/pamyat.json і фото в img/pamyat з порталом vilnohirsk-memory.site.
+# Правила й захисти — у шапці .github/scripts/update_pamyat.py.
+#
+# Розклад у UTC: 01:23 і 04:23 — уночі та рано-вранці за Києвом. Другий запуск — про запас: GitHub інколи пропускає
+# запуск за розкладом. Нічого не змінилось — запуск нічого не комітить.
+
+on:
+  schedule:
+    - cron: '23 1,4 * * *'
+  push:                # змінили самого робота — одразу перевірити його в роботі
+    branches: [main]
+    paths: ['.github/workflows/pamyat.yml', '.github/scripts/update_pamyat.py']
+  workflow_dispatch:   # кнопка «Run workflow» на вкладці Actions
+
+permissions:
+  contents: write      # закомітити дані та фото
+  pages: write         # попросити GitHub Pages перезібрати сайт
+
+concurrency:
+  group: pamyat
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Звірити з порталом
+        run: |
+          rc=0
+          python3 .github/scripts/update_pamyat.py || rc=$?
+          # Код 10: є нові фото, а бібліотек для них немає. Ставимо їх лише тоді, коли справді потрібні
+          if [ "$rc" -eq 10 ]; then
+            python3 -m pip install --quiet --break-system-packages pillow 'opencv-python-headless<5'
+            python3 .github/scripts/update_pamyat.py
+          elif [ "$rc" -ne 0 ]; then
+            exit "$rc"
+          fi
+
+      - name: Закомітити, якщо змінилось
+        id: commit
+        run: |
+          git add -A data/pamyat.json img/pamyat
+          if git diff --cached --quiet; then
+            echo "Нічого не змінилось"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Без імен: історія комітів відкрита
+          git commit -q -m "Пам'ятаємо: оновлено за порталом"
+          git push -q || { git pull -q --rebase && git push -q; }
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Перезібрати сайт
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Коміт від GITHUB_TOKEN може сам не запустити збірку GitHub Pages — просимо явно
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" --silent \
+            && echo "Збірку сайту запитано" \
+            || echo "::warning::Не вдалося запитати збірку GitHub Pages — сайт оновиться з наступним комітом"
