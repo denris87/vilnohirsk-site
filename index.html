@@ -5,7 +5,7 @@
 <!-- Захист: без плагінів (object/embed), без підміни базової адреси сторінки, форми — лише на цей сайт -->
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>/* Захист від клікджекінгу: усередині чужої сторінки (у рамці iframe) сайт не показується. Свої сторінки й Telegram Web — можна */(function(){try{if(window.top===window.self)return;var ok=function(o){return o===location.origin||/^https:\/\/(web|webk|webz)\.telegram\.org$/.test(o)};var top='';try{top=window.top.location.origin}catch(e){}if(top&&ok(top))return;var a=location.ancestorOrigins,list=[];if(a&&a.length){for(var i=0;i<a.length;i++)list.push(a[i])}else if(document.referrer){try{list.push(new URL(document.referrer).origin)}catch(e){}}if(list.length&&list.every(ok))return;document.documentElement.style.display='none';try{window.top.location.replace(location.href)}catch(e){}}catch(e){}})();</script>
-<script>/* Новий дизайн (головна плитками, усе неоном) — для всіх. ?tiles=1 вмикає бета-версію (нове на пробу; зараз — «Бонуси» в «Проблемах міста») і запам'ятовує її, ?tiles=0 — повертає звичайну. «Мій кабінет» — для всіх. Класи ставимо до малювання сторінки. Коли сховище браузера заблоковане, ?tiles=1 діє лише на це відкриття (запам'ятати нема де) */document.documentElement.classList.add('tiles-mode','neon');(function(){var tm=location.search.match(/[?&]tiles=([01])/),v=tm?tm[1]:null;try{if(tm)localStorage.setItem('tiles_mode',v);else v=localStorage.getItem('tiles_mode');}catch(e){}if(v==='1')document.documentElement.classList.add('beta-mode');})();</script>
+<script>/* Новий дизайн (головна плитками, усе неоном) — для всіх. ?tiles=1 вмикає бета-версію (нове на пробу; зараз — «Бонуси» в «Проблемах міста» і розділ «Пам'ятаємо») і запам'ятовує її, ?tiles=0 — повертає звичайну. «Мій кабінет» — для всіх. Класи ставимо до малювання сторінки. Коли сховище браузера заблоковане, ?tiles=1 діє лише на це відкриття (запам'ятати нема де) */document.documentElement.classList.add('tiles-mode','neon');(function(){var tm=location.search.match(/[?&]tiles=([01])/),v=tm?tm[1]:null;try{if(tm)localStorage.setItem('tiles_mode',v);else v=localStorage.getItem('tiles_mode');}catch(e){}if(v==='1')document.documentElement.classList.add('beta-mode');})();</script>
 <meta name="format-detection" content="telephone=no">
 <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -105,6 +105,7 @@ document.addEventListener('touchend', function(e){
 <link rel="stylesheet" href="./css/rozdily.css?v=20261229og">
 <link rel="stylesheet" href="./css/kabinet.css?v=20261227tk">
 <script>/* «Бонуси» за звернення — поки що лише в беті (?tiles=1): решта відвідувачів цих файлів не вантажить */(function(d){if(!d.documentElement.classList.contains('beta-mode'))return;var v='?v=20261229ky',l=d.createElement('link');l.rel='stylesheet';l.href='./css/bonusy.css'+v;d.head.appendChild(l);d.addEventListener('DOMContentLoaded',function(){var s=d.createElement('script');s.src='./js/bonusy.js'+v;d.body.appendChild(s)})})(document);</script>
+<script>/* «Пам'ятаємо» (загиблі герої громади) — поки що лише в беті, як і «Бонуси»: решта відвідувачів цих файлів не вантажить. Плитка — #th-pm, розділ — #memory-tab */(function(d){if(!d.documentElement.classList.contains('beta-mode'))return;var v='?v=20261230pm',l=d.createElement('link');l.rel='stylesheet';l.href='./css/pamyat.css'+v;d.head.appendChild(l);d.addEventListener('DOMContentLoaded',function(){var s=d.createElement('script');s.src='./js/pamyat.js'+v;d.body.appendChild(s)})})(document);</script>
 <link rel="stylesheet" href="./css/novyny.css?v=20261229ub">
 <link rel="stylesheet" href="./css/dopomoha.css?v=20261229ub">
 <link rel="stylesheet" href="./css/fenix.css?v=20261229yc">
@@ -340,6 +341,8 @@ document.addEventListener('touchend', function(e){
       <!-- Повітряна тривога: у тиші — тонка зелена смужка, під час тривоги — червоне табло з таймером.
            Поки даних немає (ключ ще не додано на сервері), прихована. Відкриває розділ «Повітряна тривога» -->
       <button type="button" class="th-alarm" id="th-alarm" hidden onclick="openAlarmSection(event)"></button>
+      <!-- «Пам'ятаємо» — поки що лише в беті (beta-only); вміст малює js/pamyat.js -->
+      <button type="button" class="pm-tile beta-only" id="th-pm" hidden onclick="openTileSection('memory-tab','schedule',event)"><span class="pm-tx"><span class="pm-t">Пам’ятаємо</span></span></button>
       <div class="th-grid">
         <!-- Щодня: світло й електрички. На рамці — плашка з назвою (th-bd-tag): без неї питали, що це за час -->
         <button type="button" class="th-tile th-board" id="th-svitlo" style="--c:#FFB547;--rgb:255,181,71" onclick="tileAction('svitlo',event)"><span class="th-bd-tag" aria-hidden="true">Графік світла</span><span class="th-bd-main"><span class="th-bd-cap"><svg class="ox" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg><svg class="nx" style="display:none" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span class="th-bd-sr">Світло: </span><span class="th-bd-txt" id="th-svitlo-cap"><span class="th-bd-a">світло</span></span></span><span class="th-bd-row"><span class="th-bd-num" id="th-svitlo-num">--:--</span><span class="th-bd-ql" id="th-svitlo-ql"></span></span><span class="th-bd-foot"><span class="th-bd-ft" id="th-svitlo-foot">графік відключень</span></span></span><span class="th-bd-side" id="th-svitlo-side"></span></button>
@@ -430,12 +433,14 @@ document.addEventListener('touchend', function(e){
           <button class="tab-btn" onclick="switchAppTab('blablacar', this, 'schedule')"><svg class="tt-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>Bla Bla Car</button>
           <button class="tab-btn tab-map-new" onclick="switchAppTab('map-tab', this, 'schedule')"><span class="map-new-badge">NEW</span><svg class="tt-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg>Карта міста</button>
           <button class="tab-btn" style="display:none" onclick="switchAppTab('problems-tab', this, 'schedule')">Проблеми міста</button>
+          <button class="tab-btn" style="display:none" onclick="switchAppTab('memory-tab', this, 'schedule')">Пам’ятаємо</button>
         </div>
         <div class="scroll-hint" id="hint-schedule"><span>❯</span></div>
       </div>
       <div id="main-list-widget" class="main-list-widget">
         <!-- «Проблеми міста» — мапу, картки й форму малює js/problems.js -->
         <div id="problems-tab" class="content-section"><div id="pr-root" class="pr" data-view="map"></div></div>
+        <div id="memory-tab" class="content-section"><div class="empty-msg">Завантаження...</div></div>
         <div id="map-tab" class="content-section">
           <div class="map-beta-banner">
             <div class="map-beta-title">🧪 Бета-версія</div>
