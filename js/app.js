@@ -6297,7 +6297,12 @@ function updateLostTabBadge(foundCount, lostCount) {
     `Активних оголошень: ${total} (знайдено: ${foundCount}, втрачено: ${lostCount})`);
 }
 
+// Бігучий рядок на головній — тимчасово вимкнено 30.12.2026: ні рядка, ні запиту по текст. Повернути — true.
+// Сам текст лишається у vilnohirsk-ticker-api (ticker.yaml).
+const TICKER_ON = false;
+
 async function loadTickerData() {
+  if (!TICKER_ON) return;
   try {
     const data = await fetchCachedJson('https://vilnohirsk-ticker-api-production.up.railway.app/api/ticker', 'ticker_api', 2);
     const container = document.getElementById('ticker-container');
