@@ -1,0 +1,80 @@
+/* «Афіша» (афіші та фото міста) — ревізія 02.01.2027, для всіх. Малює js/afisha.js. Картка та сама (css/rozdily.css, .nb),
+   колір — розділу; сітка фото — там само (.nb-shots). Без :is(), inset і проміжків у flex — старі айфони. */
+
+/* ===== Картка афіші: картинка, назва, коли, де. Натискається вся — афіша відкривається на весь екран ===== */
+html.neon .af-g{display:grid;grid-template-columns:minmax(0,1fr);grid-gap:13px;padding:3px 0 14px}
+html.neon .nb.af-c{display:flex;flex-direction:column;padding:0;overflow:hidden;transition:transform 0.15s ease}
+html.neon .nb.af-c:active{transform:scale(0.985)}
+html.neon .nb.af-np:active{transform:none}
+html.neon .af-pic{position:relative;display:flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:180px;overflow:hidden;border-radius:18px 18px 0 0;background:#0a1322}
+html.neon .nb .af-pic>.og-i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;stroke-width:1.5;opacity:0.6}
+html.neon .af-pic img{position:relative;display:block;max-width:100%;max-height:72vh;max-height:calc(100vh - 290px);object-fit:contain} /* назва й дата під афішею — на тому ж екрані */
+html.neon .af-pic .og-bg{position:absolute;top:0;left:0;width:100%;height:100%;max-height:none;object-fit:cover;transform:scale(1.2);filter:blur(14px) brightness(0.45)}
+html.neon .af-b{min-width:0;padding:13px 15px 15px}
+html.neon .nb.af-c h3{font-size:19px;line-height:1.25}
+html.neon .af-nb{white-space:nowrap}
+html.neon .nb.af-c p{display:flex;align-items:flex-start;margin-top:8px;font-size:16px;line-height:1.35}
+html.neon .nb.af-c p .og-i{width:18px;height:18px;margin:0.1em 9px 0 0;vertical-align:0}
+html.neon .nb.af-c p span{min-width:0;overflow-wrap:break-word}
+html.neon .nb.af-c .af-w{font-weight:800;color:#fff}
+html.neon .nb.af-c .af-hot{color:#ffd84a} /* сьогодні або вже триває */
+html.neon .nb.af-c .af-p{margin-top:6px;font-weight:600;color:rgba(255,255,255,0.86)}
+html.neon .af-b>p:first-child{margin-top:0}
+html.neon .af-open{-webkit-appearance:none;appearance:none;position:absolute;top:0;left:0;z-index:2;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:19px;background:none;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+html.neon .af-open:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){html.neon .nb.af-c,html.neon .nb.af-c:active{transition:none;transform:none}}
+
+/* Кілька афіш — однакові картки: афіша видна цілком, за нею розмите тло */
+html.neon .af-2,html.neon .af-3,html.neon .af-4,html.neon .af-n{grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:11px}
+html.neon .af-2 .af-pic,html.neon .af-3 .af-pic,html.neon .af-4 .af-pic,html.neon .af-n .af-pic{min-height:0;aspect-ratio:5/7}
+html.neon .af-2 .af-pic img,html.neon .af-3 .af-pic img,html.neon .af-4 .af-pic img,html.neon .af-n .af-pic img{position:absolute;top:0;left:0;width:100%;height:100%;max-height:none}
+@supports not (aspect-ratio:1){html.neon .af-2 .af-pic::before,html.neon .af-3 .af-pic::before,html.neon .af-4 .af-pic::before,html.neon .af-n .af-pic::before{content:'';padding-top:140%}}
+
+/* Афіша без картинки, одна: значок ліворуч, текст поруч */
+html.neon .af-1 .af-np{flex-direction:row;align-items:center}
+html.neon .af-1 .af-np .af-pic{width:74px;min-height:74px;margin-left:13px;border-radius:16px;background:rgba(var(--rgb),0.14)}
+html.neon .af-1 .af-np .af-pic>.og-i{width:36px;height:36px;margin:-18px 0 0 -18px;opacity:1}
+
+@media (max-width:599px){
+  html.neon .af-2 .nb.af-c,html.neon .af-3 .nb.af-c,html.neon .af-4 .nb.af-c,html.neon .af-n .nb.af-c{border-radius:16px}
+  html.neon .af-2 .af-pic,html.neon .af-3 .af-pic,html.neon .af-4 .af-pic,html.neon .af-n .af-pic{border-radius:14px 14px 0 0}
+  html.neon .af-2 .af-b,html.neon .af-3 .af-b,html.neon .af-4 .af-b,html.neon .af-n .af-b{padding:10px 11px 12px}
+  html.neon .af-2 .nb.af-c h3,html.neon .af-3 .nb.af-c h3,html.neon .af-4 .nb.af-c h3,html.neon .af-n .nb.af-c h3{font-size:16px}
+  html.neon .af-2 .nb.af-c p,html.neon .af-3 .nb.af-c p,html.neon .af-4 .nb.af-c p,html.neon .af-n .nb.af-c p{margin-top:6px;font-size:13.5px}
+  html.neon .af-2 .nb.af-c p .og-i,html.neon .af-3 .nb.af-c p .og-i,html.neon .af-4 .nb.af-c p .og-i,html.neon .af-n .nb.af-c p .og-i{width:15px;height:15px;margin-right:6px}
+}
+/* Найвужчі телефони — по одній у ряд, як і решта карток */
+@media (max-width:339px){html.neon .af-2,html.neon .af-3,html.neon .af-4,html.neon .af-n{grid-template-columns:minmax(0,1fr)}}
+
+/* Комп'ютер: одна афіша — картинка ліворуч, текст поруч; кілька — усі в ряд */
+@media (min-width:600px){
+  html.neon .af-3,html.neon .af-n{grid-template-columns:repeat(3,minmax(0,1fr))}
+  html.neon .af-2 .af-pic{aspect-ratio:1}
+  html.neon .af-1 .nb.af-c{flex-direction:row;align-items:stretch}
+  html.neon .af-1 .af-pic{flex:0 1 auto;min-width:240px;max-width:56%;min-height:240px;border-radius:18px 0 0 18px}
+  html.neon .af-1 .af-pic img{max-height:460px;max-height:min(58vh,460px)}
+  html.neon .af-1 .af-pic .og-bg{max-height:none}
+  html.neon .af-1 .af-b{display:flex;flex:1 1 0;flex-direction:column;justify-content:center;padding:22px 28px}
+  html.neon .af-1 .nb.af-c h3{font-size:33px;line-height:1.18}
+  html.neon .af-1 .nb.af-c p{margin-top:20px;font-size:22px}
+  html.neon .af-1 .nb.af-c .af-p{margin-top:14px}
+  html.neon .af-1 .nb.af-c p .og-i{width:25px;height:25px;margin-right:13px}
+  html.neon .af-1 .nb.af-np{align-items:center;padding:20px 6px}
+  html.neon .af-1 .af-np .af-b{padding:0 24px}
+  html.neon .af-1 .nb.af-np h3{font-size:25px}
+  html.neon .af-1 .nb.af-np p{margin-top:10px;font-size:19px}
+  html.neon .af-1 .nb.af-np p .og-i{width:22px;height:22px;margin-right:11px}
+  html.neon .af-1 .af-np .af-pic{min-width:0;width:84px;min-height:84px;margin-left:18px;border-radius:18px}
+}
+@media (min-width:760px){html.neon .af-4{grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:12px}}
+
+/* ===== Плитка головної: назва найближчої події та коли. Афіш немає — «Фото міста» її кольором ===== */
+html.neon .tile-home [data-merge="afisha"].af-foto{--c:#A8E4FF!important;--rgb:168,228,255!important}
+html.neon .af-tt{display:block;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:break-word;color:#fff}
+html.neon .af-tw{display:block;margin-top:1px;font-weight:800;white-space:nowrap;color:var(--c)}
+@media (min-width:600px){ /* в один рядок: довга назва скорочується, час видно завжди */
+  html.neon .tile-home [data-merge="afisha"] .th-txt{flex:1 1 auto}
+  html.neon .tile-home [data-merge="afisha"] .th-d{display:flex}
+  html.neon .af-tt{display:block;flex:0 1 auto;min-width:0;white-space:nowrap;text-overflow:ellipsis}
+  html.neon .af-tw{flex:0 0 auto;margin:0 0 0 7px}
+}

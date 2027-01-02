@@ -22,7 +22,7 @@ html.neon .alarm-bar .nb-live{display:inline-block;width:10px;height:10px;margin
 html.neon.tiles-mode.section-open .pb-search-container{background:linear-gradient(to bottom,#1e3c72 80%,rgba(30,60,114,0))}
 
 /* ===== Спільні частини ===== */
-html.neon .nb,html.neon .nb-add,html.neon .nb-big,html.neon .nb-shot,html.neon .nb-poster{--c:rgb(var(--rgb))}
+html.neon .nb,html.neon .nb-add,html.neon .nb-big,html.neon .nb-shot{--c:rgb(var(--rgb))}
 html.neon .content-section{--rgb:var(--sec)}
 html.neon .nb{position:relative;isolation:isolate;min-width:0;box-sizing:border-box;padding:14px 15px 15px;border:1.5px solid rgba(var(--rgb),0.78);border-radius:20px;text-align:left;color:#fff;
   background:radial-gradient(150px 110px at 0 0,rgba(var(--rgb),0.26),transparent),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.13),0 0 18px rgba(var(--rgb),0.36),0 8px 18px rgba(0,0,0,0.24)}
@@ -45,7 +45,7 @@ html.neon .nb-add{-webkit-appearance:none;appearance:none;display:flex;align-ite
   background:linear-gradient(170deg,rgba(var(--rgb),0.42),rgba(var(--rgb),0.17)),#0f1c33;box-shadow:0 0 0 2px rgba(var(--rgb),0.16),0 0 22px rgba(var(--rgb),0.55);font:inherit;font-size:16px;font-weight:800;line-height:1.25;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
 html.neon .nb-add .og-i{width:21px;height:21px;stroke-width:2.6;color:var(--c);filter:drop-shadow(0 0 5px rgba(var(--rgb),0.9))}
 html.neon .nb-add:active,html.neon .nb-big:active,html.neon .nb-btn:active{transform:scale(0.985)}
-html.neon .nb-add:focus-visible,html.neon .nb-big:focus-visible,html.neon .nb-btn:focus-visible,html.neon .nb-shot:focus-visible,html.neon .nb-poster:focus-visible,html.neon .nb-face:focus-visible{outline:2px solid #fff;outline-offset:2px}
+html.neon .nb-add:focus-visible,html.neon .nb-big:focus-visible,html.neon .nb-btn:focus-visible,html.neon .nb-shot:focus-visible,html.neon .nb-face:focus-visible{outline:2px solid #fff;outline-offset:2px}
 html.neon .nb-btn{-webkit-appearance:none;appearance:none;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:48px;box-sizing:border-box;margin:11px 0 0;padding:9px 14px;border:1px solid rgba(var(--rgb),0.7);border-radius:15px;
   background:linear-gradient(170deg,rgba(var(--rgb),0.34),rgba(var(--rgb),0.13));font:inherit;font-size:15.5px;font-weight:800;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
 html.neon .empty-msg,html.neon .alert-empty{padding:18px 12px;font-size:15px;font-weight:600;line-height:1.5;color:rgba(255,255,255,0.78)}
@@ -208,15 +208,12 @@ html.neon .nb .nb-say{margin-top:10px;padding-top:10px;border-top:1px solid rgba
 html.neon .nb-calls{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:13px}
 html.neon .nb-calls .og-call{flex:1 1 200px;min-height:48px;border-radius:15px;font-size:18px}
 
-/* ===== Новини, афіші, фото міста ===== */
+/* ===== Новини, фото міста (афіші — css/afisha.css) ===== */
 html.neon .nb-news h3{margin-top:8px}
 html.neon .nb-news .og-text{margin-top:11px;padding-top:11px;font-size:16px;line-height:1.55}
 html.neon .nb-news h3+.og-text,html.neon .nb-news .og-src+.og-text{border-top-color:rgba(var(--rgb),0.32)}
-html.neon .nb-poster,html.neon .nb-shot{-webkit-appearance:none;appearance:none;position:relative;display:flex;align-items:center;justify-content:center;min-width:0;margin:0;padding:0;overflow:hidden;border:1.5px solid rgba(var(--rgb),0.78);border-radius:20px;background:#0a1322;box-shadow:0 0 0 2px rgba(var(--rgb),0.13),0 0 18px rgba(var(--rgb),0.36);font:inherit;color:#fff;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
-html.neon .nb-poster>.og-i,html.neon .nb-shot>.og-i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;stroke-width:1.5;color:var(--c);opacity:0.6}
-html.neon .nb-poster{min-height:180px}
-html.neon .nb-poster img{position:relative;display:block;width:100%;height:auto}
-html.neon .nb-poster .og-bg{display:none}
+html.neon .nb-shot{-webkit-appearance:none;appearance:none;position:relative;display:flex;align-items:center;justify-content:center;min-width:0;margin:0;padding:0;overflow:hidden;border:1.5px solid rgba(var(--rgb),0.78);border-radius:20px;background:#0a1322;box-shadow:0 0 0 2px rgba(var(--rgb),0.13),0 0 18px rgba(var(--rgb),0.36);font:inherit;color:#fff;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+html.neon .nb-shot>.og-i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;stroke-width:1.5;color:var(--c);opacity:0.6}
 html.neon .nb-shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:3px 0 14px}
 @media (min-width:600px){html.neon .nb-shots{grid-template-columns:repeat(3,minmax(0,1fr))}}
 html.neon .nb-shot{aspect-ratio:1;border-radius:18px;border-color:rgba(var(--rgb),0.6);box-shadow:0 0 14px rgba(var(--rgb),0.28)}
@@ -571,11 +568,6 @@ html.neon .nx-short{display:none}
   html.neon .nb-man dl{gap:2px 6px;margin-top:2px;font-size:12.5px}
   html.neon .nb-head{padding:8px 12px}
   html.neon .nb-head b{font-size:15px}
-
-  /* Афіші — однакові плитки: афіша видна цілком, за нею розмите тло; дотик відкриває її на весь екран */
-  html.neon .nb-posters .nb-poster{min-height:62vw;border-radius:16px}
-  html.neon .nb-posters .nb-poster img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
-  html.neon .nb-posters .nb-poster .og-bg{display:block;object-fit:cover;transform:scale(1.2);filter:blur(14px) brightness(0.45)}
 
   /* Решта — на всю ширину, але компактніша */
   html.neon .nb-add{min-height:46px;margin-bottom:10px;padding:8px 16px;border-radius:15px;font-size:15px}

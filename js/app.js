@@ -55,15 +55,16 @@ let isPageVisible = true;
 // і сайт показує себе по-старому. Електрички, транспорт і попутники без шаблонів не намалювати — там «Не вдалося завантажити
 // розділ», а кнопка перезавантажує сторінку. nxI — тонкий світний значок, а без неону — емодзі
 const NX = typeof nxOn === 'function' && nxOn();
-// «Новини та комунальний інформер», «Допомога ЗСУ» та «ФЕНІКС» малюють свої файли — js/novyny.js, js/dopomoha.js, js/fenix.js
+// «Новини та комунальний інформер», «Допомога ЗСУ», «ФЕНІКС» та «Афіша» малюють свої файли — js/novyny.js, js/dopomoha.js, js/fenix.js, js/afisha.js
 // (ревізія 29.12.2026). Файл не завантажився — у розділі так само «Не вдалося завантажити розділ»
-const NF = NX && typeof nfFeed === 'function', ZS = NX && typeof zsLoad === 'function', FX = NX && typeof fxLoad === 'function';
+const NF = NX && typeof nfFeed === 'function', ZS = NX && typeof zsLoad === 'function', FX = NX && typeof fxLoad === 'function', AF = NX && typeof afLoad === 'function';
 if (!NX) document.documentElement.classList.remove('neon');
 const nxI = (emoji, icon) => (NX ? ogIcon(icon) : emoji);
 if (!NX) ['trains', 'long-trains', 'buses', 'blablacar'].forEach(id => showSectionFailure(id, 'secReload', ''));
 if (!NF) ['alert-feed-content', 'garbage-list-content'].forEach(id => showSectionFailure(id, 'secReload', ''));
 if (!ZS) showSectionFailure('volunteers-list-content', 'secReload', '');
 if (!FX) showSectionFailure('phoenix-list-content', 'secReload', '');
+if (!AF) ['alert-events-content', 'gallery-list-content'].forEach(id => showSectionFailure(id, 'secReload', ''));
 function secReload() { location.reload(); }
 const BB_NEW = true; // «Мій кабінет» (js/kabinet.js, kbRide): назви міст у своїх поїздках — у порядку, як у «Попутниках»
 // Новий «Мій кабінет» — «Мій дім» (з 23.12.2026 — для всіх): js/kabinet.js і css/kabinet.css з класом html.kab.
@@ -482,131 +483,194 @@ function formatUAPhone(input) {
     input.value = '+380' + body.substring(0, 9);
 }
 
-let currentGallery = []; let currentGalleryIndex = 0; let windowEventImages = []; let currentVilnohirskPhotos = [];
-let touchStartX = 0; let touchStartY = 0; let touchEndX = 0; 
-let currentZoom = 1; let minZoom = 1; let maxZoom = 4;
-let panX = 0; let panY = 0; let startPanX = 0; let startPanY = 0;
-let startDistance = 0; let startZoom = 1; let isPinching = false; let lastTap = 0;
+// =========================================================================
+// === ФОТО НА ВЕСЬ ЕКРАН — одне вікно на весь сайт: фото міста, афіші, оголошення, «Проблеми міста» ===
+// Дотик до лівої чи правої половини гортає (за мить — раптом це подвійний), подвійний збільшує саме те фото, якого
+// торкнулись; щипок і перетягування — як у галереї телефону. На комп'ютері ще стрілки, ← → Esc, подвійний клік, а
+// збільшене фото тягнуть мишею. Вантажиться фото, що на екрані, і два сусідні. Назви функцій старі: їх кличуть сторінка
+// та інші файли. Вигляд — css/styles.css, .image-modal
+// =========================================================================
+const PHOTO_ZOOM = 2.5, PHOTO_MAX = 4, PHOTO_TAP_MS = 260;
+let currentGallery = [], currentGalleryIndex = 0; // [{ url, author }] — фото у вікні та яке з них на екрані
+let currentZoom = 1, panX = 0, panY = 0;          // у скільки разів збільшене й куди зсунуте
+let photoDrag = null;                             // що тягне палець чи миша: { x, y, px, py }, щипок — ще й { d, z }
+let photoTap = 0, photoMoved = false;             // чекаємо, чи буде другий дотик; мишею щойно тягли — це не клік
+let photoClear = 0, photoFrom = null;             // прибрати фото закритого вікна; куди повернути курсор
+let photoPop = false;                             // фото закрили хрестиком — його крок в історії саме знімається
+
+const photoTrack = () => document.getElementById('modal-image-track');
+const photoSlide = i => photoTrack().children[i === undefined ? currentGalleryIndex : i];
+const photoImg = i => { const s = photoSlide(i); return s ? s.querySelector('img') : null; };
 
 function openImageModal(images, index, event) {
-  if (event) event.stopPropagation(); let normalizedImages = [];
-  if (typeof images === 'string') { normalizedImages = [{url: images}]; } else { normalizedImages = images.map(img => typeof img === 'string' ? {url: img} : img); }
-  currentGallery = normalizedImages; currentGalleryIndex = index || 0;
-  const track = document.getElementById('modal-image-track'); 
-  track.innerHTML = currentGallery.map(img => `<div class="image-modal-slide" onclick="handleSlideClick(event)"><img src="${escapeHTML(img.url)}" alt="Фото" decoding="async">${img.author ? `<div style="position:absolute; bottom:60px; left:50%; transform:translateX(-50%); color:#fff; font-weight:700; font-size:12px; background:rgba(0,0,0,0.6); padding:6px 14px; border-radius:14px; z-index:100002; pointer-events:none; white-space:nowrap;">📸 Фото: ${escapeHTML(img.author)}</div>` : ''}</div>`).join('');
-  track.style.transition = 'none'; updateModalImage(); 
-  
-  const modalObj = document.getElementById('image-modal');
-  modalObj.style.zIndex = '9999999';
+  if (event) event.stopPropagation();
+  const list = (typeof images === 'string' ? [images] : images || []).map(x => (typeof x === 'string' ? { url: x } : x));
+  if (!list.length) return;
+  const box = document.getElementById('image-modal'), track = photoTrack(), was = box.classList.contains('active');
+  photoSetup(box);
+  clearTimeout(photoClear); clearTimeout(photoTap); photoTap = 0; photoDrag = null;
+  currentGallery = list; currentGalleryIndex = Math.min(Math.max(index || 0, 0), list.length - 1);
+  track.style.transition = 'none';
+  track.innerHTML = list.map(x => `<div class="image-modal-slide im-s" onclick="handleSlideClick(event)"><img alt="Фото" data-src="${escapeHTML(x.url)}" draggable="false" decoding="async">${x.author ? `<span class="im-author" style="position:absolute">${nxI('📸', 'photo')} ${escapeHTML(x.author)}</span>` : ''}</div>`).join('');
+  updateModalImage();
+  box.style.zIndex = '9999999';
   // Фото на весь екран — окремий крок в історії: «Назад» телефону закриває фото, а не розділ чи картку під ним
-  if (!modalObj.classList.contains('active')) { try { history.pushState(Object.assign({}, history.state, { photo: 1 }), ''); } catch (e) {} }
-  modalObj.classList.add('active');
-  
-  document.body.style.overflow = 'hidden'; setTimeout(() => { track.style.transition = 'transform 0.3s cubic-bezier(0.25,1,0.5,1)'; }, 50);
+  if (!was) { photoFrom = document.activeElement; try { history.pushState(Object.assign({}, history.state, { photo: 1 }), ''); } catch (e) {} }
+  box.classList.add('active');
+  document.body.style.overflow = 'hidden';
+  const x = box.querySelector('button.image-modal-close');
+  if (x) x.focus({ preventScroll: true });
+  setTimeout(() => { track.style.transition = ''; }, 50);
 }
 
+// Один раз: стрілки, миша, клавіші. Без нової css стрілок не робимо — вони стояли б будь-де
+function photoSetup(box) {
+  if (box.dataset.ready) return;
+  box.dataset.ready = '1';
+  if (getComputedStyle(box).getPropertyValue('--im')) [[-1, 'prev', 'Попереднє фото', 'm14.5 5.5-6.5 6.5 6.5 6.5'], [1, 'next', 'Наступне фото', 'm9.5 5.5 6.5 6.5-6.5 6.5']].forEach(a => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'im-nav im-' + a[1]; b.setAttribute('aria-label', a[2]);
+    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${a[3]}"/></svg>`;
+    b.onclick = e => { e.stopPropagation(); photoStep(a[0]); };
+    box.appendChild(b);
+  });
+  box.addEventListener('touchcancel', () => { photoDrag = null; photoTrack().style.transition = ''; updateModalImage(); });
+  box.addEventListener('mousedown', e => {
+    photoMoved = false;
+    if (e.button || currentZoom <= 1 || !e.target.closest('.image-modal-slide')) return;
+    e.preventDefault(); photoDrag = { mouse: true, x: e.clientX, y: e.clientY, px: panX, py: panY };
+  });
+  window.addEventListener('mousemove', e => {
+    const d = photoDrag;
+    if (!d || !d.mouse) return;
+    if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 4) photoMoved = true;
+    panX = d.px + e.clientX - d.x; panY = d.py + e.clientY - d.y; photoPlace();
+  });
+  window.addEventListener('mouseup', () => { if (photoDrag && photoDrag.mouse) photoDrag = null; });
+  window.addEventListener('resize', () => { if (currentZoom > 1 && box.classList.contains('active')) photoPlace(); });
+  // Фото — поверх усього, тож і клавіші спершу йому: Esc закриває лише фото, а не вікно чи розділ під ним
+  window.addEventListener('keydown', e => {
+    if (!box.classList.contains('active') || e.altKey || e.ctrlKey || e.metaKey) return;
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (e.key === 'Escape') closeImageModal();
+    else if (step) photoStep(step);
+    else if (e.key === 'Tab') { // ходить лише по кнопках фото
+      const all = [...box.querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent), at = all.indexOf(document.activeElement);
+      if (all.length) all[(at + (e.shiftKey ? all.length - 1 : 1) + (at < 0 && e.shiftKey ? 1 : 0)) % all.length].focus();
+    } else return;
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+}
+
+// Показати поточне фото: цілим, на своєму місці
 function updateModalImage() {
-    currentZoom = 1; panX = 0; panY = 0;
-    document.querySelectorAll('.image-modal-slide img').forEach(img => { img.style.transform = ''; img.style.transition = 'transform 0.3s ease'; });
-    const track = document.getElementById('modal-image-track'); if (track) track.style.transform = `translate3d(-${currentGalleryIndex * 100}%, 0, 0)`;
-    const counter = document.getElementById('modal-image-counter');
-    if (currentGallery.length > 1) { counter.style.display = 'block'; counter.innerText = `${currentGalleryIndex + 1} з ${currentGallery.length}`; } else { counter.style.display = 'none'; }
+  const n = currentGallery.length, counter = document.getElementById('modal-image-counter'), old = photoTrack().querySelectorAll('img[style]');
+  currentZoom = 1; panX = 0; panY = 0;
+  for (let i = 0; i < old.length; i++) old[i].removeAttribute('style');
+  document.getElementById('image-modal').classList.remove('im-big');
+  photoTrack().style.transform = `translate3d(-${currentGalleryIndex * 100}%, 0, 0)`;
+  counter.style.display = n > 1 ? 'block' : 'none'; counter.textContent = `${currentGalleryIndex + 1} з ${n}`;
+  document.querySelectorAll('.im-nav').forEach(b => {
+    b.style.display = n > 1 ? '' : 'none';
+    b.disabled = b.classList.contains('im-prev') ? currentGalleryIndex === 0 : currentGalleryIndex === n - 1;
+  });
+  photoLoad(currentGalleryIndex);
+}
+// Спершу фото, що на екрані, а щойно воно готове — сусідні: гортати можна без чекання
+function photoLoad(i) {
+  const img = photoImg(i), slide = photoSlide(i);
+  if (!img) return;
+  const near = () => { if (i === currentGalleryIndex) [i + 1, i - 1].forEach(k => { if (photoImg(k) && !photoImg(k).getAttribute('src')) photoLoad(k); }); };
+  if (img.getAttribute('src')) { if (img.complete) near(); return; }
+  img.onload = () => { slide.classList.add('im-ok'); near(); };
+  img.onerror = () => { slide.classList.add('im-ok', 'im-bad'); near(); };
+  img.src = img.dataset.src;
 }
 
-function handleSlideClick(e) { 
-  e.stopPropagation(); const currentTime = new Date().getTime(); const tapLength = currentTime - lastTap;
-  if (tapLength < 300 && tapLength > 0) {
-      if (currentZoom > 1) { currentZoom = 1; panX = 0; panY = 0; } else { currentZoom = 2.5; }
-      const activeImg = document.querySelector('.image-modal-track .image-modal-slide:nth-child(' + (currentGalleryIndex + 1) + ') img');
-      if (activeImg) { activeImg.style.transition = 'transform 0.3s ease'; activeImg.style.transform = currentZoom === 1 ? '' : `translate3d(0, 0, 0) scale(${currentZoom})`; }
-      lastTap = 0; return;
+// Збільшене фото — на місце: зсуваємо не далі краю, щоб не було порожнього
+function photoPlace(smooth) {
+  const img = photoImg();
+  if (!img) return;
+  const box = photoTrack().parentNode, x = Math.max(0, (img.offsetWidth * currentZoom - box.clientWidth) / 2), y = Math.max(0, (img.offsetHeight * currentZoom - box.clientHeight) / 2);
+  panX = Math.min(x, Math.max(-x, panX)); panY = Math.min(y, Math.max(-y, panY));
+  img.style.transition = smooth ? '' : 'none';
+  img.style.transform = currentZoom > 1 ? `translate3d(${panX}px,${panY}px,0) scale(${currentZoom})` : '';
+  document.getElementById('image-modal').classList.toggle('im-big', currentZoom > 1);
+}
+// Змінити масштаб так, щоб місце фото під пальцем (x, y) лишилось під пальцем; from — яким воно було на початку щипка
+function photoZoom(zoom, x, y, from) {
+  const r = photoTrack().parentNode.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, f = from || { x, y, z: currentZoom, px: panX, py: panY };
+  currentZoom = Math.min(PHOTO_MAX, Math.max(1, zoom));
+  panX = x - cx - (f.x - cx - f.px) * currentZoom / f.z;
+  panY = y - cy - (f.y - cy - f.py) * currentZoom / f.z;
+}
+function handleSlideClick(e) {
+  e.stopPropagation();
+  if (photoMoved) { photoMoved = false; return; }
+  const x = e.clientX, y = e.clientY;
+  if (photoTap) { // другий дотик
+    clearTimeout(photoTap); photoTap = 0;
+    photoZoom(currentZoom > 1 ? 1 : PHOTO_ZOOM, x, y); photoPlace(true);
+    return;
   }
-  lastTap = currentTime; if (currentGallery.length <= 1 || currentZoom > 1) return; 
-  if (e.clientX > window.innerWidth / 2) nextModalImage(); else prevModalImage(); 
+  photoTap = setTimeout(() => { photoTap = 0; if (currentZoom <= 1) photoStep(x > window.innerWidth / 2 ? 1 : -1); }, PHOTO_TAP_MS);
 }
 
-function prevModalImage() { if (currentGallery.length <= 1 || currentGalleryIndex === 0) return; currentGalleryIndex--; updateModalImage(); }
-function nextModalImage() { if (currentGallery.length <= 1 || currentGalleryIndex === currentGallery.length - 1) return; currentGalleryIndex++; updateModalImage(); }
+function photoStep(step) {
+  const i = currentGalleryIndex + step;
+  if (i >= 0 && i < currentGallery.length) currentGalleryIndex = i;
+  updateModalImage();
+}
+function prevModalImage() { photoStep(-1); }
+function nextModalImage() { photoStep(1); }
 function getDistance(t1, t2) { return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY); }
 
-function handleTouchStart(e) { 
-  if (e.touches.length === 2) {
-      isPinching = true; startDistance = getDistance(e.touches[0], e.touches[1]); startZoom = currentZoom;
-      const activeImg = document.querySelector('.image-modal-track .image-modal-slide:nth-child(' + (currentGalleryIndex + 1) + ') img'); if (activeImg) activeImg.style.transition = 'none';
-  } else if (e.touches.length === 1) {
-      touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; startPanX = panX; startPanY = panY;
-      if (currentZoom === 1) { const track = document.getElementById('modal-image-track'); if(track) track.style.transition = 'none'; } 
-      else { const activeImg = document.querySelector('.image-modal-track .image-modal-slide:nth-child(' + (currentGalleryIndex + 1) + ') img'); if (activeImg) activeImg.style.transition = 'none'; }
+function handleTouchStart(e) {
+  const a = e.touches[0], b = e.touches[1];
+  if (e.touches.length > 2) return;
+  if (b) {
+    clearTimeout(photoTap); photoTap = 0;
+    if (photoDrag && currentZoom <= 1) updateModalImage(); // перший палець уже трохи зсунув ряд
+    photoDrag = { d: getDistance(a, b) || 1, z: currentZoom, x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, px: panX, py: panY };
+  } else photoDrag = { x: a.clientX, y: a.clientY, px: panX, py: panY };
+}
+function handleTouchMove(e) {
+  const d = photoDrag, a = e.touches[0], b = e.touches[1];
+  if (!d) return;
+  if (d.d) {
+    if (!b) return;
+    e.preventDefault();
+    photoZoom(d.z * getDistance(a, b) / d.d, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, d); photoPlace();
+  } else if (currentZoom > 1) {
+    e.preventDefault(); panX = d.px + a.clientX - d.x; panY = d.py + a.clientY - d.y; photoPlace();
+  } else if (currentGallery.length > 1) {
+    const dx = a.clientX - d.x, end = dx > 0 ? currentGalleryIndex === 0 : currentGalleryIndex === currentGallery.length - 1;
+    photoTrack().style.transition = 'none';
+    photoTrack().style.transform = `translate3d(calc(-${currentGalleryIndex * 100}% + ${end ? dx / 3 : dx}px), 0, 0)`; // далі гортати нікуди — тягнеться туго
   }
 }
-
-function handleTouchMove(e) { 
-  const activeImg = document.querySelector('.image-modal-track .image-modal-slide:nth-child(' + (currentGalleryIndex + 1) + ') img');
-  if (e.touches.length === 2) {
-      e.preventDefault(); currentZoom = Math.min(Math.max(startZoom * (getDistance(e.touches[0], e.touches[1]) / startDistance), minZoom), maxZoom);
-      if (activeImg) { activeImg.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${currentZoom})`; }
-  } else if (e.touches.length === 1) {
-      if (isPinching) return; const diffX = e.touches[0].clientX - touchStartX; const diffY = e.touches[0].clientY - touchStartY;
-      if (currentZoom > 1) {
-          e.preventDefault(); panX = startPanX + diffX; panY = startPanY + diffY;
-          if (activeImg) { activeImg.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${currentZoom})`; }
-      } else {
-          if (currentGallery.length <= 1) return; const track = document.getElementById('modal-image-track'); if(track) track.style.transform = `translate3d(calc(-${currentGalleryIndex * 100}% + ${diffX}px), 0, 0)`;
-      }
-  }
-}
-
 function handleTouchEnd(e) {
-  if (e.touches.length === 0) isPinching = false;
-  const activeImg = document.querySelector('.image-modal-track .image-modal-slide:nth-child(' + (currentGalleryIndex + 1) + ') img');
-  if (activeImg) activeImg.style.transition = 'transform 0.3s ease';
-  if (currentZoom <= 1) {
-      currentZoom = 1; panX = 0; panY = 0; if (activeImg) activeImg.style.transform = '';
-      if (e.changedTouches.length > 0 && !isPinching) {
-          touchEndX = e.changedTouches[0].clientX; const track = document.getElementById('modal-image-track'); if(track) track.style.transition = 'transform 0.3s cubic-bezier(0.25,1,0.5,1)';
-          if (currentGallery.length > 1) { if (touchEndX < touchStartX - 50) { nextModalImage(); } else if (touchEndX > touchStartX + 50) { prevModalImage(); } else { updateModalImage(); } }
-      }
-  }
+  const d = photoDrag;
+  if (e.touches.length) { if (d && d.d) photoDrag = null; return; } // після щипка другий палець ще на екрані: він нічого не тягне
+  photoDrag = null;
+  photoTrack().style.transition = '';
+  if (currentZoom > 1) { photoPlace(true); return; }
+  const dx = d && !d.d && currentGallery.length > 1 ? e.changedTouches[0].clientX - d.x : 0;
+  photoStep(dx < -50 ? 1 : dx > 50 ? -1 : 0);
 }
 
-let photoPop = false; // фото закрили хрестиком — його крок в історії саме знімається
-function closeImageModal(event, fromHistory) { 
-    if (event && event.target.id !== 'image-modal' && !event.target.classList.contains('image-modal-close') && !event.target.classList.contains('image-modal-slider') && !event.target.classList.contains('image-modal-slide')) { return; } 
-    const modalObj = document.getElementById('image-modal');
-    if (!modalObj.classList.contains('active')) return;
-    modalObj.classList.remove('active'); 
-    
-    if (!document.querySelector('.custom-modal-overlay.active')) {
-        document.body.style.overflow = ''; 
-    }
-    if (!fromHistory && history.state && history.state.photo) { photoPop = true; history.back(); }
-}
-
-function renderGallery(photos) {
-    const container = document.getElementById('gallery-list-content'); if (!container) return;
-    if (!photos || photos.length === 0) { container.innerHTML = '<div class="empty-msg">Фотографій поки немає</div>'; return; }
-    currentVilnohirskPhotos = photos; 
-    if (NX) { container.innerHTML = nxGalleryHtml(photos); return; }
-    let html = '<div style="text-align: center; margin-bottom: 12px; font-size: 11px; color: rgba(255,255,255,0.7); font-weight: 600;">Маєте круті фото нашого міста? Надсилайте: <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener" style="color: var(--time-green); text-decoration: none; font-weight: 800;">@vilnohirsk</a></div><div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; padding: 5px;">';
-    photos.forEach((item, i) => {
-        const url = typeof item === 'string' ? item : item.url; const author = typeof item === 'object' && item.author ? item.author : '';
-        const dotHtml = item.isNewItem ? '<div style="position:absolute; top:8px; right:8px; width:10px; height:10px; border-radius:50%; background:#ff3366; box-shadow:0 0 10px #ff3366; animation:pulseAlert 2s infinite; z-index:10;" title="Нове"></div>' : '';
-        html += `<div style="aspect-ratio:1/1; border-radius:14px; overflow:hidden; box-shadow:0 4px 10px rgba(0,0,0,0.2); cursor:pointer; border:1px solid rgba(255,255,255,0.1); position:relative; background:rgba(255,255,255,0.05);" onclick="openImageModal(currentVilnohirskPhotos, ${i}, event)"><img alt="Фото міста" src="${escapeHTML(url)}" loading="lazy" decoding="async" onload="this.style.opacity='1'" style="width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity 0.3s ease;">${dotHtml}${author ? `<div style="position:absolute; bottom:0; left:0; right:0; background:linear-gradient(to top, rgba(0,0,0,0.8), transparent); padding:20px 8px 8px 8px; font-size:10px; font-weight:700; color:rgba(255,255,255,0.9); text-align:left; text-shadow:0 1px 2px rgba(0,0,0,0.8); pointer-events:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">📸 ${escapeHTML(author)}</div>` : ''}</div>`;
-    });
-    container.innerHTML = html + '</div>';
-}
-
-async function loadGalleryData() {
-  try { 
-      const photos = await fetchCachedJson(`https://vilnohirsk-photos-production.up.railway.app/api/photos`, 'gallery_api', 5);
-      markNewItems(photos, 'gallery');
-      checkNotification('gallery', photos);
-      if (dataChanged('render_gallery', photos)) renderGallery(photos);
-  } catch(e) {
-      logSectionError('фото міста', e); invalidateRender('render_gallery');
-      const gc = document.getElementById('gallery-list-content');
-      if (gc) gc.innerHTML = '<div class="empty-msg" style="color:#ff4d4d;">Помилка завантаження фотографій</div>';
-  }
+function closeImageModal(event, fromHistory) {
+  const hit = name => event.target.classList.contains(name);
+  if (event && event.target.id !== 'image-modal' && !hit('image-modal-close') && !hit('image-modal-slider') && !hit('image-modal-slide')) return;
+  const box = document.getElementById('image-modal');
+  if (!box.classList.contains('active')) return;
+  box.classList.remove('active');
+  clearTimeout(photoTap); photoTap = 0; photoDrag = null;
+  photoClear = setTimeout(() => { photoTrack().innerHTML = ''; }, 400); // великі фото не тримаємо в пам'яті
+  if (!document.querySelector('.custom-modal-overlay.active')) document.body.style.overflow = '';
+  if (photoFrom && photoFrom.focus) photoFrom.focus({ preventScroll: true });
+  photoFrom = null;
+  if (!fromHistory && history.state && history.state.photo) { photoPop = true; history.back(); }
 }
 
 // Усиленная капча: случайные операции
@@ -1053,7 +1117,7 @@ function toggleMapCategory(catId, btn) {
 }
 
 function switchAppTab(tabId, btn, group) {
-  const notifs = {'alert-feed':'communal', 'city-news':'news', 'alert-events':'events', 'alert-gallery':'gallery', 'alert-volunteers':'volunteers', 'alert-promos':'promos', 'alert-phoenix':'phoenix', 'blablacar':'blablacar', 'trains':'trains', 'estate-tab':'estate', 'shopping-tab':'shopping', 'flea-market-tab':'flea', 'lost-found-tab':'lost', 'jobs-tab':'jobs', 'seek-tab':'seek', 'city-guide-tab':'guide'};
+  const notifs = {'alert-feed':'communal', 'city-news':'news', 'alert-events':'events', 'alert-gallery':'foto', 'alert-volunteers':'volunteers', 'alert-promos':'promos', 'alert-phoenix':'phoenix', 'blablacar':'blablacar', 'trains':'trains', 'estate-tab':'estate', 'shopping-tab':'shopping', 'flea-market-tab':'flea', 'lost-found-tab':'lost', 'jobs-tab':'jobs', 'seek-tab':'seek', 'city-guide-tab':'guide'};
   if (notifs[tabId]) clearNotification(notifs[tabId]);
   const drawers = { alert: 'alert-drawer', schedule: 'main-list-widget', market: 'market-drawer' };
   if (btn.classList.contains('active')) { btn.classList.remove('active'); document.documentElement.classList.remove('alarm-sec', 'pr-open'); const groupDrawer = document.getElementById(drawers[group]); if(groupDrawer) groupDrawer.classList.remove('open'); return; }
@@ -1064,7 +1128,7 @@ function switchAppTab(tabId, btn, group) {
   document.querySelectorAll('.tab-btn, .tab-alert').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
   const drawer = document.getElementById(drawers[group]);
-  if (drawer) { drawer.classList.remove('drawer-events', 'drawer-communal'); if(tabId === 'alert-events') drawer.classList.add('drawer-events'); if(tabId === 'alert-feed') drawer.classList.add('drawer-communal'); drawer.classList.add('open'); }
+  if (drawer) { drawer.classList.remove('drawer-communal'); if(tabId === 'alert-feed') drawer.classList.add('drawer-communal'); drawer.classList.add('open'); }
   btn.classList.add('active'); const targetSection = document.getElementById(tabId); if (targetSection) targetSection.classList.add('active');
   if (tabId === 'alert-volunteers') { try { loadVolunteersData({forceRefresh: true}); } catch(e) { logSectionError('збори ЗСУ', e); } }
   if (tabId === 'map-tab') { try { initCityMap(); } catch(e) { logSectionError('карта міста', e); } }
@@ -1138,12 +1202,13 @@ const TILE_TITLES = {
 // під «Назад» — перемикач частин. Самі розділи ті самі, змінилось лише, як до них дістатися.
 // [ключ]: назва на панелі «Назад» і частини [вкладка, група, підпис на перемикачі, колір] — у порядку перемикача.
 // Колір — той, що був у старої плитки розділу: ним світиться іконка, а вибрана частина ним залита.
+// alone — назва на панелі, поки відкривається лише остання частина («Афіша» без афіш — «Фото міста»)
 const TILE_MERGES = {
   transport: { title: 'Транспорт', parts: [['long-trains', 'schedule', 'Потяги', '#A18CD1'], ['buses', 'schedule', 'Автобуси', '#FFCC00']] },
   news: { title: 'Новини та комунальний інформер', parts: [['alert-feed', 'alert', 'Новини', '#FFD54A'], ['garbage-tab', 'market', 'Вивіз сміття', '#FFCC00']] },
   ads: { title: 'Оголошення', parts: [['flea-market-tab', 'market', 'Барахолка', '#38BDF8'], ['estate-tab', 'market', 'Нерухомість', '#FF3366'], ['lost-found-tab', 'market', 'Знахідки', '#00FFEA']] },
   shop: { title: 'Шопінг', parts: [['shopping-tab', 'market', 'Магазини', '#00FF9C'], ['alert-promos', 'alert', 'Акції', '#FF9F43']] },
-  afisha: { title: 'Афіша', parts: [['alert-events', 'alert', 'Афіші', '#FF3366'], ['alert-gallery', 'alert', 'Фото міста', '#A18CD1']] },
+  afisha: { title: 'Афіша', alone: 'Фото міста', parts: [['alert-events', 'alert', 'Афіші', '#FF3366'], ['alert-gallery', 'alert', 'Фото міста', '#A18CD1']] },
   guide: { title: 'Довідник', parts: [['city-guide-tab', 'market', 'Довідник', '#FF9F43'], ['map-tab', 'schedule', 'Карта міста', '#78DC78']] }
 };
 // Будь-який шлях у розділ (плитка, сповіщення, кабінет) показує перемикач, якщо розділ — частина об'єднаного.
@@ -1151,8 +1216,8 @@ function tileMergeOf(tabId) {
   return Object.keys(TILE_MERGES).find(k => TILE_MERGES[k].parts.some(p => p[0] === tabId)) || null;
 }
 function tileTitleFor(tabId) {
-  const key = tileMergeOf(tabId);
-  return key ? TILE_MERGES[key].title : (TILE_TITLES[tabId] || '');
+  const key = tileMergeOf(tabId), m = TILE_MERGES[key];
+  return m ? (m.alone && tileMergeParts(key).length < 2 ? m.alone : m.title) : (TILE_TITLES[tabId] || '');
 }
 // Назва самої частини: «Барахолка», а не «Оголошення»
 function tilePartTitle(tabId) {
@@ -1162,7 +1227,7 @@ function tilePartTitle(tabId) {
 // Частини, які зараз відкриваються (тимчасово неактивну, як карту, пропускаємо)
 function tileMergeParts(key) {
   const m = TILE_MERGES[key];
-  return m ? m.parts.filter(p => !INACTIVE_TILES.includes(p[0]) && tileSourceTab(p[0]) && (p[0] !== 'alert-promos' || promosPart())) : [];
+  return m ? m.parts.filter(p => !INACTIVE_TILES.includes(p[0]) && tileSourceTab(p[0]) && (p[0] !== 'alert-promos' || promosPart()) && (p[0] !== 'alert-events' || !AF || afPart())) : [];
 }
 // «Акції» — вкладка лише тоді, коли є чинна акція (02.01.2027): у порожню заходили й бачили «Активних пропозицій немає».
 // Відкрили її зі сповіщення, а дані ще вантажаться, — лишається, доки не стане відомо
@@ -2752,7 +2817,7 @@ let startMouseX, startScrollLeft, activeSliderEl, originalSnap;
 let hasDragged = false;
 
 document.addEventListener('mousedown', (e) => {
-  const slider = e.target.closest('.tabs-nav, .carousel-container');
+  const slider = e.target.closest('.tabs-nav');
   if (!slider) return;
   isMouseDragging = true;
   hasDragged = false;
@@ -2793,10 +2858,8 @@ document.addEventListener('click', (e) => {
 }, true);
 
 document.addEventListener('wheel', (e) => {
-  const hScrollEl = e.target.closest('.tabs-nav, .carousel-container');
+  const hScrollEl = e.target.closest('.tabs-nav');
   if (hScrollEl) {
-    const vScrollEl = e.target.closest('.alert-item');
-    if (vScrollEl && vScrollEl.scrollHeight > vScrollEl.clientHeight) { return; }
     if (e.deltaY !== 0) { e.preventDefault(); hScrollEl.scrollLeft += e.deltaY; }
   }
 }, { passive: false });
@@ -3881,32 +3944,6 @@ function updateDateTime(){
   } catch(e) {}
 }
 
-// Афіші; без неону — каруселлю
-function buildCarouselHtml(items, typeColor, typeId) {
-  if (NX) return nxEventsHtml(items || []);
-  if (!items || items.length === 0) return `<div class="alert-empty" style="margin-bottom:15px;">Афіш поки немає</div>`;
-  const slidesHtml = items.map((item, index) => {
-    if(!item) return '';
-    const photoUrl = item.photo || item.image || item.url; if(!photoUrl) return ''; 
-    const dotHtml = item.isNewItem ? '<div style="position:absolute; top:10px; right:10px; width:12px; height:12px; border-radius:50%; background:#ff3366; box-shadow:0 0 10px #ff3366; animation:pulseAlert 2s infinite; z-index:10;" title="Нове"></div>' : '';
-    return `<div class="alert-item" style="padding:0; background:transparent; border:none; display:flex; justify-content:center; align-items:center; position:relative;"><img src="${escapeHTML(getDriveImageUrl(photoUrl))}" loading="lazy" decoding="async" style="max-width:100%; max-height:350px; object-fit:contain; border-radius:12px; box-shadow: 0 4px 15px rgba(224, 86, 253, 0.4); cursor:pointer;" alt="Афіша" onclick="openImageModal(windowEventImages, ${index}, event)">${dotHtml}</div>`; 
-  }).join("");
-  if (items.length === 1) return `<div class="carousel-wrapper"><div class="carousel-container">${slidesHtml}</div></div>`;
-  const dotsHtml = items.map((_, i) => `<div class="carousel-dot ${i === 0 ? 'active' : ''}" style="background: ${i === 0 ? typeColor : 'rgba(255,255,255,0.3)'};"></div>`).join("");
-  return `<div class="carousel-wrapper"><div class="carousel-container" id="carousel-${typeId}" onscroll="updateCarouselDots('carousel-${typeId}', 'dots-${typeId}', '${typeColor}')">${slidesHtml}</div><div class="carousel-dots" id="dots-${typeId}">${dotsHtml}</div></div>`;
-}
-
-function updateCarouselDots(containerId, dotsId, activeColor) {
-  const container = document.getElementById(containerId); const dotsContainer = document.getElementById(dotsId); if (!container || !dotsContainer) return;
-  const dots = dotsContainer.children;
-  // Крок прокрутки = ширина слайда + gap між слайдами; без gap точка з'їжджала від ~12 слайдів
-  const gap = parseFloat(getComputedStyle(container).columnGap) || 0;
-  let index = Math.round(container.scrollLeft / (container.clientWidth + gap));
-  if (index >= dots.length) index = dots.length - 1;
-  if (index < 0) index = 0;
-  for (let i = 0; i < dots.length; i++) { if (i === index) { dots[i].classList.add('active'); if(activeColor) dots[i].style.background = activeColor; } else { dots[i].classList.remove('active'); dots[i].style.background = 'rgba(255,255,255,0.3)'; } }
-}
-
 function shuffleArray(array) { for (let i = array.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [array[i], array[j]] = [array[j], array[i]]; } return array; }
 
 // Стабильное перемешивание: один раз перемешиваем, потом показываем в том же порядке
@@ -3937,25 +3974,9 @@ async function loadAlerts() {
   } catch(e) { logSectionError('новини', e); invalidateRender('render_feed'); nfFeedFail(); }
 }
 
-async function loadEventsData() {
-  try {
-    const API_URL = atob('aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL2RlbnJpczg3L3ZpbG5vaGlyc2stZXZlbnRzL21haW4vZXZlbnRzLmpzb24=');
-    const eventAlerts = await fetchCachedJson(API_URL, 'events_api', 5);
-    const activeEvents = Array.isArray(eventAlerts) ? eventAlerts.filter(i => i && i.show !== false) : [];
-    // Афіша без фото не рендерить слайд — працюємо лише з тими, де є зображення,
-    // інакше індекси модалки та точки каруселі з'їжджають відносно слайдів
-    const eventsWithPhotos = activeEvents.filter(ev => ev && (ev.photo || ev.image || ev.url));
-
-    markNewItems(eventsWithPhotos, 'events');
-    checkNotification('events', eventsWithPhotos);
-    updateEventsTabBadge(eventsWithPhotos.length);
-
-    windowEventImages = eventsWithPhotos.map(ev => getDriveImageUrl(ev.photo || ev.image || ev.url));
-    if (dataChanged('render_events', eventsWithPhotos)) {
-      document.getElementById("alert-events-content").innerHTML = buildCarouselHtml(eventsWithPhotos, '#FF3366', 'events');
-    }
-  } catch(e) { logSectionError('афіші', e); invalidateRender('render_events'); document.getElementById("alert-events-content").innerHTML = `<div class="empty-msg" style="margin-bottom:15px;">Афіш поки немає</div>`; }
-}
+// Афіші та фото міста — один файл, data/afisha.yaml; малює js/afisha.js
+async function loadEventsData() { if (AF) return afLoad(); }
+async function loadGalleryData() { if (AF) return afLoad(); }
 
 async function loadPhonebookData() {
   const container = document.getElementById('city-guide-list-content');
@@ -6148,9 +6169,6 @@ function updatePromosTabBadge(total) {
 }
 
 function updateEventsTabBadge(total) {
-  if (typeof total === 'number') {
-    try { localStorage.setItem('events_active_count', String(total)); } catch(e) {}
-  }
   setTabBadge(document.querySelector('.tab-alert.events'), 'events-live-badge',
     total ? tabSeg('event', total) : '', `Активних афіш: ${total}`);
 }

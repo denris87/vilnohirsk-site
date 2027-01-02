@@ -93,19 +93,6 @@ function nxFirm(text) {
   return (f ? `<span class="nx-full">${escapeHTML(head)}</span><span class="nx-short">${f[1]}</span>` : '') + nxSoft(escapeHTML(text.slice(head.length)));
 }
 
-// ---- Афіші, фото міста ----
-function nxEventsHtml(items) {
-  if (!items.length) return nxEmpty('ticket', 'Афіш поки немає');
-  return `<div class="nb-list nb-two nb-posters">${items.map((x, i) => `<button type="button" class="nb-poster" onclick="openImageModal(windowEventImages, ${i}, event)" aria-label="Збільшити афішу ${i + 1} з ${items.length}">${ogIcon('ticket')}<img class="og-bg" alt="" src="${escapeHTML(getDriveImageUrl(x.photo || x.image || x.url))}" loading="lazy" decoding="async"><img alt="Афіша" src="${escapeHTML(getDriveImageUrl(x.photo || x.image || x.url))}"${i ? ' loading="lazy"' : ''} decoding="async">${x.isNewItem ? '<b class="nb-dot" title="Нове"></b>' : ''}</button>`).join('')}</div>`;
-}
-function nxGalleryHtml(photos) {
-  const note = `<div class="nb-note">Маєте круті фото нашого міста? Надсилайте: ${NX_TG}</div>`;
-  return note + `<div class="nb-shots">${photos.map((x, i) => {
-    const url = typeof x === 'string' ? x : x.url, author = typeof x === 'object' && x.author ? x.author : '';
-    return `<button type="button" class="nb-shot" onclick="openImageModal(currentVilnohirskPhotos, ${i}, event)" aria-label="Збільшити фото ${i + 1} з ${photos.length}">${ogIcon('photo')}<img alt="Фото міста" src="${escapeHTML(url)}" loading="lazy" decoding="async">${x.isNewItem ? '<b class="nb-dot" title="Нове"></b>' : ''}${author ? `<span>${ogIcon('photo')}${escapeHTML(author)}</span>` : ''}</button>`;
-  }).join('')}</div>`;
-}
-
 // ---- Картки всіх оголошень — кольору свого розділу ----
 if (typeof OG_COLORS !== 'undefined') {
   [['jobs-tab', 'dcz', 'local'], ['flea-market-tab', 'device', 'wear', 'box'], ['estate-tab', 'rent', 'sale'], ['lost-found-tab', 'found', 'lost'], ['shopping-tab', 'shop'], ['alert-promos', 'promo']]
@@ -180,4 +167,4 @@ function nxStatic() {
 if (nxOn()) nxStatic();
 
 // Фото не завантажилось — лишається значок розділу замість «битої картинки»
-document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.closest('.nb-poster,.nb-shot,.nb-face')) t.remove(); }, true);
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && !t.dataset.full && t.closest('.nb-shot,.nb-face,.af-pic')) t.remove(); }, true); // data-full — ще є ціла картинка (js/afisha.js)
