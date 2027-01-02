@@ -469,8 +469,9 @@ function ogShopsHtml(shops) {
   return `<div class="og-adds">${ogAskHtml('shop')}${ogAskHtml('promo')}</div><div class="og-g og-gf">${cards.join('')}</div>`;
 }
 function ogPromoCard(item, id) {
+  const term = ogPromoTerm(item.validUntil); // «Діє до 30 червня», «Діє безстроково»
   ogItems.set(id, { kind: 'promo', item });
-  return ogPicCard(id, { kind: 'promo', cls: 'og-cp', icon: 'tag', fit: true, vip: isVipFlag(item.vip), photos: item.photos || [], src: ogClean(item.shop) || 'Акція', price: ogMoney(item.discount), name: ogClean(item.title), more: ogPromoTerm(item.validUntil) ? 'Діє ' + ogPromoTerm(item.validUntil) : '', fresh: item.isNewItem, go: 'Детальніше' });
+  return ogPicCard(id, { kind: 'promo', cls: 'og-cp', icon: 'tag', fit: true, vip: isVipFlag(item.vip), photos: item.photos || [], src: ogClean(item.shop) || 'Акція', price: ogMoney(item.discount), name: ogClean(item.title), more: term ? 'Діє ' + term.charAt(0).toLowerCase() + term.slice(1) : '', fresh: item.isNewItem, go: 'Детальніше' });
 }
 
 // ---- Вікно для читання ----
@@ -563,7 +564,7 @@ function ogPromoView(item) {
     color: 'promo', photos: (item.photos || []).map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
     top: `<span class="og-src">${ogIcon('tag')}Акція</span>`,
     title: ogClean(item.title), under: ogEmpty(item.shop) ? '' : `${ogIcon('bag')}<span>${escapeHTML(ogClean(item.shop))}</span>`, price: ogMoney(item.discount), text: ogPlainHtml(lines.join('\n')),
-    facts: ogFactsHtml([['Діє', ogPromoTerm(item.validUntil), 'time']]), foot: '',
+    facts: ogFactsHtml([['Діє', ogCap(ogPromoTerm(item.validUntil)), 'time']]), foot: '',
     calls: ogCallsHtml(item.phone, safeHttpUrl(url) || safeHttpUrl(item.link), 'Перейти на сайт')
   };
 }

@@ -223,6 +223,12 @@ button.flea-category-tag:focus-visible{outline:2px solid #fff;outline-offset:2px
 .og-call{flex:1 1 236px;display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;box-sizing:border-box;padding:8px 14px;border-radius:17px;background:linear-gradient(135deg,#3dff9a,#12d18a);box-shadow:0 0 18px rgba(46,229,157,0.6),0 0 42px rgba(46,229,157,0.25);font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:#06241a;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .og-call small{display:block;font-size:13px;font-weight:700;line-height:1.2;opacity:0.8}
 .og-call:active{transform:scale(0.98)}
+/* Чотири номери — два на два: сервіс зверху, копіцентр під ним («Кібермаг», 02.01.2027) */
+.og-call:first-child:nth-last-child(4),.og-call:first-child:nth-last-child(4)~.og-call{flex-basis:40%;min-width:0}
+@media (max-width:719px){.og-call:first-child:nth-last-child(4),.og-call:first-child:nth-last-child(4)~.og-call{padding:8px 6px;gap:7px;font-size:17px;white-space:nowrap}.og-call:first-child:nth-last-child(4) .og-i,.og-call:first-child:nth-last-child(4)~.og-call .og-i{width:17px;height:17px}}
+@media (max-width:389px){.og-call:first-child:nth-last-child(4),.og-call:first-child:nth-last-child(4)~.og-call{font-size:16px}}
+@media (max-width:374px){.og-call:first-child:nth-last-child(4),.og-call:first-child:nth-last-child(4)~.og-call{font-size:15px}}
+@media (max-width:345px){.og-call:first-child:nth-last-child(4) .og-i,.og-call:first-child:nth-last-child(4)~.og-call .og-i{display:none}}
 .og-link{background:linear-gradient(135deg,#6fd6ff,#2aa5f5);box-shadow:0 0 18px rgba(56,189,248,0.6),0 0 42px rgba(56,189,248,0.25);font-size:18px;color:#04202f}
 
 /* Телефон боком: кнопки нижчі, щоб текстові лишалось місце */
