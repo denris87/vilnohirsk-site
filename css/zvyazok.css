@@ -1,0 +1,90 @@
+/* «Залишайтеся на зв’язку» — один блок унизу головної (02.01.2027: «может 3 раздела обьединить?»): соцмережі, чат міста,
+   техпідтримка та підтримка сайту. Нижче — вікна цих двох: коротка форма звернення, «Надіслано» з номером і банка сайту.
+   Кольори «Техпідтримки» та «Підтримати» — ті самі, що NX_RGB у js/rozdily.js: міняєш тут (index.html) — міняй і там.
+   Без gap у flex: старі айфони його не знають (у grid — знають) */
+
+/* ===== Блок на головній ===== */
+.zv{margin:13px 0 22px;padding:15px 12px 12px;border:1.5px solid rgba(190,220,255,0.42);border-radius:24px;background:#0f1c33;box-shadow:0 0 0 2px rgba(190,220,255,0.08),0 0 18px rgba(160,205,255,0.24)}
+.zv-h{margin:0 0 12px;font-size:15px;font-weight:800;line-height:1.2;text-align:center;color:#fff;text-shadow:0 0 9px rgba(120,190,255,0.7)}
+.zv-s{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.zv-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.zv-n,.zv-t{-webkit-appearance:none;appearance:none;position:relative;display:flex;align-items:center;box-sizing:border-box;min-width:0;margin:0;border:1.5px solid rgba(var(--rgb),0.9);border-radius:16px;
+  background:radial-gradient(110px 80px at 50% 30%,rgba(var(--rgb),0.22),transparent),#0a1425;box-shadow:0 0 0 2px rgba(var(--rgb),0.12),0 0 13px rgba(var(--rgb),0.34);
+  color:#fff;font:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 0.12s ease,box-shadow 0.18s ease}
+.zv-n{flex-direction:column;justify-content:center;min-height:68px;padding:9px 2px 8px;font-size:12px;font-weight:700;line-height:1.1;text-align:center}
+.zv-t{min-height:58px;padding:9px 8px 9px 11px;background:radial-gradient(120px 90px at 24px 50%,rgba(var(--rgb),0.22),transparent),#0a1425;text-align:left}
+.zv-n svg,.zv-t svg{flex:0 0 auto;width:26px;height:26px;color:rgb(var(--rgb));filter:drop-shadow(0 0 6px rgba(var(--rgb),0.75))}
+.zv-n svg{margin-bottom:6px}
+.zv-t svg{margin-right:10px}
+.zv-t span{min-width:0}
+.zv-t b{display:block;font-size:13px;font-weight:800;line-height:1.15;letter-spacing:-0.1px;white-space:nowrap}
+.zv-t small{display:block;margin-top:3px;font-size:11.5px;font-weight:600;line-height:1.15;white-space:nowrap;color:rgba(255,255,255,0.76)}
+.zv-n:active,.zv-t:active{transform:scale(0.97);box-shadow:0 0 0 3px rgba(var(--rgb),0.34),0 0 26px rgba(var(--rgb),0.8)}
+.zv-n:focus-visible,.zv-t:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (hover:hover){.zv-n:hover,.zv-t:hover{box-shadow:0 0 0 3px rgba(var(--rgb),0.24),0 0 24px rgba(var(--rgb),0.62)}}
+/* Нова відповідь техпідтримки — число, як на «Мій кабінет» */
+.zv-badge{position:absolute;top:-8px;right:-6px;box-sizing:border-box;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#ff4d6d;box-shadow:0 0 0 2px #0b1222,0 0 12px rgba(255,77,109,0.7);font-size:12px;font-style:normal;font-weight:900;line-height:22px;text-align:center;color:#fff}
+.zv-badge[hidden]{display:none}
+/* Вужчі телефони: «Підтримати сайт» має лишатись одним рядком */
+@media (max-width:393px){.zv-t{padding-left:9px;padding-right:5px}.zv-t svg{width:23px;height:23px;margin-right:7px}.zv-t b{font-size:12.5px;letter-spacing:-0.2px}.zv-t small{font-size:11px;letter-spacing:-0.1px}}
+@media (max-width:369px){.zv{padding-left:10px;padding-right:10px}.zv-s,.zv-b{gap:7px}.zv-n{font-size:11.5px;letter-spacing:-0.2px}.zv-t{padding-left:7px;padding-right:3px}.zv-t svg{width:21px;height:21px;margin-right:6px}.zv-t b{font-size:12px;letter-spacing:-0.3px}.zv-t small{font-size:10.5px;letter-spacing:-0.2px}}
+@media (max-width:344px){.zv-n{font-size:10.5px;letter-spacing:-0.3px}.zv-t{flex-direction:column;justify-content:center;padding:9px 3px;text-align:center}.zv-t svg{margin:0 0 5px}}
+/* Ширші екрани: значок поруч із назвою — порожніх місць немає */
+@media (min-width:720px){
+  .zv{padding:17px 16px 16px}.zv-h{margin-bottom:14px;font-size:17px}.zv-s,.zv-b{gap:11px}.zv-b{margin-top:11px}
+  .zv-n{flex-direction:row;min-height:54px;font-size:15px}.zv-n svg{margin:0 10px 0 0}
+  .zv-t{min-height:64px;padding:10px 18px}.zv-t svg{width:30px;height:30px;margin-right:14px}.zv-t b{font-size:15.5px}.zv-t small{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){.zv-n,.zv-t{transition:none}.zv-n:active,.zv-t:active{transform:none}}
+
+/* ===== Вікно «Техпідтримка»: усе на одному екрані телефона ===== */
+#feedback-modal .sup-head{align-items:center;margin-bottom:14px}
+@media (max-width:401px){#feedback-modal .sup-sub span{display:none}} /* вужчі телефони — одним рядком */
+#feedback-modal .sup-topics{margin:0 0 12px}
+#feedback-modal .sup-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#feedback-modal .sup-3 .sup-chip span{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;padding:8px 4px;text-align:center;white-space:nowrap}
+#feedback-modal .sup-3 .sup-chip .og-i{flex:0 0 auto}
+#feedback-modal .sup-reply .og-i{display:none}
+#feedback-modal .sup-phs{margin-bottom:14px}
+#feedback-modal button.sup-ph-row{grid-column:1/-1;flex-direction:row;min-height:46px;padding:0 10px;border-radius:14px;font-size:14.5px;font-weight:700}
+#feedback-modal button.sup-ph-row svg{flex:0 0 auto;width:20px;height:20px;margin-right:5px}
+#feedback-modal button.sup-ph-row em{font-style:normal;font-weight:600;white-space:nowrap;color:rgba(255,255,255,0.68)}
+#beta-feedback-contact{margin-bottom:12px}
+#sup-contact-hint{margin:-4px 2px 12px}
+#sup-contact-hint:empty{display:none}
+#feedback-modal .sup-login{margin:0 0 14px}
+#feedback-modal .sup-login .sup-mail{align-self:stretch;min-height:48px;padding:10px 14px;border:1.5px solid rgb(var(--rgb));border-radius:14px;background:rgba(var(--rgb),0.2);box-shadow:0 0 14px rgba(var(--rgb),0.35);font-size:15px;text-decoration:none;color:#fff}
+#feedback-modal .sup-cap{display:grid;grid-template-columns:minmax(0,1fr) 112px;align-items:center;margin:2px 0 12px;padding:7px 7px 7px 13px}
+#feedback-modal .sup-cap .captcha-label{margin:0;padding-right:8px;line-height:1.3}
+#feedback-modal .sup-cap .captcha-label b{white-space:nowrap}
+#feedback-modal .sup-cap .captcha-input{min-height:44px;padding:8px 4px}
+#feedback-modal .sup-cap .captcha-input::placeholder{font-size:15px}
+#feedback-modal .sup-submit{margin-top:2px}
+#feedback-modal .sup-fine a{font-weight:800;text-decoration:none;color:rgb(var(--rgb))}
+@media (max-width:374px){
+  #feedback-modal .sup-3{gap:6px}
+  #feedback-modal .sup-3 .sup-chip span{padding:8px 2px;font-size:13.5px}
+  #feedback-modal .sup-3 .sup-chip .og-i{width:16px;height:16px;margin-right:-2px}
+  #feedback-modal .sup-cap{grid-template-columns:minmax(0,1fr) 94px;padding-left:10px}
+  #feedback-modal .sup-cap .captcha-input::placeholder{font-size:14px}
+}
+@media (max-width:344px){#feedback-modal .sup-3 .sup-chip .og-i,#feedback-modal button.sup-ph-row em{display:none}}
+
+/* Не надіслалось — пояснення лишається у формі, над кнопкою */
+.sup-fail{margin:0 0 12px;padding:11px 13px;border:1.5px solid #ff6b78;border-radius:14px;background:rgba(255,77,77,0.13);box-shadow:0 0 14px rgba(255,77,77,0.28);font-size:14.5px;line-height:1.4;color:rgba(255,255,255,0.9)}
+.sup-fail b{display:block;margin-bottom:2px;font-size:15.5px;color:#fff}
+.sup-fail a{font-weight:800;text-decoration:none;color:#ffb3ba}
+
+/* Надіслано: номер звернення та куди прийде відповідь */
+.sup-sent{padding:10px 4px 2px;text-align:center}
+.sup-sent-i{display:grid;place-items:center;width:74px;height:74px;margin:6px auto 14px;border:2px solid #3dff9a;border-radius:50%;background:rgba(61,255,154,0.13);box-shadow:0 0 22px rgba(61,255,154,0.5);color:#3dff9a}
+.sup-sent h3{margin:0 0 8px;font-size:22px;font-weight:900;line-height:1.25;color:#fff}
+.sup-sent p{margin:0 0 18px;font-size:15.5px;line-height:1.45;overflow-wrap:break-word;color:rgba(255,255,255,0.86)}
+.sup-sent p b{white-space:nowrap;color:#fff}
+.sup-sent .sup-sent-n{margin-top:-6px;font-size:14px;color:#ffd166}
+.sup-sent .form-submit-btn{margin-top:0}
+
+/* ===== Вікно «Підтримати сайт» ===== */
+#donate-modal .dj-links{display:block}
+#donate-modal .dj-share{justify-content:center;width:100%;min-height:48px;box-sizing:border-box}
+#donate-modal .dj-share svg{margin-right:2px}

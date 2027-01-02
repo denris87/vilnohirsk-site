@@ -110,6 +110,7 @@ document.addEventListener('touchend', function(e){
 <link rel="stylesheet" href="./css/dopomoha.css?v=20261229ub">
 <link rel="stylesheet" href="./css/fenix.css?v=20261229yc">
 <link rel="stylesheet" href="./css/afisha.css?v=20270102af">
+<link rel="stylesheet" href="./css/zvyazok.css?v=20270102zv">
 </head>
 <body>
 <!-- Невидимий заголовок H1 для SEO -->
@@ -221,7 +222,7 @@ document.addEventListener('touchend', function(e){
   </div>
 </div>
 
-<!-- Модалка підтримки проєкту (донат): банка monobank, переказ на картку, поділитися, ідея -->
+<!-- «Підтримати сайт»: банка monobank, переказ на картку, поділитися -->
 <div class="custom-modal-overlay" id="donate-modal" onclick="closeModalForm(event, 'donate-modal')" style="z-index: 100006;">
   <div class="custom-modal-box dj-box" onclick="event.stopPropagation()" role="dialog" aria-labelledby="dj-title">
     <div class="close-modal-btn" onclick="closeModalForm(null, 'donate-modal')">&times;</div>
@@ -253,9 +254,8 @@ document.addEventListener('touchend', function(e){
     </button>
     <div class="dj-links">
       <button type="button" class="dj-link dj-share" onclick="donateShare()"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>Поділитися сайтом</button>
-      <button type="button" class="dj-link dj-idea" onclick="donateIdea()"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>Ідея для сайту</button>
     </div>
-    <p class="dj-thanks">Слава Україні! 🇺🇦</p>
+    <p class="dj-thanks">Слава Україні! <i class="nb-flag" role="img" aria-label="Прапор України"></i></p>
   </div>
 </div>
 
@@ -265,47 +265,41 @@ document.addEventListener('touchend', function(e){
     <div class="close-modal-btn" onclick="closeModalForm(null, 'feedback-modal')">&times;</div>
     <div class="sup-head">
       <span class="sup-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M21 12.22C21 6.73 16.74 3 12 3c-4.69 0-9 3.65-9 9.28-.6.34-1 .98-1 1.72v2c0 1.1.9 2 2 2h1v-6.1c0-3.87 3.13-7 7-7s7 3.13 7 7V19h-8v2h8c1.1 0 2-.9 2-2v-1.22c.59-.31 1-.92 1-1.64v-2.3c0-.7-.41-1.31-1-1.62z"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/><path d="M18 11.03C17.52 8.18 15.04 6 12.05 6c-3.03 0-6.29 2.51-6.03 6.45 2.47-1.01 4.33-3.21 4.86-5.89 1.31 2.63 4 4.44 7.12 4.47z"/></svg></span>
-      <div><h3 class="sup-title" id="sup-title">Техпідтримка</h3><p class="sup-sub">Помилка, питання чи ідея — пишіть. Відповімо в кабінеті на сайті або в Telegram</p></div>
+      <div><h3 class="sup-title" id="sup-title">Техпідтримка</h3><p class="sup-sub">Помилка, питання чи ідея<span> — пишіть</span></p></div>
     </div>
     <form id="custom-feedback-form" class="sup-form" onsubmit="submitSupport(event)" novalidate>
-      <fieldset class="sup-topics">
-        <legend>Тема</legend>
-        <div class="sup-chips">
-          <label class="sup-chip"><input type="radio" name="topic" value="bug"><span>🐞 Помилка</span></label>
-          <label class="sup-chip"><input type="radio" name="topic" value="question"><span>❓ Питання</span></label>
-          <label class="sup-chip"><input type="radio" name="topic" value="idea"><span>💡 Ідея</span></label>
-          <label class="sup-chip"><input type="radio" name="topic" value="place"><span>🏪 Додати заклад</span></label>
-          <label class="sup-chip"><input type="radio" name="topic" value="ads"><span>📢 Реклама</span></label>
+      <fieldset class="sup-topics" aria-label="Тема">
+        <div class="sup-chips sup-3">
+          <label class="sup-chip"><input type="radio" name="topic" value="bug"><span>Помилка</span></label>
+          <label class="sup-chip"><input type="radio" name="topic" value="question"><span>Питання</span></label>
+          <label class="sup-chip"><input type="radio" name="topic" value="idea"><span>Ідея</span></label>
         </div>
       </fieldset>
-      <label class="sup-field" for="beta-feedback-text"><span>Повідомлення</span></label>
-      <textarea class="form-input sup-input" id="beta-feedback-text" rows="4" maxlength="2000" placeholder="Що сталося чи що хочете запропонувати?" required></textarea>
-      <!-- Фото до звернення (09.12.2026): до 3, зменшуються на телефоні; мініатюри малює supPhotosRender (app.js) -->
-      <div class="sup-field"><span>Фото чи скріншот</span><em>до 3, за бажанням</em></div>
-      <div class="sup-phs" id="sup-photos"><button type="button" class="sup-ph sup-ph-add" id="sup-ph-add"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Додати</span></button></div>
-      <small class="sup-hint sup-ph-hint">Скріншот допоможе швидше знайти і виправити помилку.</small>
+      <textarea class="form-input sup-input" id="beta-feedback-text" rows="4" maxlength="2000" placeholder="Що сталося чи що хочете запропонувати?" aria-label="Повідомлення" required></textarea>
+      <!-- Фото до звернення (09.12.2026): до 3, зменшуються на телефоні; кнопку й мініатюри малює supPhotosRender (app.js) -->
+      <div class="sup-phs" id="sup-photos"></div>
       <input type="file" id="sup-file" accept="image/*" multiple hidden>
       <fieldset class="sup-topics sup-reply">
         <legend>Куди відповісти?</legend>
-        <div class="sup-chips">
-          <label class="sup-chip"><input type="radio" name="replyTo" value="cabinet"><span>👤 У кабінеті</span></label>
-          <label class="sup-chip"><input type="radio" name="replyTo" value="telegram"><span>✈️ У Telegram</span></label>
-          <label class="sup-chip"><input type="radio" name="replyTo" value="none"><span>👌 Не треба</span></label>
+        <div class="sup-chips sup-3">
+          <label class="sup-chip"><input type="radio" name="replyTo" value="cabinet"><span>У кабінеті</span></label>
+          <label class="sup-chip"><input type="radio" name="replyTo" value="telegram"><span>У Telegram</span></label>
+          <label class="sup-chip"><input type="radio" name="replyTo" value="none"><span>Не треба</span></label>
         </div>
       </fieldset>
       <input type="text" class="form-input sup-input" id="beta-feedback-contact" maxlength="64" autocomplete="tel" spellcheck="false" placeholder="@нік або номер телефону" aria-label="Ваш Telegram-нік або номер телефону" aria-describedby="sup-contact-hint" hidden>
-      <small class="sup-hint" id="sup-contact-hint" aria-live="polite">Повідомлення дійде, але відповісти ми не зможемо.</small>
+      <small class="sup-hint" id="sup-contact-hint" aria-live="polite"></small>
       <div class="sup-login" id="sup-login" hidden>
         <button type="button" class="cab-google" id="sup-google"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 38.2 44 33 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span>Увійти через Google</span></button>
         <button type="button" class="cab-link" id="sup-email">Інший спосіб входу</button>
       </div>
-      <div class="form-group captcha-group" style="margin-top: 10px;">
-        <label class="form-label captcha-label">🤖 Анти-спам: скільки буде <b class="captcha-expression captcha-expr" translate="no"></b> ?</label>
-        <input type="tel" class="form-input captcha-input" required placeholder="Введіть відповідь" inputmode="numeric" autocomplete="off" oninput="if (/\D/.test(this.value)) this.value = this.value.replace(/\D/g, '')">
+      <div class="form-group captcha-group sup-cap">
+        <label class="form-label captcha-label" for="sup-captcha">Скільки буде <b class="captcha-expression captcha-expr" translate="no"></b>?</label>
+        <input type="tel" class="form-input captcha-input" id="sup-captcha" required placeholder="Відповідь" inputmode="numeric" autocomplete="off" oninput="if (/\D/.test(this.value)) this.value = this.value.replace(/\D/g, '')">
         <input type="hidden" class="captcha-answer">
       </div>
       <button type="submit" class="form-submit-btn sup-submit" id="feedback-submit-btn">Надіслати в підтримку</button>
-      <p class="sup-fine">Повідомлення одразу отримає адміністратор у Telegram.</p>
+      <p class="sup-fine">Реклама чи магазин на сайті — <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a></p>
     </form>
   </div>
 </div>
@@ -351,8 +345,20 @@ document.addEventListener('touchend', function(e){
         <button type="button" class="th-tile th-w2 af-foto" data-tab="alert-events" data-merge="afisha" style="--c:#FF3366;--rgb:255,51,102" onclick="openMergedTile('afisha',event)"><svg class="ox" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 12c0-1.1.9-2 2-2V6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v4c1.1 0 2 .9 2 2s-.9 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2zm-4.42 4.8L12 14.5l-3.58 2.3 1.08-4.12-3.29-2.69 4.24-.25L12 5.8l1.54 3.95 4.24.25-3.29 2.69 1.09 4.11z"/></svg><svg class="nx" style="display:none" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg><span class="th-txt"><span class="th-l">Фото міста<span class="th-sp"> </span><span class="th-badges"></span></span><span class="th-d">Світлини міста</span></span></button>
         <button type="button" class="th-tile th-w2" data-tab="city-guide-tab" data-merge="guide" style="--c:#FF9F43;--rgb:255,159,67" onclick="openMergedTile('guide',event)"><svg class="ox" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z"/></svg><svg class="nx" style="display:none" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg><span class="th-txt"><span class="th-l">Довідник<span class="th-sp"> </span><span class="th-badges"></span></span><span class="th-d">Телефони • Служби • Карта</span></span></button>
       </div>
-      <!-- Зв'язок і підтримка сайту — вузькими кнопками під плитками -->
-      <div class="th-mini"><button type="button" class="th-mini-b" style="--c:#00FF9C;--rgb:0,255,156" onclick="tileAction('admins',event)"><svg class="ox" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21 12.22C21 6.73 16.74 3 12 3c-4.69 0-9 3.65-9 9.28-.6.34-1 .98-1 1.72v2c0 1.1.9 2 2 2h1v-6.1c0-3.87 3.13-7 7-7s7 3.13 7 7V19h-8v2h8c1.1 0 2-.9 2-2v-1.22c.59-.31 1-.92 1-1.64v-2.3c0-.7-.41-1.31-1-1.62z"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/><path d="M18 11.03C17.52 8.18 15.04 6 12.05 6c-3.03 0-6.29 2.51-6.03 6.45 2.47-1.01 4.33-3.21 4.86-5.89 1.31 2.63 4 4.44 7.12 4.47z"/></svg><svg class="nx" style="display:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/></svg>Техпідтримка</button><button type="button" class="th-mini-b" style="--c:#FF5C7A;--rgb:255,92,122" onclick="tileAction('donate',event)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Підтримати сайт</button></div>
+      <!-- Соцмережі, чат міста, техпідтримка та підтримка сайту — одним блоком (css/zvyazok.css; число нових відповідей — renderAccount у app.js) -->
+      <section class="zv" aria-labelledby="zv-h">
+        <h2 class="zv-h" id="zv-h">Залишайтеся на зв’язку</h2>
+        <div class="zv-s">
+          <a class="zv-n" style="--rgb:42,171,238" href="https://t.me/volnogorsk" target="_blank" rel="noopener"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.94 4.39 18.6 20.1c-.25 1.11-.92 1.39-1.86.86l-5.14-3.79-2.48 2.39c-.27.27-.5.5-1.03.5l.37-5.23 9.52-8.6c.41-.37-.09-.57-.64-.2L5.1 13.18l-5.07-1.59c-1.1-.34-1.12-1.1.23-1.63L20.52 2.8c.92-.34 1.72.2 1.42 1.59Z"/></svg><span>Telegram</span></a>
+          <a class="zv-n" style="--rgb:72,222,196" href="https://t.me/vilnohirsk_live" target="_blank" rel="noopener"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z"/></svg><span>Чат міста</span></a>
+          <a class="zv-n" style="--rgb:90,155,255" href="https://www.facebook.com/VolnogorskOnline" target="_blank" rel="noopener"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.99 3.66 9.13 8.44 9.88v-6.99H7.9V12h2.54V9.8c0-2.51 1.49-3.89 3.78-3.89 1.09 0 2.24.19 2.24.19v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99C18.34 21.13 22 16.99 22 12Z"/></svg><span>Facebook</span></a>
+          <a class="zv-n" style="--rgb:255,96,158" href="https://www.instagram.com/vilnohirsk_online/" target="_blank" rel="noopener"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23-.06-1.27-.07-1.65-.07-4.85s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16ZM12 0C8.74 0 8.33.01 7.05.07 5.78.13 4.9.33 4.14.63c-.79.31-1.46.72-2.12 1.38C1.36 2.67.95 3.34.64 4.13.34 4.9.14 5.77.08 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.28.26 2.15.56 2.92.31.79.72 1.46 1.38 2.12.66.66 1.33 1.07 2.12 1.38.77.3 1.64.5 2.92.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.28-.06 2.15-.26 2.92-.56a5.86 5.86 0 0 0 2.12-1.38 5.86 5.86 0 0 0 1.38-2.12c.3-.77.5-1.64.56-2.92.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.28-.26-2.15-.56-2.92a5.86 5.86 0 0 0-1.38-2.12A5.86 5.86 0 0 0 19.87.63c-.77-.3-1.64-.5-2.92-.56C15.67.01 15.26 0 12 0Zm0 5.84a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32ZM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm6.41-10.85a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88Z"/></svg><span>Instagram</span></a>
+        </div>
+        <div class="zv-b">
+          <button type="button" class="zv-t" id="zv-sup" style="--rgb:201,190,255" onclick="tileAction('admins',event)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/></svg><span><b>Техпідтримка</b><small>Питання чи ідея</small></span><i class="zv-badge" hidden></i></button>
+          <button type="button" class="zv-t" style="--rgb:255,176,208" onclick="tileAction('donate',event)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span><b>Підтримати сайт</b><small>На розвиток сайту</small></span></button>
+        </div>
+      </section>
     </div>
 
     <div class="alert-group" style="display: flex; flex-direction: column; width: 100%; position: relative; z-index: 100;">
@@ -524,55 +530,6 @@ document.addEventListener('touchend', function(e){
         <div id="utilities-tab" class="content-section"><div id="utilities-content"><div class="empty-msg">Завантаження...</div></div></div>
       </div>
     </div>
-
-    <!-- ОБ'ЄДНАНА КАРТКА ЗВ'ЯЗКУ: відгуки + сповіщення + соцмережі -->
-    <div class="connect-card">
-      <div class="connect-head">Залишайся на зв'язку 💙💛</div>
-
-      <div class="connect-actions">
-        <div class="connect-btn feedback" onclick="openModalForm('custom-feedback-form', 'feedback-modal')">
-          <div class="connect-btn-ico">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM8 11H6V9h2v2zm5 0h-2V9h2v2zm5 0h-2V9h2v2z"/></svg>
-          </div>
-          <div class="connect-btn-txt">
-            <span class="connect-btn-title">Зв'язок з адмінами</span>
-            <span class="connect-btn-sub">Відгуки, ідеї та пропозиції</span>
-          </div>
-        </div>
-
-        <div class="connect-btn push" id="push-subscribe-btn" onclick="handlePushButtonClick()">
-          <div class="connect-btn-ico">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
-          </div>
-          <div class="connect-btn-txt">
-            <span class="connect-btn-title">Важливі сповіщення</span>
-            <span class="connect-btn-sub">Світло, ЗСУ, новини міста</span>
-          </div>
-        </div>
-      </div>
-
-      <button type="button" class="donate-btn" onclick="openModalForm(null, 'donate-modal')">
-        <span class="donate-btn-heart">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-        </span>
-        <span class="donate-btn-txt">Підтримати проєкт</span>
-      </button>
-
-      <div class="connect-divider">Ми в соцмережах</div>
-
-      <div class="social-links">
-        <a class="social-link tg" href="https://t.me/volnogorsk" target="_blank" rel="noopener" aria-label="Telegram" title="Telegram">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.94 4.39 18.6 20.1c-.25 1.11-.92 1.39-1.86.86l-5.14-3.79-2.48 2.39c-.27.27-.5.5-1.03.5l.37-5.23 9.52-8.6c.41-.37-.09-.57-.64-.2L5.1 13.18l-5.07-1.59c-1.1-.34-1.12-1.1.23-1.63L20.52 2.8c.92-.34 1.72.2 1.42 1.59Z"/></svg>
-        </a>
-        <a class="social-link fb" href="https://www.facebook.com/groups/vilnohirskOnline" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.99 3.66 9.13 8.44 9.88v-6.99H7.9V12h2.54V9.8c0-2.51 1.49-3.89 3.78-3.89 1.09 0 2.24.19 2.24.19v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99C18.34 21.13 22 16.99 22 12Z"/></svg>
-        </a>
-        <a class="social-link ig" href="https://www.instagram.com/vilnohirsk_online/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23-.06-1.27-.07-1.65-.07-4.85s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16ZM12 0C8.74 0 8.33.01 7.05.07 5.78.13 4.9.33 4.14.63c-.79.31-1.46.72-2.12 1.38C1.36 2.67.95 3.34.64 4.13.34 4.9.14 5.77.08 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.28.26 2.15.56 2.92.31.79.72 1.46 1.38 2.12.66.66 1.33 1.07 2.12 1.38.77.3 1.64.5 2.92.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.28-.06 2.15-.26 2.92-.56a5.86 5.86 0 0 0 2.12-1.38 5.86 5.86 0 0 0 1.38-2.12c.3-.77.5-1.64.56-2.92.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.28-.26-2.15-.56-2.92a5.86 5.86 0 0 0-1.38-2.12A5.86 5.86 0 0 0 19.87.63c-.77-.3-1.64-.5-2.92-.56C15.67.01 15.26 0 12 0Zm0 5.84a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32ZM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm6.41-10.85a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88Z"/></svg>
-        </a>
-      </div>
-    </div>
-
   </div>
   </div>
 </div>
@@ -591,7 +548,7 @@ document.addEventListener('touchend', function(e){
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-messaging-compat.js" defer></script>
 <script src="./js/ogoloshennya.js?v=20270102sk" defer></script>
-<script src="./js/rozdily.js?v=20270102af" defer></script>
+<script src="./js/rozdily.js?v=20270102zv" defer></script>
 <!-- «Новини», «Допомога ЗСУ», «ФЕНІКС», «Афіша» — перед app.js: він віддає їм малювання -->
 <script src="./js/novyny.js?v=20261229ub" defer></script>
 <script src="./js/dopomoha.js?v=20261229ub" defer></script>
@@ -599,7 +556,7 @@ document.addEventListener('touchend', function(e){
 <script src="./js/afisha.js?v=20270102af" defer></script>
 <script src="./js/kabinet.js?v=20261230sm" defer></script>
 <script src="./js/robota.js?v=20261230va" defer></script>
-<script src="./js/app.js?v=20270102af" defer></script>
+<script src="./js/app.js?v=20270102zv" defer></script>
 <script src="./js/problems.js?v=20261229ky" defer></script>
 <script src="./js/kvartplata.js?v=20261230sm" defer></script>
 <script src="./js/komunalni.js?v=20270102gr" defer></script>

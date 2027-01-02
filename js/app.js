@@ -338,7 +338,7 @@ function donateCopy(btn) {
   else fallbackCopyText(DONATE_CARD, done);
 }
 async function donateShare() {
-  const data = { title: 'Smart Вільногірськ', text: 'Світло за чергами, електрички, попутки та новини Вільногірська — в одному місці', url: 'https://vilnohirsk.online/' };
+  const data = { title: 'Smart Вільногірськ', text: 'Світло за чергами, електрички, попутники та новини Вільногірська — в одному місці', url: 'https://vilnohirsk.online/' };
   if (navigator.share) {
     try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; }
   }
@@ -347,7 +347,7 @@ async function donateShare() {
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(data.url).then(done).catch(() => fallbackCopyText(data.url, done));
   else fallbackCopyText(data.url, done);
 }
-// «Ідея» — одразу у вікно техпідтримки з темою «Ідея»
+// «Ідея для сайту»: кнопку прибрано 02.01.2027 (така тема є в техпідтримці); ще кілька хвилин її може кликати сторінка з кешу — далі прибрати
 function donateIdea() {
   closeModalForm(null, 'donate-modal');
   openModalForm('custom-feedback-form', 'feedback-modal');
@@ -1179,7 +1179,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) statF
 window.addEventListener('pagehide', statFirstDone);
 // Назва вкладки браузера — те, що зараз на екрані: за нею Analytics показує, що читають просто зараз
 const SITE_TITLE = document.title;
-function siteTitle(name) { document.title = name ? name + ' · Smart Вільногірськ' : SITE_TITLE; }
+let siteLast = ''; // розділ, який відкривали останнім, — іде разом зі зверненням у техпідтримку (supportDevice): видно, де шукати помилку
+try { siteLast = sessionStorage.getItem('site_last') || ''; } catch (e) {} // після помилки сторінку часто оновлюють — пам'ятаємо, доки відкрита вкладка
+function siteTitle(name) {
+  document.title = name ? name + ' · Smart Вільногірськ' : SITE_TITLE;
+  if (name && name !== siteLast && name !== 'Мій кабінет') { siteLast = name; try { sessionStorage.setItem('site_last', name); } catch (e) {} } // з кабінету саме пишуть — він розділу не затирає
+}
 function siteTitleBack() { // вікно закрили — знову назва того, що під ним
   const root = document.documentElement, sec = document.querySelector('.content-section.active');
   siteTitle(!root.classList.contains('section-open') ? '' : root.classList.contains('cabinet-open') ? 'Мій кабінет' : sec ? tilePartTitle(sec.id) : '');
@@ -1374,7 +1379,10 @@ window.addEventListener('popstate', (e) => {
 function tileAction(action, ev) {
   if (ev) ev.stopPropagation();
   if (action === 'svitlo') svitloTap();
-  else if (action === 'admins') openModalForm('custom-feedback-form', 'feedback-modal');
+  else if (action === 'admins') {
+    if (cabUser && cabSup.unread) { openCabinet(); cabShowView('support'); } // нам відповіли — одразу в листування
+    else openModalForm('custom-feedback-form', 'feedback-modal');
+  }
   else if (action === 'donate') openModalForm(null, 'donate-modal');
 }
 
@@ -1705,6 +1713,14 @@ function renderAccount() {
       + (unread ? `<span class="th-acc-badge" aria-hidden="true">${unread > 9 ? '9+' : unread}</span>` : '');
     if (btn.dataset.v !== html) { btn.dataset.v = html; btn.innerHTML = html; }
     btn.setAttribute('aria-label', (cabUser ? `Мій кабінет — ${first}` : 'Мій кабінет — увійти') + (unread ? `, нових відповідей техпідтримки: ${unread}` : ''));
+  }
+  // «Техпідтримка» внизу головної: прийшла відповідь — число, і кнопка веде просто в листування (tileAction)
+  const zs = document.getElementById('zv-sup'), un = cabUser ? cabSup.unread : 0;
+  if (zs && zs.dataset.v !== String(un)) {
+    zs.dataset.v = un;
+    zs.querySelector('small').textContent = !un ? 'Питання чи ідея' : un === 1 ? 'Нова відповідь' : 'Нові відповіді';
+    const b = zs.querySelector('.zv-badge'); b.hidden = !un; b.textContent = un > 9 ? '9+' : un || '';
+    if (un) zs.setAttribute('aria-label', `Техпідтримка, нових відповідей: ${un}`); else zs.removeAttribute('aria-label');
   }
   if (document.documentElement.classList.contains('cabinet-open')) renderCabinet();
   // Вікно техпідтримки відкрите — вхід міг щойно змінитися («У кабінеті» стає доступним)
@@ -2210,7 +2226,7 @@ function cabFillForm(form) {
   const n = form.querySelector('#input-name, input[name="person"]');
   if (n && name && !n.value) n.value = name.slice(0, 30);
   // техпідтримка: куди відповісти (за замовчуванням) і підказка; у недописаному зверненні вибір і фото лишаються
-  if (form.id === 'custom-feedback-form') { if (form.dataset.draft && !supportDraft && supportMode()) supportReplyRender(false); else supportModeInit(); }
+  if (form.id === 'custom-feedback-form') { supportSent(''); supportFail(''); if (form.dataset.draft && !supportDraft && supportMode()) supportReplyRender(false); else supportModeInit(); }
 }
 function cabMeSave(form) {
   const name = form.querySelector('#cab-me-name').value.trim().replace(/\s+/g, ' ').slice(0, 30);
@@ -6568,8 +6584,7 @@ async function loadJobsData() {
 
 // === ТЕХПІДТРИМКА: звернення → Apps Script (Support.gs) → адміністраторам у Telegram (@Vilnogirsk_bot) ===
 // Людина обирає, куди відповісти: «У кабінеті» (потрібен вхід; адмін відповідає в боті — відповідь з'являється
-// в «Мій кабінет → Техпідтримка»), «У Telegram» (нік або телефон) чи «Не треба». Сервер перевіряє так само.
-const SUPPORT_TOPIC_LABEL = { bug: '🐞 Помилка', question: '❓ Питання', idea: '💡 Ідея', place: '🏪 Додати заклад', ads: '📢 Реклама', other: '💬 Інше' };
+// в «Мій кабінет → Підтримка»), «У Telegram» (нік або телефон) чи «Не треба». Сервер перевіряє так само.
 const SUPPORT_BAD = 'Не схоже на нік чи номер. Нік — як @ivan, номер — як +380971234567.';
 // Контакт більше не запам'ятовуємо (поле щоразу порожнє) — прибираємо збережений раніше
 try { localStorage.removeItem('support_contact'); } catch (e) {}
@@ -6585,7 +6600,7 @@ function supPhotosRender() {
   const box = document.getElementById('sup-photos');
   if (!box) return;
   box.innerHTML = supPhotos.map((src, i) => `<div class="sup-ph"><img src="${src}" alt="Фото ${i + 1}"><button type="button" class="sup-ph-rm" data-sup-rm="${i}" aria-label="Прибрати фото ${i + 1}">${SUP_ICO_X}</button></div>`).join('')
-    + (supPhotos.length < SUP_PHOTOS ? `<button type="button" class="sup-ph sup-ph-add" id="sup-ph-add"${supPhotosBusy ? ' disabled' : ''}>${SUP_ICO_CAMERA}<span>${supPhotosBusy ? 'Обробляємо…' : 'Додати'}</span></button>` : '');
+    + (supPhotos.length < SUP_PHOTOS ? `<button type="button" class="${supPhotos.length ? 'sup-ph sup-ph-add' : 'sup-ph-add sup-ph-row'}" id="sup-ph-add"${supPhotosBusy ? ' disabled' : ''}>${SUP_ICO_CAMERA}<span>${supPhotosBusy ? 'Обробляємо…' : supPhotos.length ? 'Додати' : `Додати фото чи скріншот <em>· до ${SUP_PHOTOS}</em>`}</span></button>` : '');
 }
 async function supPhotosAdd(files) {
   supPhotosBusy = true; supPhotosRender();
@@ -6614,12 +6629,13 @@ function supportContactParse(raw) {
   const nick = s.replace(/^@/, '');
   return /^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(nick) ? '@' + nick : null;
 }
-// «iPhone · Safari · застосунок» — щоб адміністратор розумів, де шукати помилку
+// «iPhone · Safari · застосунок · розділ «Барахолка»» — щоб адміністратор розумів, де шукати помилку (скрипт бере до 80 знаків)
 function supportDevice() {
   const ua = navigator.userAgent || '';
   const os = /iPad/.test(ua) ? 'iPad' : /iPhone|iPod/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'інший пристрій';
   const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'браузер';
-  return os + ' · ' + br + (typeof isPWA === 'function' && isPWA() ? ' · застосунок' : '');
+  return os + ' · ' + br + (typeof isPWA === 'function' && isPWA() ? ' · застосунок' : '') + (siteLast ? ` · розділ «${siteLast}»` : '')
+    + (document.documentElement.classList.contains('cabinet-open') ? ' · з кабінету' : '');
 }
 function supportMode() { const r = document.querySelector('#custom-feedback-form input[name="replyTo"]:checked'); return r ? r.value : ''; }
 function supportModeSet(v) {
@@ -6627,7 +6643,11 @@ function supportModeSet(v) {
   if (r) r.checked = true;
   supportReplyRender(false);
 }
-// Вікно щойно відкрили (форму скинуто): хто увійшов — «У кабінеті», решта — «Не треба»
+// Тут уже входили, але вхід іще підтягується: сайт щойно відкрили
+function supportWait() { if (cabUser || cabKnown || cabState === 'error') return false; try { return localStorage.getItem('cab_auth') === '1'; } catch (e) { return false; } }
+let supAuto = false; // «У кабінеті» обрано наперед, поки вхід підтягується: виявиться, що вийшли, — перемкнемо на «У Telegram»
+// Вікно щойно відкрили (форму скинуто): хто увійшов — «У кабінеті», решта — «У Telegram». До 02.01.2027 було «Не треба»:
+// людина питала, а відповісти їй не було куди
 function supportModeInit() {
   const d = supportDraft; supportDraft = null;
   if (d) {
@@ -6635,39 +6655,58 @@ function supportModeInit() {
     const tp = d.topic && document.querySelector(`#custom-feedback-form input[name="topic"][value="${d.topic}"]`); if (tp) tp.checked = true;
   }
   if (!supPhotosBusy) { supPhotos = d && Array.isArray(d.photos) ? d.photos : []; supPhotosRender(); }
-  let signedIn = !!cabUser;
-  if (!signedIn && !cabKnown) { try { signedIn = localStorage.getItem('cab_auth') === '1'; } catch (e) {} } // вхід ще підтягується
-  supportModeSet(d ? 'cabinet' : signedIn ? 'cabinet' : 'none');
+  supAuto = !d && supportWait();
+  supportModeSet(d || cabUser || supAuto ? 'cabinet' : 'telegram');
 }
-function supportOpen() { openModalForm('custom-feedback-form', 'feedback-modal'); supportModeSet(cabUser ? 'cabinet' : 'none'); }
+function supportOpen() { openModalForm('custom-feedback-form', 'feedback-modal'); if (cabUser) supportModeSet('cabinet'); }
 function supportPushTokenNow() { try { return cabPushSubscribed() ? (localStorage.getItem('push_token') || '') : ''; } catch (e) { return ''; } }
-// Підказка під вибором: як саме відповімо (✓) або що не так. strict — показати помилку (вийшли з поля чи надсилають);
-// поки людина друкує — без червоного. → true, якщо можна надсилати
+// Під вибором — лише потрібне: поле для ніка чи вхід у кабінет; підказка — коли щось не так. strict — натиснули «Надіслати»
+// чи вийшли з поля: показати помилку (поки людина друкує — без червоного). → true, якщо можна надсилати
 function supportReplyRender(strict) {
   const form = document.getElementById('custom-feedback-form');
   if (!form) return true;
-  const mode = supportMode(), el = document.getElementById('beta-feedback-contact'), hint = document.getElementById('sup-contact-hint'), login = document.getElementById('sup-login');
-  let txt = '', kind = '', ok = true;
+  const wait = supportWait(), $ = (id) => document.getElementById(id);
+  if (supAuto && !wait) { supAuto = false; const r = !cabUser && form.querySelector('input[name="replyTo"][value="telegram"]'); if (r) r.checked = true; }
+  const mode = supportMode(), el = $('beta-feedback-contact'), hint = $('sup-contact-hint'), login = $('sup-login'), cap = form.querySelector('.captcha-group');
+  let txt = '', bad = false, ok = true;
   if (mode === 'telegram') {
     const raw = el.value.trim(), c = raw ? supportContactParse(raw) : null;
-    ok = !!c;
-    if (c) { txt = c.charAt(0) === '@' ? '✓ Відповімо вам у Telegram: ' + c : '✓ Напишемо в Telegram або зателефонуємо: ' + c; kind = 'ok'; }
-    else if (strict) { txt = raw ? SUPPORT_BAD + ' Або оберіть інший варіант.' : 'Вкажіть Telegram-нік або номер — або оберіть інший варіант.'; kind = 'bad'; }
-    else txt = 'Ваш Telegram-нік (@ivan) або номер телефону — туди і відповімо.';
+    ok = !!c; bad = !c && !!strict;
+    if (bad) txt = raw ? SUPPORT_BAD : 'Вкажіть нік чи номер — або оберіть «Не треба».';
     el.classList.toggle('sup-ok', !!c);
-    el.classList.toggle('sup-bad', !c && !!strict);
-  } else if (mode === 'cabinet') {
-    if (cabUser) { txt = `✓ Відповідь прийде в «Мій кабінет» → «${KB ? KB_TITLES.support : 'Техпідтримка'}»` + (cabPushSubscribed() ? ' і сповіщенням на цей пристрій.' : '.'); kind = 'ok'; }
-    else {
-      ok = false; kind = strict ? 'bad' : '';
-      txt = strict ? 'Спершу увійдіть — або оберіть інший варіант.' : 'Відповідь прийде у ваш кабінет на сайті — увійдіть, це кілька секунд.';
-      ensureAuth(); // бібліотеку входу — заздалегідь, щоб вікно Google відкрилось одразу
-    }
-  } else txt = 'Повідомлення дійде, але відповісти ми не зможемо.';
+    el.classList.toggle('sup-bad', bad);
+  } else if (mode === 'cabinet' && !cabUser && !wait) {
+    ok = false; bad = !!strict;
+    txt = strict ? 'Спершу увійдіть — або оберіть «У Telegram».' : 'Увійдіть — відповідь прийде у ваш кабінет на сайті.';
+    // Сайт відкрито всередині Facebook чи Instagram — Google там не пускає: лишається вхід через e-mail
+    const app = !!cabInApp(), g = $('sup-google'), m = $('sup-email');
+    if (g) g.hidden = app;
+    if (m) { m.textContent = app ? 'Увійти через e-mail' : 'Інший спосіб входу'; m.classList.toggle('sup-mail', app); }
+    ensureAuth(); // бібліотеку входу — заздалегідь, щоб вікно Google відкрилось одразу
+  }
   if (el) el.hidden = mode !== 'telegram';
-  if (login) login.hidden = !(mode === 'cabinet' && !cabUser);
-  if (hint) { hint.textContent = txt; hint.classList.toggle('sup-hint-ok', kind === 'ok'); hint.classList.toggle('sup-hint-bad', kind === 'bad'); }
+  if (login) login.hidden = !(mode === 'cabinet' && !cabUser && !wait);
+  if (cap) cap.hidden = !!cabUser || wait; // хто увійшов — без прикладу: скільки повідомлень з акаунта, рахує скрипт
+  if (hint) { hint.textContent = txt; hint.classList.remove('sup-hint-ok'); hint.classList.toggle('sup-hint-bad', bad); }
   return ok;
+}
+// Не надіслалось — кажемо про це у формі, над кнопкою (спливне повідомлення зникало за 3 с); текст і фото лишаються на місці
+function supportFail(title, text) {
+  const was = document.getElementById('sup-fail'), btn = document.getElementById('feedback-submit-btn');
+  if (was) was.remove();
+  if (!title || !btn) return;
+  btn.insertAdjacentHTML('beforebegin', `<div class="sup-fail" id="sup-fail" role="alert"><b>${title}</b>${text}</div>`);
+  if (document.getElementById('feedback-modal').classList.contains('active')) document.getElementById('sup-fail').scrollIntoView({ block: 'nearest' });
+  else showToast('❌ Не вдалося надіслати — текст залишився в «Техпідтримці»', 'error'); // вікно вже закрили
+}
+// Надіслано — замість форми номер звернення та куди прийде відповідь. Без html — знову форма
+function supportSent(html) {
+  const m = document.getElementById('feedback-modal'), was = document.getElementById('sup-sent');
+  if (was) was.remove();
+  m.querySelectorAll('.sup-head, #custom-feedback-form').forEach(x => { x.hidden = !!html; });
+  if (!html) return;
+  m.querySelector('.custom-modal-box').insertAdjacentHTML('beforeend', `<div class="sup-sent" id="sup-sent" role="status">${html}<button type="button" class="form-submit-btn sup-submit" onclick="closeModalForm(null, 'feedback-modal')">Готово</button></div>`);
+  m.scrollTop = 0; m.querySelector('#sup-sent button').focus();
 }
 document.addEventListener('input', (e) => {
   const id = e.target && e.target.id;
@@ -6676,10 +6715,14 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   if (!e.target || e.target.name !== 'replyTo' || !e.target.closest('#custom-feedback-form')) return;
-  supportReplyRender(false);
+  supAuto = false; supportReplyRender(false);
   if (e.target.value === 'telegram') { const c = document.getElementById('beta-feedback-contact'); if (c) c.focus(); }
 });
-document.addEventListener('focusout', (e) => { if (e.target && e.target.id === 'beta-feedback-contact') supportReplyRender(true); });
+// Вийшли з поля — чи схоже на нік або номер. Не одразу: підказка зсуває кнопку вниз, і саме той дотик, яким вийшли з поля, її не влучив би
+document.addEventListener('focusout', (e) => {
+  if (!e.target || e.target.id !== 'beta-feedback-contact') return;
+  setTimeout(() => { if (supportMode() === 'telegram' && e.target.value.trim() && document.activeElement !== e.target) supportReplyRender(true); }, 300);
+});
 // Вікно техпідтримки зупиняє спливання кліків (event.stopPropagation) — ловимо їх на етапі занурення
 document.addEventListener('click', (e) => {
   const p = e.target.closest && e.target.closest('#sup-ph-add, [data-sup-rm]');
@@ -6715,54 +6758,53 @@ async function supportSignIn(btn) {
 }
 async function submitSupport(event) {
   event.preventDefault();
-  const form = event.target;
+  const form = event.target, btn = document.getElementById('feedback-submit-btn'), label = btn.textContent;
   const textEl = document.getElementById('beta-feedback-text'), contactEl = document.getElementById('beta-feedback-contact');
   const text = textEl.value.trim();
-  if (!supportMode()) supportModeSet(cabUser ? 'cabinet' : 'none');
-  const mode = supportMode();
+  supportFail('');
   if (text.length < 3) { textEl.classList.add('sup-bad'); textEl.focus(); showToast('Напишіть кілька слів — що сталося чи що хочете запропонувати', 'error'); return; }
-  if (!supportReplyRender(true)) { const f = mode === 'telegram' ? contactEl : document.getElementById('sup-google'); if (f) f.focus(); return; }
+  const busy = (t) => { btn.textContent = t || label; btn.disabled = !!t; };
+  if (supportWait()) { busy('Зачекайте…'); await new Promise(cabWhenKnown); busy(''); }
+  if (!supportMode()) supportModeSet(cabUser ? 'cabinet' : 'telegram');
+  if (!supportReplyRender(true)) { const f = supportMode() === 'telegram' ? contactEl : document.querySelector('#sup-login button:not([hidden])'); if (f) f.focus(); return; }
+  const mode = supportMode(), noLogin = () => supportFail('Не вдалося перевірити вхід', 'Спробуйте ще раз або оберіть «У Telegram».');
+  if (mode === 'cabinet' && !cabUser) { noLogin(); return; } // вхід так і не підтягнувся
   if (supPhotosBusy) { showToast('Зачекайте секунду — фото ще обробляється', 'info'); return; }
-  if (!validateCaptcha('custom-feedback-form')) return;
+  if (!form.querySelector('.captcha-group').hidden && !validateCaptcha('custom-feedback-form')) return;
   const contact = mode === 'telegram' ? supportContactParse(contactEl.value) : '';
-  const topicEl = form.querySelector('input[name="topic"]:checked'), topic = topicEl ? topicEl.value : 'other';
-  const btn = document.getElementById('feedback-submit-btn'), label = btn.textContent;
-  btn.textContent = 'Надсилаємо…'; btn.disabled = true;
+  const topicEl = form.querySelector('input[name="topic"]:checked');
+  busy('Надсилаємо…');
   try {
-    const payload = { formType: 'support', text: text, contact: contact, replyTo: mode, topic: topic, device: supportDevice() };
+    const payload = { formType: 'support', text: text, contact: contact, replyTo: mode, topic: topicEl ? topicEl.value : 'other', device: supportDevice() };
     const photos = supPhotos.map(s => s.slice(s.indexOf(',') + 1));
     if (photos.length) payload.photosBase64 = photos;
     const tok = await cabAdsToken();
     if (tok) { payload.idToken = tok; const pt = supportPushTokenNow(); if (pt) payload.pushToken = pt; } // сповіщення про відповідь — на цей пристрій
     let d = null, offline = false;
     // З фото запит більший — на повільному інтернеті чекаємо довше
-    try { d = await cabScript(payload, photos.length ? 120000 : 30000); } catch (e) { d = null; offline = !/не JSON/.test(String(e && e.message)); }
-    if (d && d.status === 'limit') { showToast('⏳ Забагато повідомлень поспіль — спробуйте за 10 хвилин', 'error'); return; }
-    if (d && d.status === 'auth') { showToast('Увійдіть у кабінет ще раз — і надішліть знову', 'error'); supportReplyRender(true); return; }
-    if (d && d.status === 'error' && contact) { showToast('❌ ' + (d.message || 'Не вдалося надіслати'), 'error'); return; }
-    // З фото й без зв'язку — не запасним шляхом (там фото загубились би): хай спробують ще раз, усе лишається у формі
-    if (!d && offline && photos.length) { showToast('❌ Не вдалося надіслати — перевірте інтернет і спробуйте ще раз', 'error'); return; }
-    if (!d || d.status !== 'ok') {
-      // Apps Script ще без техпідтримки (або стара версія, де контакт обов'язковий) — запасний шлях:
-      // у таблицю «Відгуки», як раніше, щоб повідомлення не загубилось
-      await fetch(APP_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ formType: 'feedback', text: `[${SUPPORT_TOPIC_LABEL[topic] || SUPPORT_TOPIC_LABEL.other}] ${text}` + (contact ? `\n\n---Контакт для зв'язку---\n${contact}` : '') }) });
+    try { d = await cabScript(payload, photos.length ? 120000 : 30000); } catch (e) { offline = !/не JSON/.test(String(e && e.message)); logSectionError('техпідтримка', e); }
+    const st = d && d.status;
+    // До 02.01.2027 після збою скрипта тут було «✅ Надіслано!», а повідомлення осідало в аркуші «Відгуки» — у бот воно не приходило
+    if (st === 'limit') { supportFail('Забагато повідомлень поспіль', 'Спробуйте за 10 хвилин. Ваш текст залишився тут.'); return; }
+    if (st === 'auth') { noLogin(); return; }
+    if (st !== 'ok') {
+      const why = st === 'error' && /^(Напишіть|Вкажіть|Перевірте) /.test(d.message || '') ? escapeHTML(d.message) + '.' : '';
+      supportFail('Не вдалося надіслати', why || (offline ? 'Перевірте інтернет і спробуйте ще раз. Ваш текст залишився тут.'
+        : 'Спробуйте ще раз або напишіть нам у Telegram: <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a>. Ваш текст залишився тут.'));
+      return;
     }
-    const inCab = !!(d && d.status === 'ok' && d.mode === 'cabinet' && d.n);
-    showToast(inCab ? `✅ Надіслано! Звернення №${d.n} — відповідь прийде в «Мій кабінет» → «${KB ? KB_TITLES.support : 'Техпідтримка'}»`
-      : contact ? (contact.charAt(0) === '@' ? '✅ Надіслано! Відповімо вам у Telegram' : '✅ Надіслано! Напишемо в Telegram або зателефонуємо')
-      : mode === 'none' ? '✅ Надіслано! Дякуємо — ми все прочитаємо' : '✅ Надіслано! Дякуємо', 'success');
-    // Скрипт каже, скільки фото прийняв; менше, ніж додали (чи старий скрипт без фото) — сказати
-    const got = d && d.status === 'ok' ? Number(d.photos) || 0 : 0;
-    if (photos.length && got < photos.length) showToast(got ? `Дійшли не всі фото (${got} з ${photos.length}) — опишіть словами, що на решті` : 'Фото не дійшли — опишіть, будь ласка, словами, що не так', 'info');
-    supPhotos = []; supPhotosRender();
-    textEl.value = ''; contactEl.value = ''; delete form.dataset.draft;
-    form.querySelectorAll('input[name="topic"], input[name="replyTo"]').forEach(i => { i.checked = false; });
-    closeModalForm(null, 'feedback-modal'); setupCaptcha('custom-feedback-form');
+    const n = Number(d.n) || 0, got = Number(d.photos) || 0, inCab = d.mode === 'cabinet' && !!n;
+    const title = n ? `Звернення №${n} надіслано` : 'Звернення надіслано';
+    const where = inCab ? `Відповідь прийде в «Мій кабінет» → «${KB ? KB_TITLES.support : 'Техпідтримка'}»` + (cabPushSubscribed() ? ' та сповіщенням на цей пристрій.' : '.')
+      : contact ? (contact.charAt(0) === '@' ? 'Відповімо вам у Telegram: ' : 'Напишемо в Telegram або зателефонуємо: ') + `<b>${escapeHTML(contact)}</b>`
+      : 'Дякуємо — ми все прочитаємо.';
+    // Скрипт каже, скільки фото прийняв; менше, ніж додали, — сказати
+    const note = got >= photos.length ? '' : `<p class="sup-sent-n">${got ? `Дійшли не всі фото — ${got} з ${photos.length}. Решту спробуйте надіслати ще раз.` : 'Фото не дійшли — спробуйте надіслати ще раз.'}</p>`;
+    form.reset(); supPhotos = []; supPhotosRender();
+    if (document.getElementById('feedback-modal').classList.contains('active')) supportSent(`<i class="sup-sent-i" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i><h3>${title}</h3><p>${where}</p>${note}`);
+    else showToast('✅ ' + title, 'success'); // вікно закрили, не дочекавшись
     if (inCab) { try { localStorage.setItem('sup_threads', '1'); } catch (e) {} cabSupLoad(true); } // плитка й листування — з новим зверненням
-  } catch (e) {
-    showToast('❌ Не вдалося надіслати — перевірте інтернет і спробуйте ще раз', 'error');
-  } finally { btn.textContent = label; btn.disabled = false; }
+  } finally { busy(''); }
 }
 
 // Ховаємо мигаючу стрілку-підказку «❯», коли вкладки догорнуті до кінця
@@ -6871,7 +6913,6 @@ async function migratePushTopics() {
       const next = cats.concat(add);
       if (!(await updateCategoriesOnServer(token, next))) return; // немає зв'язку — спробуємо наступного разу
       localStorage.setItem('push_categories', JSON.stringify(next));
-      updatePushButtonState();
     }
     localStorage.setItem('push_topics_v', PUSH_TOPICS_VERSION);
   } catch (e) {}
@@ -7088,7 +7129,6 @@ async function subscribeToPush(selectedCategories) {
     localStorage.setItem('push_topics_v', PUSH_TOPICS_VERSION); // теми вже нові
     
     showToast(`✅ Підписано на ${selectedCategories.length} категорій!`, 'success');
-    updatePushButtonState();
     return true;
     
   } catch (err) {
@@ -7119,7 +7159,6 @@ async function savePushPreferences(newCategories) {
   });
   if (saved) {
     showToast(`✅ Збережено ${newCategories.length} категорій`, 'success');
-    updatePushButtonState();
     return true;
   } else {
     showToast('❌ Не вдалося зберегти. Спробуйте пізніше.', 'error');
@@ -7157,47 +7196,6 @@ async function unsubscribeFromPush() {
     localStorage.removeItem('push_categories');
   } catch (e) {}
   showToast('🔕 Ви відписалися від сповіщень', 'info');
-  updatePushButtonState();
-}
-
-// Обновляем текст кнопки в зависимости от статуса
-function updatePushButtonState() {
-  const btn = document.getElementById('push-subscribe-btn');
-  if (!btn) return;
-
-  const bellIco = '<div class="connect-btn-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg></div>';
-
-  const isSubscribed = localStorage.getItem('push_subscribed') === '1';
-  const permission = ('Notification' in window) ? Notification.permission : 'default';
-
-  if (isSubscribed && permission === 'granted') {
-    const cats = getCurrentCategories();
-    btn.innerHTML = `${bellIco}<div class="connect-btn-txt"><span class="connect-btn-title">Підписано: ${cats.length} категорій</span><span class="connect-btn-sub">Натисніть щоб налаштувати</span></div>`;
-    btn.style.borderColor = 'rgba(0, 255, 156, 0.5)';
-    btn.style.background = 'rgba(0, 255, 156, 0.1)';
-  } else if (permission === 'denied') {
-    btn.innerHTML = `${bellIco}<div class="connect-btn-txt"><span class="connect-btn-title">Сповіщення заблоковано</span><span class="connect-btn-sub">Дозвольте у налаштуваннях браузера</span></div>`;
-    btn.style.borderColor = 'rgba(255, 77, 77, 0.4)';
-    btn.style.background = 'rgba(255, 77, 77, 0.05)';
-  } else {
-    btn.innerHTML = `${bellIco}<div class="connect-btn-txt"><span class="connect-btn-title">Важливі сповіщення</span><span class="connect-btn-sub">Світло, ЗСУ, новини міста</span></div>`;
-    btn.style.borderColor = 'rgba(255, 204, 0, 0.4)';
-    btn.style.background = 'rgba(255, 204, 0, 0.06)';
-  }
-}
-
-// Обработчик клика по кнопке подписки
-function handlePushButtonClick() {
-  const isSubscribed = localStorage.getItem('push_subscribed') === '1';
-  
-  if (isSubscribed) {
-    // Уже подписан — показываем модалку настроек
-    showSettingsModal();
-  } else {
-    // Не подписан — показываем модалку выбора категорий
-    // (працює на всіх пристроях; обмеження iOS Chrome покажемо вже на спробі підписки)
-    showCategoriesModal('subscribe');
-  }
 }
 
 // =========================================================================
@@ -7979,9 +7977,8 @@ const initApp = () => {
 
   setupScrollHints();
 
-  // === PUSH-УВЕДОМЛЕНИЯ: инициализация состояния кнопки ===
+  // === PUSH-УВЕДОМЛЕНИЯ ===
   setTimeout(() => {
-    updatePushButtonState();
     pushInTurn(migratePushTopics);
     pushQueueSync(); // черга світла — на сервер (уже підписаним; далі — раз на тиждень і при зміні черги)
     // Регистрируем единый Service Worker для всех: даёт PWA активный SW

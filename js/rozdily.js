@@ -150,7 +150,7 @@ function nxStatic() {
     });
   });
   nxWin($('#feedback-modal'), NX_RGB.support); nxWin($('#donate-modal'), NX_RGB.donate); nxWin($('#daily-zsu-modal'), NX_RGB['alert-volunteers']);
-  const chips = { bug: 'alert', question: 'help', idea: 'bulb', place: 'store', ads: 'horn', cabinet: 'user', telegram: 'send', none: 'mute' };
+  const chips = { bug: 'alert', question: 'help', idea: 'bulb' };
   document.querySelectorAll('#feedback-modal .sup-chip').forEach(c => {
     const i = c.querySelector('input'), t = c.querySelector('span');
     if (i && t && chips[i.value]) t.insertAdjacentHTML('afterbegin', ogIcon(chips[i.value]));
