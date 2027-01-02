@@ -452,12 +452,12 @@ function ogShopCard(shop, id, big) {
     state: ad ? '' : ogStateHtml(shop, false, now), calls: rich ? ogShopCalls(shop.phone, 2) : '',
     lines: rich ? (addr ? ogRow('pin', addr) : '') + ogRow('time', ogShopToday(shop, now), 'og-today') : '' });
 }
-// «Додати магазин» і «Додати акцію»: Telegram адміна з готовим листом — людині лишається вписати своє (02.01.2027)
-const OG_ASK = {
-  shop: ['Додати магазин', 'Добрий день! Хочу додати свій магазин на сайт vilnohirsk.online.\n\nНазва: \nЩо продаємо: \nАдреса: \nГрафік роботи: \nТелефон: \n\nФото надішлю наступним повідомленням.'],
-  promo: ['Додати акцію', 'Добрий день! Хочу додати акцію на сайт vilnohirsk.online.\n\nМагазин або заклад: \nЯка акція: \nДіє до: \nТелефон: \n\nФото надішлю наступним повідомленням.']
-};
-function ogAskHtml(kind) { return `<a class="nb-add" href="https://t.me/vilnohirsk?text=${encodeURIComponent(OG_ASK[kind][1])}" target="_blank" rel="noopener">${ogIcon('plus')}${OG_ASK[kind][0]}</a>`; }
+// Як додати свій магазин — словами, без кнопок (02.01.2027: «убери эти кнопки. просто напиши…»): фраза, що стояла тут із весни 2026.
+// Натискається вся картка: Telegram адміна відкриється з готовим листом — людині лишається вписати своє. display — і тут: поруч ще може бути стара css
+const OG_ASK = 'Добрий день! Хочу додати на сайт vilnohirsk.online свій магазин або акцію.\n\nНазва: \nАдреса: \nГрафік роботи: \nТелефон: \nАкція, якщо є: \nДіє до: \n\nФото надішлю наступним повідомленням.';
+function ogAskHtml() {
+  return `<a class="nb og-ask" style="display:grid" href="https://t.me/vilnohirsk?text=${encodeURIComponent(OG_ASK)}" target="_blank" rel="noopener"><i class="og-ask-i" aria-hidden="true">${ogIcon('send')}</i><span class="og-ask-t">Якщо бажаєте додати свій магазин або акцію, пишіть у Telegram</span> <b class="og-ask-c">@vilnohirsk</b></a>`;
+}
 // Увесь розділ «Магазини». Порядок: VIP, решта (shuffle — щоразу інший, щоб ніхто не був вічно першим), «Ваша реклама тут» —
 // останньою; VIP ні в кого немає — вона стає на його велике місце вгорі
 function ogShopsOrder(shops, shuffle) {
@@ -466,7 +466,7 @@ function ogShopsOrder(shops, shuffle) {
 }
 function ogShopsHtml(shops) {
   const cards = shops.map((shop, i) => ogShopCard(shop, 'shop-detail-' + i, ogShopAd(shop) ? i === 0 : ogVipNow(shop)));
-  return `<div class="og-adds">${ogAskHtml('shop')}${ogAskHtml('promo')}</div><div class="og-g og-gf">${cards.join('')}</div>`;
+  return `${ogAskHtml()}<div class="og-g og-gf">${cards.join('')}</div>`;
 }
 function ogPromoCard(item, id) {
   const term = ogPromoTerm(item.validUntil); // «Діє до 30 червня», «Діє безстроково»

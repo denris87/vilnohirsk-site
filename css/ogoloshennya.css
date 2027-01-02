@@ -79,11 +79,16 @@
 .og-quick .og-call small{font-size:12px;line-height:1.1}
 button.og-go{-webkit-appearance:none;appearance:none;margin:0;font-family:inherit;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button.og-go:focus-visible,.og-quick .og-call:focus-visible{outline:2px solid #fff;outline-offset:2px}
-/* «Додати магазин» і «Додати акцію» — поруч */
-.og-adds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:8px 0 15px}
-#shopping-tab .og-adds .nb-add{max-width:none;margin:0;padding:6px 8px;text-decoration:none}
-@media (max-width:599px){#shopping-tab .og-adds .nb-add{gap:6px;min-height:44px;padding:6px 4px;font-size:14px}#shopping-tab .og-adds .nb-add .og-i{width:18px;height:18px}}
-#alert-promos a.nb-add{text-decoration:none}
+/* «Якщо бажаєте додати свій магазин або акцію, пишіть у Telegram» — візиткою, як у «ФЕНІКСі»; натискається вся (02.01.2027) */
+html.neon .nb.og-ask{display:grid;grid-template-columns:auto minmax(0,1fr);grid-gap:2px 13px;align-items:center;margin:8px 0 15px;padding:12px 15px 11px 13px;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.og-ask-i{display:flex;align-items:center;justify-content:center;grid-row:1/3;width:48px;height:48px;box-sizing:border-box;border:1.5px solid rgb(var(--rgb));border-radius:50%;background:rgba(var(--rgb),0.16);box-shadow:0 0 14px rgba(var(--rgb),0.5),inset 0 0 12px rgba(var(--rgb),0.32)}
+.og-ask-i .og-i{width:24px;height:24px}
+.og-ask-t{min-width:0;font-size:15px;font-weight:700;line-height:1.36;text-wrap:balance;color:#fff}
+.og-ask-c{min-width:0;font-size:17px;font-weight:800;line-height:1.35;color:#3dff9a;text-shadow:0 0 12px rgba(0,255,128,0.45)}
+html.neon .og-ask:active{transform:scale(0.985)}
+html.neon .og-ask:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media (max-width:389px){html.neon .nb.og-ask{grid-column-gap:11px;padding:11px 11px 10px}.og-ask-i{width:42px;height:42px}.og-ask-t{font-size:14px}.og-ask-c{font-size:16px}}
+@media (min-width:700px){html.neon .nb.og-ask{grid-template-columns:auto minmax(0,1fr) auto;grid-gap:0 18px;padding:13px 24px 13px 18px}.og-ask-i{grid-row:1}.og-ask-t{font-size:17px}.og-ask-c{padding:9px 0 9px 24px;border-left:1px solid rgba(255,255,255,0.16);font-size:20px}}
 .og-cp .og-pic img{object-fit:contain}
 .og-cp .og-pic .og-bg{object-fit:cover;transform:scale(1.15);filter:blur(16px) brightness(0.5)}
 /* VIP-магазин — окремим рядом (на широкому екрані фото ліворуч, назва й кнопка праворуч), звичайні — дрібнішими плитками */
