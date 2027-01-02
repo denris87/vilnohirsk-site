@@ -143,12 +143,12 @@ function nxStatic() {
   put('#flea-market-tab>div:first-child', add('Додати оголошення', "cabAdNew('flea', event)"));
   put('#jobs-tab>div:first-child', add('Додати вакансію', "cabAdNew('job', event)"));
   put('#alert-volunteers>div:first-child', `<div class="nb-note">Тут публікуються перевірені збори від місцевих волонтерів. Підтримуйте ЗСУ! ${NX_FLAG}</div>`);
-  put('#alert-promos>div:first-child', `<div class="nb nb-tip">Бажаєте додати гарячу акцію вашого закладу?<br>Пишіть нам у Telegram: ${NX_TG}</div>`);
-  put('#alert-promos>div:nth-child(2)', '<div class="nb-note">Гарячі знижки та пропозиції нашого міста</div>');
+  if (typeof ogAskHtml === 'function') put('#alert-promos>div:first-child', ogAskHtml('promo'));
+  document.querySelectorAll('#alert-promos>div:not(:first-child):not(#promos-list-content)').forEach(x => x.remove()); // рядок, що лишився в старій сторінці
   put('#phoenix-search-box .phoenix-search-ico', ogIcon('search'));
   put('#city-guide-tab .pb-report-note', `Номер не відповідає або людина більше не надає цю послугу? Напишіть нам у ${NX_TG} і <b>обовʼязково вкажіть сам номер</b> — так ми знайдемо його в базі та виправимо швидше.`);
   // Форми подачі: колір свого розділу, ті самі слова без емодзі
-  const forms = { 'blabla-modal': ['blablacar', 'car'], 'flea-modal': ['flea-market-tab', 'box'], 'lost-modal': ['lost-found-tab', 'search'], 'job-modal': ['jobs-tab', 'firm'], 'estate-modal': ['estate-tab', 'home'], 'promo-modal': ['alert-promos', 'tag'] };
+  const forms = { 'blabla-modal': ['blablacar', 'car'], 'flea-modal': ['flea-market-tab', 'box'], 'lost-modal': ['lost-found-tab', 'search'], 'job-modal': ['jobs-tab', 'firm'], 'estate-modal': ['estate-tab', 'home'] };
   Object.keys(forms).forEach(id => {
     const el = document.getElementById(id), h = el && el.querySelector('.form-title'), words = nxWords;
     if (!h) return;

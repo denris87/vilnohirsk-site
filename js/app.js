@@ -46,7 +46,6 @@ let currentDataSignature = {};
 // будут появляться новые вакансии. чтобы люди понимали что пришла новая вакансия»): скільки всього — під
 // назвою, а в куті — «+N», скільки з'явилося з минулого заходу (ті самі, що позначені «Нове» в розділі).
 var jobsTileState = { total: 0, fresh: 0 };
-let allPromoItems = [];
 let phonebookRawData = [];
 let isPageVisible = true;
 
@@ -159,12 +158,6 @@ function nl2br(str) {
     return escapeHTML(str).replace(/\n/g, '<br>');
 }
 
-// Безпечне пакування даних в onclick-атрибут: encodeURIComponent не кодує апостроф,
-// тому доекрануємо його вручну (інакше ' у даних розриває JS-рядок всередині атрибута)
-function packForAttr(obj) {
-    return encodeURIComponent(JSON.stringify(obj)).replace(/'/g, '%27');
-}
-
 // Посилання з даних (таблиці, сервери) → лише http(s). javascript:, data: тощо в href не потрапляють:
 // повертаємо '' — і замість посилання показуємо просто текст. Адресу без протоколу (www.…, instagram.com/…)
 // доповнюємо https://, а @нік — як сторінку в Instagram.
@@ -228,6 +221,9 @@ function showToast(message, type = 'info') {
 function getDriveImageUrl(rawUrl) {
     let photoUrl = String(rawUrl).trim();
     if (!photoUrl) return '';
+    // Файл на GitHub («…/blob/main/фото.jpg?raw=true») — одразу за прямою адресою: без двох переадресацій відкривається майже вдвічі швидше
+    const git = photoUrl.match(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/(?:blob|raw)\/([^?#]+)/);
+    if (git) return 'https://raw.githubusercontent.com/' + git[1] + '/' + git[2];
     let fileId = '';
     if (photoUrl.includes('id=')) fileId = photoUrl.split('id=')[1].split('&')[0];
     else if (photoUrl.includes('file/d/')) { let match = photoUrl.match(/\/d\/(.*?)\//); if (match && match[1]) fileId = match[1]; }
@@ -406,7 +402,8 @@ function papaReady(key, retry, onGiveUp) {
 // Вакансіям, барахолці й нерухомості, крім PapaParse, потрібні картки з js/ogoloshennya.js.
 // Файл не завантажився (обрив зв'язку) — просимо його ще раз, не частіше ніж раз на 12 секунд.
 let ogAskedAt = 0;
-function cardsReady(key, retry, onGiveUp) {
+// plain — розділу досить самих карток, без PapaParse («Магазини», «Акції»)
+function cardsReady(key, retry, onGiveUp, plain) {
   const cards = typeof ogJobCard === 'function';
   if (!cards && Date.now() - ogAskedAt > 12000) {
     ogAskedAt = Date.now();
@@ -414,7 +411,7 @@ function cardsReady(key, retry, onGiveUp) {
     s.src = tag ? tag.src : './js/ogoloshennya.js';
     document.head.appendChild(s);
   }
-  return libReady(papaTries, key, () => cards && papaLoaded(), retry, onGiveUp);
+  return libReady(papaTries, key, () => cards && (plain || papaLoaded()), retry, onGiveUp);
 }
 
 // js-yaml (розбір data/*.yaml) — теж з CDN, поводимось так само.
@@ -904,8 +901,6 @@ function fmOwnsPop(st) {
   return false;
 }
 
-function closeAllShopDropdowns() { document.querySelectorAll('.shop-details-dropdown.open').forEach(el => { el.classList.remove('open'); if (el.parentElement) el.parentElement.classList.remove('tile-active'); }); document.querySelectorAll('.shops-tile-grid').forEach(grid => { grid.style.paddingBottom = '0px'; }); }
-
 document.addEventListener('click', function(e) {
   // Де натиснули — за шляхом події, а не через e.target.closest(): кнопка, що перемальовує свій екран (напр. «Увійти через e-mail» у кабінеті), на цю мить
   // вже прибрана зі сторінки, і closest() не бачить, що вона була в кабінеті. Розділ під ним закривався — після входу чи «Назад» людина бачила порожній екран
@@ -918,15 +913,9 @@ document.addEventListener('click', function(e) {
   if (within('#cabinet')) return; // кабінет — свої кнопки («Відкрити довідник» відкриває розділ — не закривати його тут же)
   if (!within('.alert-group')) { const alertDrawer = document.getElementById('alert-drawer'); if (alertDrawer) { alertDrawer.classList.remove('open'); document.querySelectorAll('#alert-tabs .tab-alert').forEach(b => b.classList.remove('active')); } }
   if (!within('.pb-category')) document.querySelectorAll('.pb-category.open').forEach(el => el.classList.remove('open'));
-  if (!within('.shop-tile')) { closeAllShopDropdowns(); }
   if (!within('.schedule-group')) { const transportWidget = document.getElementById('main-list-widget'); if (transportWidget) transportWidget.classList.remove('open'); document.querySelectorAll('#schedule-tabs .tab-btn').forEach(b => b.classList.remove('active')); }
   if (!within('.market-group')) { const marketWidget = document.getElementById('market-drawer'); if (marketWidget) marketWidget.classList.remove('open'); document.querySelectorAll('#market-tabs .tab-btn').forEach(b => b.classList.remove('active')); }
 });
-
-function recalcDropdownHeight(imgEl) {
-  const dropdown = imgEl.closest('.shop-details-dropdown'); const grid = imgEl.closest('.shops-tile-grid');
-  if (dropdown && dropdown.classList.contains('open') && grid) { grid.style.paddingBottom = (dropdown.scrollHeight + 15) + 'px'; }
-}
 
 let cityMapInstance = null;
 let cityMapTries = 0;
@@ -1064,7 +1053,6 @@ function toggleMapCategory(catId, btn) {
 }
 
 function switchAppTab(tabId, btn, group) {
-  closeAllShopDropdowns();
   const notifs = {'alert-feed':'communal', 'city-news':'news', 'alert-events':'events', 'alert-gallery':'gallery', 'alert-volunteers':'volunteers', 'alert-promos':'promos', 'alert-phoenix':'phoenix', 'blablacar':'blablacar', 'trains':'trains', 'estate-tab':'estate', 'shopping-tab':'shopping', 'flea-market-tab':'flea', 'lost-found-tab':'lost', 'jobs-tab':'jobs', 'seek-tab':'seek', 'city-guide-tab':'guide'};
   if (notifs[tabId]) clearNotification(notifs[tabId]);
   const drawers = { alert: 'alert-drawer', schedule: 'main-list-widget', market: 'market-drawer' };
@@ -1174,7 +1162,19 @@ function tilePartTitle(tabId) {
 // Частини, які зараз відкриваються (тимчасово неактивну, як карту, пропускаємо)
 function tileMergeParts(key) {
   const m = TILE_MERGES[key];
-  return m ? m.parts.filter(p => !INACTIVE_TILES.includes(p[0]) && tileSourceTab(p[0])) : [];
+  return m ? m.parts.filter(p => !INACTIVE_TILES.includes(p[0]) && tileSourceTab(p[0]) && (p[0] !== 'alert-promos' || promosPart())) : [];
+}
+// «Акції» — вкладка лише тоді, коли є чинна акція (02.01.2027): у порожню заходили й бачили «Активних пропозицій немає».
+// Відкрили її зі сповіщення, а дані ще вантажаться, — лишається, доки не стане відомо
+let promosOn = false;
+function promosPart() { return promosOn || tileSourceTab('alert-promos').classList.contains('active'); }
+function promosShow(n) {
+  const was = promosOn, open = document.documentElement.classList.contains('section-open') && document.querySelector('#shopping-tab.active,#alert-promos.active');
+  const d = document.querySelector('#tile-home [data-merge="shop"] .th-d');
+  promosOn = n > 0;
+  if (d) d.textContent = promosOn ? 'Магазини • Акції' : 'Магазини';
+  if (open && open.id === 'alert-promos' && !promosOn) openTileSection('shopping-tab', 'market');
+  else if (open && was !== promosOn) renderSecTabs(open.id);
 }
 // Розділ щоразу відкривається з початку: перша частина, а всередині неї — перший вибір («Всі», «Пропозиції водіїв»),
 // а не те, на чому людина зупинилась минулого разу (23.12.2026: «чтобы… всегда показывала первую ветку раздела»).
@@ -4195,145 +4195,46 @@ async function loadGarbageData() {
   }
 }
 
-function buildDropdown(id, photosHtml, details) {
-  const items = details.map(d => `<div class="shop-inner-item"><span class="detail-icon">${d.icon}</span><div style="width: 100%;"><b>${escapeHTML(d.label)}:</b><br>${d.value}</div></div>`).join('');
-  return `<div class="shop-details-dropdown" id="${id}" onclick="event.stopPropagation()"><div class="shop-inner-list">${photosHtml}${items}</div></div>`;
+// === «Магазини» й «Акції» (ревізія 02.01.2027) ===
+// Картки й вікно — js/ogoloshennya.js: там і «Відчинено до …», і строки VIP та акцій. Дані — shops.yaml і promos.yaml, їх редагує «Адмінка ВО»
+function renderShops(shops) {
+  document.getElementById('shopping-list-content').innerHTML = typeof ogShopsHtml === 'function' ? ogShopsHtml(shops)
+    : `<div class="og-g og-gf">${shops.map((shop, i) => ogShopCard(shop, 'shop-detail-' + i)).join('')}</div>`; // сусідній файл ще старий
 }
-
-function toggleShop(detailsId, tileElement) {
-  const dropdown = document.getElementById(detailsId); if (!dropdown) return;
-  const isOpen = dropdown.classList.contains('open'); closeAllShopDropdowns();
-  if (!isOpen) { dropdown.classList.add('open'); tileElement.classList.add('tile-active'); const grid = tileElement.closest('.shops-tile-grid'); if (grid) { setTimeout(() => { grid.style.paddingBottom = (dropdown.scrollHeight + 15) + 'px'; }, 50); } }
-}
-
-// «Магазини» й «Акції»: неонові картки й вікно для читання замість шторки (js/ogoloshennya.js)
-function renderShops(shopsData) {
-  const container = document.getElementById('shopping-list-content');
-  if (NX) {
-    container.innerHTML = `<div class="og-note og-mid">Якщо бажаєте додати свій магазин, пишіть у Telegram <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener">@vilnohirsk</a></div><div class="og-g og-gf">${shopsData.map((shop, i) => ogShopCard(shop, 'shop-detail-' + i)).join('')}</div>`;
-    return;
-  }
-  let html = '<div style="text-align: center; margin-bottom: 12px; font-size: 11px; color:rgba(255,255,255,0.7); font-weight: 600;">Якщо бажаєте додати свій магазин, пишіть у Telegram <a href="https://t.me/vilnohirsk" target="_blank" rel="noopener" style="color: var(--time-green); text-decoration: none; font-weight: 800;">@vilnohirsk</a></div><div class="shops-tile-grid">';
-  if (!shopsData || !Array.isArray(shopsData) || shopsData.length === 0) { container.innerHTML = html + '<div class="empty-msg">Оголошень поки немає</div>'; return; }
-  shopsData.forEach((shop, index) => {
-    if(!shop) return;
-    const safeName = shop.name != null ? String(shop.name).trim() : ""; const displayName = safeName !== "" ? safeName : "Оголошення " + (index + 1);
-    const detailsId = 'shop-detail-' + index; const isVip = isVipFlag(shop.vip); const vipClass = isVip ? 'vip-tile' : ''; const vipBadge = isVip ? '<div class="vip-badge">VIP</div>' : '';
-    
-    let rawPhoto = Array.isArray(shop.photos) && shop.photos.length > 0 ? shop.photos[0] : (shop.photo || shop.image || '');
-    let photoUrl = getDriveImageUrl(rawPhoto);
-    const photoHtml = photoUrl ? `<img src="${escapeHTML(photoUrl)}" alt="Фото" loading="lazy" decoding="async" onload="this.style.opacity='1'" style="opacity:0; transition:opacity 0.3s ease;">` : `<span style="font-size:28px;">🛍️</span>`;
-    
-    const shopLink = safeHttpUrl(shop.instagram, true); // лише http(s): javascript: тощо — просто текстом
-    const titleHtml = shopLink ? `<a href="${escapeHTML(shopLink)}" target="_blank" rel="noopener" style="color:inherit; text-decoration:none;" onclick="event.stopPropagation();">${escapeHTML(displayName)} 🔗</a>` : escapeHTML(displayName);
-    let phoneHtml = 'Не вказано';
-    if (shop.phone && String(shop.phone).trim() !== "") { phoneHtml = String(shop.phone).split(',').map(p => `<a href="tel:${p.replace(/[^0-9+]/g, '')}" class="shop-phone-link" onclick="event.stopPropagation();">${escapeHTML(p.trim())}</a>`).join('<br>'); }
-    
-    const isContactless = shop.contactless === true || shop.contactless === 'true' || shop.contactless === '✅';
-    let photosHtml = ''; let photosArray = Array.isArray(shop.photos) ? shop.photos : (photoUrl ? [photoUrl] : []);
-    if (photosArray.length > 0) { photosHtml = `<div class="gallery-preview" onclick="openImageModal(JSON.parse(decodeURIComponent('${packForAttr(photosArray.map(getDriveImageUrl))}')), 0, event)"><img alt="Фото магазину" src="${escapeHTML(getDriveImageUrl(photosArray[0]))}" loading="lazy" decoding="async" onload="if(recalcDropdownHeight) recalcDropdownHeight(this); this.style.opacity='1'" style="opacity:0; transition:opacity 0.3s ease;"><div class="gallery-text">🔍 Збільшити фото</div></div>`; }
-    
-    const dot = shop.isNewItem ? NEW_BADGE_HTML : '';
-    const dropdownHtml = buildDropdown(detailsId, photosHtml, [ {icon: '📍', label: 'Адреса', value: escapeHTML(shop.address) || "Не вказано"}, {icon: '🕒', label: 'Графік роботи', value: shop.schedule ? nl2br(String(shop.schedule)) : 'Не вказано'}, {icon: '💳', label: 'Термінал', value: isContactless ? '✅' : '❌'}, {icon: '📞', label: 'Телефон(и)', value: phoneHtml} ]);
-    html += `<div class="shop-tile ${vipClass}" onclick="toggleShop('${detailsId}', this)">${vipBadge}<div class="shop-tile-photo">${photoHtml}</div><div class="shop-tile-cat">${escapeHTML(shop.category) || "Магазин"}</div><div class="shop-tile-name">${titleHtml}${dot}</div><div class="shop-tile-chevron">Деталі ▾</div>${dropdownHtml}</div>`;
-  });
-  container.innerHTML = html + '</div>';
-}
-
+function shopsFail() { if (!document.querySelector('#shopping-list-content [data-og]')) showSectionFailure('shopping-list-content', 'loadShopsData', 'shops'); }
 async function loadShopsData() {
+  if (!cardsReady('shops', loadShopsData, shopsFail, true)) return;
   try {
     const d = await fetchCachedJson('https://vilnohirsk-shops-production.up.railway.app/api/shops', 'shops_api', 5);
-    let itemsArray = d.shops || d.items || (Array.isArray(d) ? d : []);
-    const activeShops = itemsArray.filter(shop => shop && shop.name && String(shop.name).trim() !== ""); 
-    markNewItems(activeShops, 'shopping');
-    checkNotification('shopping', activeShops);
-    
-    if (!activeShops || activeShops.length === 0) { document.getElementById('shopping-list-content').innerHTML = '<div class="empty-msg">Оголошень поки немає</div>'; return; }
-    const vipShops = activeShops.filter(shop => isVipFlag(shop.vip));
-    const regularShops = activeShops.filter(shop => !isVipFlag(shop.vip));
-    // Стабильное перемешивание — не прыгает при автообновлении
-    const finalShops = [...vipShops, ...getStableShuffled(regularShops, 'shops')];
-    if (dataChanged('render_shops', finalShops)) renderShops(finalShops);
-  } catch(e) { logSectionError('магазини', e); invalidateRender('render_shops'); document.getElementById('shopping-list-content').innerHTML = `<div class="empty-msg" style="color: #ff6b6b;">Помилка завантаження магазинів</div>`; }
+    const shops = (d.shops || d.items || (Array.isArray(d) ? d : [])).filter(shop => shop && ogClean(shop.name));
+    markNewItems(shops, 'shopping');
+    checkNotification('shopping', shops);
+    if (!shops.length) { invalidateRender('render_shops'); document.getElementById('shopping-list-content').innerHTML = '<div class="empty-msg">Оголошень поки немає</div>'; return; }
+    const isVip = typeof ogVipNow === 'function' ? ogVipNow : shop => isVipFlag(shop.vip), mix = list => getStableShuffled(list, 'shops'); // порядок випадковий, але при автооновленні не стрибає
+    const list = typeof ogShopsOrder === 'function' ? ogShopsOrder(shops, mix) : [...shops.filter(isVip), ...mix(shops.filter(shop => !isVip(shop)))];
+    if (dataChanged('render_shops', [list, list.map(isVip)])) renderShops(list);
+  } catch (e) { logSectionError('магазини', e); invalidateRender('render_shops'); shopsFail(); }
 }
 
 function renderPromosList(items) {
-  const cont = document.getElementById('promos-list-content');
-  if (!items || !items.length) { cont.innerHTML = NX ? nxEmpty('tag', 'Активних пропозицій немає') : '<div class="empty-msg">Активних пропозицій немає</div>'; return; }
-  if (NX) { cont.innerHTML = `<div class="og-g og-gf">${items.map((item, i) => ogPromoCard(item, 'promo-detail-' + i)).join('')}</div>`; return; }
-  let html = '<div class="shops-tile-grid">';
-  items.forEach((item, i) => {
-    const id = 'promo-detail-' + i; 
-    let thumbUrl = item.photos && item.photos.length > 0 ? getDriveImageUrl(item.photos[0]) : '';
-    const thumb = thumbUrl ? `<img alt="Фото акції" src="${escapeHTML(thumbUrl)}" loading="lazy" decoding="async" onload="this.style.opacity='1'" style="object-fit: contain; width: 100%; height: 100%; opacity:0; transition:opacity 0.3s ease;">` : `<span style="font-size:28px;">🔥</span>`;
-    let photosHtml = '';
-    if (item.photos && item.photos.length > 0) { photosHtml = `<div class="gallery-preview" onclick="openImageModal(JSON.parse(decodeURIComponent('${packForAttr(item.photos.map(getDriveImageUrl))}')), 0, event)"><img alt="Фото акції" src="${escapeHTML(getDriveImageUrl(item.photos[0]))}" loading="lazy" decoding="async" onload="if(recalcDropdownHeight) recalcDropdownHeight(this); this.style.opacity='1'" style="opacity:0; transition:opacity 0.3s ease;"><div class="gallery-text">🔍 Збільшити фото</div></div>`; }
-    
-    // Посилання виймаємо з сирого тексту ДО екранування: інакше & в URL
-    // перетворювався на &amp; і адреса з параметрами ламалась подвійним екрануванням
-    let extractedLink = '';
-    const rawText = String(item.description || '').replace(/(https?:\/\/[^\s<]+)/g, function(match) {
-        if (!extractedLink) extractedLink = match; // у кнопку йде ПЕРШЕ посилання з опису
-        return '';
-    });
-    let finalDesc = nl2br(rawText).replace(/^(<br>|\s)+/, '').replace(/(<br>|\s)+$/, '').trim();
-
-    let buttonHtml = '';
-    if (extractedLink) {
-        buttonHtml = `<a href="${escapeHTML(extractedLink)}" target="_blank" rel="noopener" onclick="event.stopPropagation();" style="display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; margin-top: 8px; margin-bottom: 12px; padding: 12px 10px; background: linear-gradient(135deg, #00ff9c, #00b8ff); color: #0b1d3a; font-weight: 800; font-size: 14px; text-decoration: none; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 255, 156, 0.3); text-transform: uppercase; letter-spacing: 0.5px;"><span style="font-size: 18px;">🚀</span><span>Перейти на сайт</span></a>`;
-    }
-
-    let descBlockHtml = finalDesc ? `<div class="shop-inner-item" style="margin-bottom: 10px;"><span class="detail-icon">📋</span><div style="width: 100%; font-size: 12px; color: rgba(255,255,255,0.95); line-height: 1.5; text-align: left;">${finalDesc}</div></div>` : '';
-
-    let phoneVal = escapeHTML(item.phone || '').trim();
-    let phoneBlockHtml = '';
-    if (phoneVal) {
-        let phoneHtml = '';
-        if (/\d/.test(phoneVal)) {
-            phoneHtml = `<a href="tel:${phoneVal.replace(/[^0-9+]/g, '')}" class="shop-phone-link">${phoneVal}</a>`;
-        } else {
-            phoneHtml = `<span style="color:#00ff9c; font-weight:700;">${phoneVal}</span>`;
-        }
-        phoneBlockHtml = `<div class="shop-inner-item" style="margin-bottom: 0;"><span class="detail-icon">📞</span><div style="width: 100%;"><b>Зв'язок:</b><br>${phoneHtml}</div></div>`;
-    }
-
-    let dropdownInnerHtml = descBlockHtml + photosHtml + phoneBlockHtml + buttonHtml;
-    let dropdownHtml = '';
-    let chevronHtml = '';
-    
-    if (dropdownInnerHtml) {
-        dropdownHtml = `<div class="shop-details-dropdown" id="${id}" onclick="event.stopPropagation()">
-            <div class="shop-inner-list" style="padding: 10px; text-align: left;">
-                ${dropdownInnerHtml}
-            </div>
-        </div>`;
-        chevronHtml = `<div class="shop-tile-chevron" style="color: #ff9f43; background: rgba(255,159,67,0.1);">Детальніше ▾</div>`;
-    }
-    
-    const isVip = isVipFlag(item.vip);
-    const tileClass = isVip ? 'shop-tile promo-tile vip-tile' : 'shop-tile promo-tile';
-    const badgeHtml = isVip ? '<div class="vip-badge" style="background: linear-gradient(135deg, #ffcc00, #ff8800); color: #000; box-shadow: 0 4px 10px rgba(255,204,0,0.4);">VIP АКЦІЯ</div>' : '<div class="vip-badge promo-badge">АКЦІЯ</div>';
-    
-    const dot = item.isNewItem ? NEW_BADGE_HTML : '';
-    html += `<div class="${tileClass}" onclick="toggleShop('${id}', this)">${badgeHtml}<div class="shop-tile-photo">${thumb}</div><div class="shop-tile-cat" style="color: #fff; font-size: 11px;">${escapeHTML(item.shop || 'Не вказано')}</div><div class="card-row" style="margin-bottom: 6px;"><span class="card-price" style="color: var(--highlight-color); font-size: 14px; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; word-break: break-word; line-height: 1.2; display: block;">${escapeHTML(item.discount || '')}</span></div><div class="shop-tile-name" style="font-size: 14px; margin-bottom: 5px;">${escapeHTML(item.title || '')}${dot}</div><div style="font-size: 10px; color: rgba(255,255,255,0.7); font-weight: 700; margin-bottom: 5px;">⏳ Діє: <span style="color:#ffcc00;">${escapeHTML(item.validUntil || '-')}</span></div>${chevronHtml}${dropdownHtml}</div>`;
-  });
-  cont.innerHTML = html + '</div>';
+  document.getElementById('promos-list-content').innerHTML = items.length ? `<div class="og-g og-gf">${items.map((item, i) => ogPromoCard(item, 'promo-detail-' + i)).join('')}</div>`
+    : '<div class="empty-msg">Активних пропозицій немає</div>';
 }
-
+function promosFail() { if (!document.querySelector('#promos-list-content [data-og]')) showSectionFailure('promos-list-content', 'loadPromosData', 'promos'); }
 async function loadPromosData() {
+  if (!cardsReady('promos', loadPromosData, promosFail, true)) return;
   try {
     const data = await fetchCachedJson(PROMOS_API_URL, 'promos_api', 5);
-    let itemsArray = [];
-    if (Array.isArray(data)) itemsArray = data; else if (data && Array.isArray(data.promos)) itemsArray = data.promos;
-    const activeItems = itemsArray.filter(item => item && item.active !== false);
-    
-    markNewItems(activeItems, 'promos');
-    checkNotification('promos', activeItems);
-    updatePromosTabBadge(activeItems.length);
-
-    allPromoItems = [...activeItems.filter(item => item.vip).reverse(), ...activeItems.filter(item => !item.vip).reverse()];
-    if (dataChanged('render_promos', allPromoItems)) renderPromosList(allPromoItems);
-  } catch (e) { logSectionError('акції', e); invalidateRender('render_promos'); document.getElementById('promos-list-content').innerHTML = `<div class="empty-msg" style="color:#ff4d4d; line-height: 1.4;">Помилка зв'язку з сервером акцій</div>`; }
+    const all = Array.isArray(data) ? data : data && Array.isArray(data.promos) ? data.promos : [];
+    // Чинна — не вимкнена, і її останній день ще не минув
+    const items = all.filter(item => item && item.active !== false && !(typeof ogPast === 'function' && ogPast(item.validUntil)));
+    markNewItems(items, 'promos');
+    checkNotification('promos', items);
+    updatePromosTabBadge(items.length);
+    const list = [...items.filter(item => isVipFlag(item.vip)).reverse(), ...items.filter(item => !isVipFlag(item.vip)).reverse()];
+    if (dataChanged('render_promos', list)) renderPromosList(list);
+    promosShow(items.length);
+  } catch (e) { logSectionError('акції', e); invalidateRender('render_promos'); promosFail(); }
 }
 
 // === «Нерухомість», «Барахолка», «Знахідки» (ревізія 29.12.2026) ===

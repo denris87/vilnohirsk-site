@@ -250,18 +250,19 @@ function ogJobCard(job, id) {
 function ogJobsHtml(jobs, key) { return `<div class="og-g og-gj">${jobs.map((job, i) => ogJobCard(job, `job-${key}-${i}`)).join('')}</div>`; }
 // Картка з фото: барахолка, нерухомість, магазини й акції
 function ogPicCard(id, o) {
-  const n = o.photos.length, url = n ? getDriveImageUrl(o.photos[0]) : '';
-  return `<button type="button" class="og-c og-cf${o.cls ? ' ' + o.cls : ''}${o.vip ? ' og-vip' : ''}" style="--rgb:${OG_COLORS[o.kind]}" data-og="${escapeHTML(id)}" aria-haspopup="dialog">
-    <span class="og-pic">${ogIcon(o.icon)}${url && o.fit ? `<img class="og-bg" alt="" src="${escapeHTML(url)}" loading="lazy" decoding="async">` : ''}${url ? `<img alt="" src="${escapeHTML(url)}" loading="lazy" decoding="async">` : ''}${url && o.mark ? `<span class="og-mark">${ogIcon(o.icon)}</span>` : ''}${ogDateTag('og-when', o.date)}${n > 1 ? `<span class="og-count">${ogIcon('photo')}${n}</span>` : ''}</span>
+  const n = o.photos.length, url = n ? getDriveImageUrl(o.photos[0]) : '', calls = o.calls || ''; // calls — кнопки «подзвонити» просто на картці (VIP-магазин)
+  // Кнопка не може містити посилань, тож із телефонами картка — звичайний блок, а кнопка в ній «Деталі» (натискання деінде теж відкриває вікно)
+  return `<${calls ? 'div' : 'button type="button" aria-haspopup="dialog"'} class="og-c og-cf${o.cls ? ' ' + o.cls : ''}${o.vip ? ' og-vip' : ''}" style="--rgb:${OG_COLORS[o.kind]}" data-og="${escapeHTML(id)}">
+    <span class="og-pic">${ogIcon(o.icon)}${url && o.fit ? `<img class="og-bg" alt="" src="${escapeHTML(url)}" loading="lazy" decoding="async">` : ''}${url ? `<img alt="" src="${escapeHTML(url)}" loading="lazy" decoding="async">` : ''}${url && o.mark ? `<span class="og-mark">${ogIcon(o.icon)}</span>` : ''}${o.state || ''}${ogDateTag('og-when', o.date)}${n > 1 ? `<span class="og-count">${ogIcon('photo')}${n}</span>` : ''}</span>
     <span class="og-in">
       <span class="og-src">${escapeHTML(o.src)}${o.by ? `<i>${escapeHTML(o.by)}</i>` : ''}</span>
       ${o.price ? `<span class="og-price">${o.price}</span>` : ''}
       <span class="og-name">${escapeHTML(o.name)}${o.fresh ? NEW_BADGE_HTML : ''}</span>
-      ${o.more ? `<span class="og-more">${escapeHTML(o.more)}</span>` : ''}
-      <span class="og-go">${o.go}${ogIcon('next')}</span>
+      ${o.more ? `<span class="og-more">${escapeHTML(o.more)}</span>` : ''}${o.lines || ''}
+      ${calls ? `<span class="og-quick">${calls}</span><button type="button" class="og-go" aria-haspopup="dialog" aria-label="${escapeHTML(`${o.go}: ${o.name}`)}">${o.go}${ogIcon('next')}</button>` : `<span class="og-go">${o.go}${ogIcon('next')}</span>`}
     </span>
     ${o.vip ? '<span class="og-vb">VIP</span>' : ''}
-  </button>`;
+  </${calls ? 'div' : 'button'}>`;
 }
 // Малюнок барахолки — за категорією
 const OG_FLEA = [[/електрон/i, 'device'], [/одяг/i, 'wear'], [/дитяч/i, 'kid'], [/мебл/i, 'sofa'], [/інструм/i, 'hammer'], [/авто/i, 'car']];
@@ -308,17 +309,168 @@ function ogLostCard(item, id) {
 }
 function ogShopIcon(shop) { const k = OG_SHOPS.find(x => x[0].test(ogClean(shop.category))); return k ? k[1] : 'bag'; }
 function ogShopPhotos(shop) { return (Array.isArray(shop.photos) && shop.photos.length ? shop.photos : [shop.photo || shop.image]).filter(p => ogClean(p)); }
-// «Вул.Садова, 15а(біля школи)» → «Вул. Садова, 15а (біля школи)»
-function ogAddress(v) { return ogEmpty(v) ? '' : ogCap(v).replace(/([^\s(])\(/g, '$1 (').replace(/\.(?=[А-ЯІЇЄҐ])/g, '. '); }
+// «ул.Садова 15а(біля школи)» → «Вул. Садова, 15а (біля школи)»; «вул. Бульвар Миру 9» → «Бульвар Миру, 9»
+function ogAddress(v) {
+  if (ogEmpty(v)) return '';
+  const s = ogClean(v).replace(/([^\s(])\(/g, '$1 (').replace(/\.(?=[А-ЯІЇЄҐ])/g, '. ').replace(/^(?:в?ул)\.?\s+/i, 'вул. ').replace(/^вул\. (?=(?:бульвар|провулок|площа|проспект)\s)/i, '');
+  return ogCap(s.replace(/([а-яіїєґ'’ʼ»])\s+(\d+[а-яіїєґ]?(?:[-/][а-яіїєґ\d]+)?)(?=\s*(?:[(,]|$))/gi, '$1, $2'));
+}
 // Не магазин, а реклама місця: «Ваша реклама тут…» замість розділу, ні адреси, ні телефону
 function ogShopAd(shop) { return ogClean(shop.category).length > 30 && ogEmpty(shop.address) && ogEmpty(shop.phone); }
-function ogShopCard(shop, id) {
+// Відчинено чи ні (02.01.2027). Графік — рядками: «Пн - Пт: 09:00 - 18:00», «Перерва: 13:00 - 14:00», «Сб: за домовленістю»; дня немає — вихідний.
+// Вужчий рядок уточнює ширший: «Пн - Нд: 08:00 - 21:00» і «Сб - Нд: 09:00 - 21:00» — у вихідні з дев'ятої. Рядок, якого не розібрати, —
+// позначки немає зовсім: краще мовчати, ніж послати людину до зачинених дверей
+const OG_DAYS = [/^(пн|понед)/, /^(вт|вівт)/, /^(ср|серед)/, /^(чт|четв)/, /^(пт|п.?ятн)/, /^(сб|субот)/, /^(нд|неділ)/];
+const OG_DAY_TO = ['понеділка', 'вівторка', 'середи', 'четверга', 'п’ятниці', 'суботи', 'неділі'];
+const OG_DAY_ON = ['у понеділок', 'у вівторок', 'у середу', 'у четвер', 'у п’ятницю', 'у суботу', 'у неділю'];
+const ogWeeks = {}; // графік → сім днів: [[з, до], …] у хвилинах, слова («за домовленістю») або null — вихідний
+function ogSpan(s) {
+  const m = s.match(/^(?:з\s*)?(\d{1,2})[.:](\d{2})\s*(?:[-–—]|до)\s*(\d{1,2})[.:](\d{2})$/i);
+  if (!m) return null;
+  const a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4];
+  return a < 1440 && b <= 1440 && +m[2] < 60 && +m[4] < 60 ? [a, b > a ? b : b + 1440] : null; // «20:00 - 02:00» — до другої ночі
+}
+function ogDayList(s) { // «Пн, Вт, Чт - Сб» → [0, 1, 3, 4, 5]
+  const out = [], at = x => OG_DAYS.findIndex(r => r.test(x.trim().toLowerCase()));
+  if (/^(щодня|щоденно|кожн)/i.test(s)) return [0, 1, 2, 3, 4, 5, 6];
+  for (const part of s.split(',')) {
+    const r = part.split(/[-–—]/).map(at);
+    if (r.length > 2 || r.some(i => i < 0)) return null;
+    for (let i = r[0]; ; i = (i + 1) % 7) { out.push(i); if (i === r[r.length - 1]) break; }
+  }
+  return out;
+}
+function ogWeek(v) {
+  const key = ogClean(v);
+  if (ogWeeks[key] !== undefined) return ogWeeks[key];
+  const rows = [], week = [null, null, null, null, null, null, null];
+  let rest = null, bad = false;
+  key.split('\n').forEach(raw => {
+    const line = raw.trim(), m = line.match(/^([^\d:]+?)\s*(?::\s*|\s(?=\d))(.*)$/);
+    if (!line || /^без перерв/i.test(line)) return;
+    const what = m ? m[2].trim() : line, off = /^(вихідн|зачинено|не працю)/i.test(what), spans = what.split(',').map(x => ogSpan(x.trim()));
+    const val = /^(цілодобово|24\s*[/х]\s*7)/i.test(what) ? [[0, 1440]] : off ? null : spans.every(Boolean) ? spans : /\d/.test(what) ? undefined : what;
+    if (m && /^(перерва|обід)$/i.test(m[1])) { if (val === undefined || (Array.isArray(val) && val.length > 1)) bad = true; else if (Array.isArray(val)) rest = val[0]; return; }
+    const days = m ? ogDayList(m[1]) : Array.isArray(val) ? [0, 1, 2, 3, 4, 5, 6] : null;
+    if (!days || val === undefined || val === '') bad = true; else rows.push([days, val]);
+  });
+  rows.sort((a, b) => b[0].length - a[0].length).forEach(r => r[0].forEach(d => { week[d] = r[1]; }));
+  if (rest) week.forEach((d, i) => { // перерва ділить день навпіл; де її години поза робочими — дня не міняє
+    if (Array.isArray(d)) week[i] = [].concat(...d.map(s => (rest[0] > s[0] && rest[1] < s[1] ? [[s[0], rest[0]], [rest[1], s[1]]] : [s])));
+  });
+  return (ogWeeks[key] = bad || !rows.length ? null : week);
+}
+// У великі свята години бувають інші — позначки немає: 31 грудня, 1 січня, Різдво, Великдень
+function ogFeast(d) {
+  const y = d.getFullYear(), is = (m, day) => d.getMonth() === m - 1 && d.getDate() === day;
+  const a = (19 * (y % 19) + 15) % 30, b = (2 * (y % 4) + 4 * (y % 7) - a + 34) % 7, e = new Date(y, 2, 22 + a + b + 13); // юліанська Пасха + 13 діб
+  return is(12, 31) || is(1, 1) || is(12, 25) || is(e.getMonth() + 1, e.getDate());
+}
+function ogClock(m) { const t = m > 1440 ? m - 1440 : m; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
+// Стан зараз: k — on, rest, ask, off; s — коротко, на картку; l — повніше, у вікно
+function ogShopNow(shop, now) {
+  const w = ogWeek(shop.schedule);
+  if (!w || ogFeast(now)) return null;
+  const d = (now.getDay() + 6) % 7, t = now.getHours() * 60 + now.getMinutes(), was = w[(d + 6) % 7];
+  const late = Array.isArray(was) ? was[was.length - 1][1] - 1440 : 0; // учорашній день ще триває (після опівночі)
+  const day = late > t ? [[0, late]] : w[d], same = (k, s) => ({ k, s, l: s });
+  if (typeof day === 'string') return /домовлен/i.test(day) ? { k: 'ask', s: 'За домовленістю', l: 'Сьогодні ' + day.charAt(0).toLowerCase() + day.slice(1) } : null;
+  const cur = (day || []).find(s => t >= s[0] && t < s[1]), next = (day || []).find(s => s[0] > t);
+  if (cur) {
+    if (cur[0] === 0 && cur[1] === 1440) return same('on', 'Цілодобово');
+    if (next && cur[1] - t <= 60) return { k: 'on', s: 'Перерва з ' + ogClock(cur[1]), l: `Відчинено · перерва ${ogClock(cur[1])} – ${ogClock(next[0])}` }; // скоро перерва — про неї й кажемо
+    return same('on', 'Відчинено до ' + ogClock(day[day.length - 1][1]));
+  }
+  if (next && next !== day[0]) return same('rest', 'Перерва до ' + ogClock(next[0]));
+  if (next) return { k: 'off', s: 'Зачинено до ' + ogClock(next[0]), l: 'Зачинено · сьогодні з ' + ogClock(next[0]) };
+  for (let i = 1; i < 8; i++) {
+    const x = w[(d + i) % 7];
+    if (ogFeast(new Date(now.getFullYear(), now.getMonth(), now.getDate() + i))) break;
+    if (!Array.isArray(x)) continue;
+    const at = ogClock(x[0][0]);
+    return { k: 'off', s: 'Зачинено до ' + (i > 1 ? OG_DAY_TO[(d + i) % 7] : day ? at : 'завтра'), l: `Зачинено · ${i > 1 ? OG_DAY_ON[(d + i) % 7] : 'завтра'} з ${at}` };
+  }
+  return same('off', 'Зачинено');
+}
+// «Сьогодні 08:00 – 20:00» — на VIP-картці
+function ogShopToday(shop, now) {
+  const w = ogWeek(shop.schedule), day = w && w[(now.getDay() + 6) % 7];
+  if (!w || ogFeast(now)) return '';
+  if (!day) return 'Сьогодні вихідний';
+  if (typeof day === 'string') return 'Сьогодні ' + day.charAt(0).toLowerCase() + day.slice(1);
+  const all = `${ogClock(day[0][0])} – ${ogClock(day[day.length - 1][1])}`;
+  return day.length === 2 ? `Сьогодні ${all}, перерва ${ogClock(day[0][1])} – ${ogClock(day[1][0])}` : all === '00:00 – 24:00' ? 'Цілодобово' : 'Сьогодні ' + all;
+}
+function ogRow(icon, text, cls) { return `<span class="og-row${cls ? ' ' + cls : ''}"${text ? '' : ' hidden'}>${ogIcon(icon)}<span>${escapeHTML(text)}</span></span>`; }
+// long — рядком у вікні, інакше — позначкою на фото. Сказати нічого — лишається схована: після свята вона з'явиться сама
+function ogStateHtml(shop, long, now) {
+  const s = ogShopNow(shop, now), text = s ? (long ? s.l : s.s) : '';
+  return `<span class="og-st${long ? ' og-st-l' : ''}${s ? ' og-st-' + s.k : ''}"${s ? '' : ' hidden'}>${escapeHTML(text)}</span>`;
+}
+// Час іде: позначки й «Сьогодні …» — на видимій сторінці двічі на хвилину
+function ogShopTick() {
+  const all = document.querySelectorAll('.og-st,.og-today'), now = all.length ? getKyivNow() : null;
+  all.forEach(el => {
+    const card = el.closest('[data-og]'), data = card ? ogItems.get(card.dataset.og) : ogWin && ogWin.data;
+    if (!data || data.kind !== 'shop') return;
+    const html = el.classList.contains('og-today') ? ogRow('time', ogShopToday(data.item, now), 'og-today') : ogStateHtml(data.item, !card, now);
+    if (ogTicked.get(el) === html) return;
+    el.insertAdjacentHTML('afterend', html); ogTicked.set(el.nextSibling, html); el.remove();
+  });
+}
+const ogTicked = new WeakMap();
+setInterval(() => { if (!document.hidden) ogShopTick(); }, 30 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ogShopTick(); });
+
+// Дати з тексту: «30.06.2026», «30.06», «2026-06-30», «30 червня»; без року — найближча. Кожна — північ того дня
+function ogDaysIn(v) {
+  const now = getKyivNow(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), out = [];
+  const add = (day, month, year) => {
+    if (day < 1 || day > 31 || month < 1 || month > 12) return;
+    const at = y => new Date(y, month - 1, day), near = [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].map(at).sort((a, b) => Math.abs(a - today) - Math.abs(b - today))[0];
+    out.push(year ? at(year < 100 ? 2000 + year : year) : near);
+  };
+  const re = new RegExp(`(\\d{4})-(\\d{2})-(\\d{2})|(\\d{1,2})[./](\\d{1,2})(?:[./](\\d{4}|\\d{2}))?(?!\\d)|(\\d{1,2})\\s+(${OG_MONTHS.join('|')})(?:\\s+(\\d{4}))?`, 'gi');
+  ogClean(v).replace(re, (x, y, m, d, d2, m2, y2, d3, m3, y3) => { if (y) add(+d, +m, +y); else if (d2) add(+d2, +m2, y2 ? +y2 : 0); else add(+d3, OG_MONTHS.indexOf(m3.toLowerCase()) + 1, y3 ? +y3 : 0); });
+  return { today, list: out.sort((a, b) => a - b) };
+}
+// Останній день минув (сам він ще рахується); дати немає — не минув ніколи
+function ogPast(v) { const d = ogDaysIn(v), n = d.list.length; return n > 0 && d.today > d.list[n - 1]; }
+// VIP: позначка в даних, а коли вказано «VIP до» (vipUntil) — до кінця того дня
+function ogVipNow(shop) { return isVipFlag(shop.vip) && !ogPast(shop.vipUntil); }
+// «до 30 червня», ще не почалась — «з 17 до 30 червня»; дати не розібрати — як написано
+function ogPromoTerm(v) {
+  const d = ogDaysIn(v), n = d.list.length, a = d.list[0], b = d.list[n - 1], day = x => `${x.getDate()} ${OG_MONTHS[x.getMonth()]}`;
+  return !n ? (ogEmpty(v) ? '' : ogClean(v)) : n > 1 && a > d.today ? `з ${a.getMonth() === b.getMonth() ? a.getDate() : day(a)} до ${day(b)}` : 'до ' + day(b);
+}
+
+// big — велика картка на весь ряд: VIP-магазин, а коли VIP ні в кого немає — «Ваша реклама тут»
+function ogShopCard(shop, id, big) {
   ogItems.set(id, { kind: 'shop', item: shop });
-  return ogPicCard(id, { kind: 'shop', cls: 'og-cs', icon: ogShopIcon(shop), mark: !ogShopAd(shop), vip: isVipFlag(shop.vip), photos: ogShopPhotos(shop), src: ogClean(shop.category) || 'Магазин', name: ogClean(shop.name), more: ogAddress(shop.address), fresh: shop.isNewItem, go: 'Деталі' });
+  const ad = ogShopAd(shop), vip = big === undefined ? ogVipNow(shop) : big, rich = vip && !ad, now = getKyivNow(), addr = ogAddress(shop.address);
+  return ogPicCard(id, { kind: 'shop', cls: 'og-cs', icon: ogShopIcon(shop), mark: !ad, vip, photos: ogShopPhotos(shop), src: ogClean(shop.category) || 'Магазин', name: ogClean(shop.name), more: rich ? '' : addr, fresh: shop.isNewItem, go: 'Деталі',
+    state: ad ? '' : ogStateHtml(shop, false, now), calls: rich ? ogShopCalls(shop.phone, 2) : '',
+    lines: rich ? (addr ? ogRow('pin', addr) : '') + ogRow('time', ogShopToday(shop, now), 'og-today') : '' });
+}
+// «Додати магазин» і «Додати акцію»: Telegram адміна з готовим листом — людині лишається вписати своє (02.01.2027)
+const OG_ASK = {
+  shop: ['Додати магазин', 'Добрий день! Хочу додати свій магазин на сайт vilnohirsk.online.\n\nНазва: \nЩо продаємо: \nАдреса: \nГрафік роботи: \nТелефон: \n\nФото надішлю наступним повідомленням.'],
+  promo: ['Додати акцію', 'Добрий день! Хочу додати акцію на сайт vilnohirsk.online.\n\nМагазин або заклад: \nЯка акція: \nДіє до: \nТелефон: \n\nФото надішлю наступним повідомленням.']
+};
+function ogAskHtml(kind) { return `<a class="nb-add" href="https://t.me/vilnohirsk?text=${encodeURIComponent(OG_ASK[kind][1])}" target="_blank" rel="noopener">${ogIcon('plus')}${OG_ASK[kind][0]}</a>`; }
+// Увесь розділ «Магазини». Порядок: VIP, решта (shuffle — щоразу інший, щоб ніхто не був вічно першим), «Ваша реклама тут» —
+// останньою; VIP ні в кого немає — вона стає на його велике місце вгорі
+function ogShopsOrder(shops, shuffle) {
+  const ads = shops.filter(ogShopAd), own = shops.filter(s => !ogShopAd(s)), vip = own.filter(ogVipNow), rest = shuffle(own.filter(s => !ogVipNow(s)));
+  return vip.length ? [...vip, ...rest, ...ads] : [...ads.slice(0, 1), ...rest, ...ads.slice(1)];
+}
+function ogShopsHtml(shops) {
+  const cards = shops.map((shop, i) => ogShopCard(shop, 'shop-detail-' + i, ogShopAd(shop) ? i === 0 : ogVipNow(shop)));
+  return `<div class="og-adds">${ogAskHtml('shop')}${ogAskHtml('promo')}</div><div class="og-g og-gf">${cards.join('')}</div>`;
 }
 function ogPromoCard(item, id) {
   ogItems.set(id, { kind: 'promo', item });
-  return ogPicCard(id, { kind: 'promo', cls: 'og-cp', icon: 'tag', fit: true, vip: isVipFlag(item.vip), photos: item.photos || [], src: ogClean(item.shop) || 'Акція', price: ogMoney(item.discount), name: ogClean(item.title), more: ogEmpty(item.validUntil) ? '' : 'Діє: ' + ogClean(item.validUntil), fresh: item.isNewItem, go: 'Детальніше' });
+  return ogPicCard(id, { kind: 'promo', cls: 'og-cp', icon: 'tag', fit: true, vip: isVipFlag(item.vip), photos: item.photos || [], src: ogClean(item.shop) || 'Акція', price: ogMoney(item.discount), name: ogClean(item.title), more: ogPromoTerm(item.validUntil) ? 'Діє ' + ogPromoTerm(item.validUntil) : '', fresh: item.isNewItem, go: 'Детальніше' });
 }
 
 // ---- Вікно для читання ----
@@ -382,22 +534,23 @@ function ogHoursHtml(v) {
   }).join('');
 }
 // Кілька номерів через кому, біля номера буває ім'я: «0671234567 (Павло)» — тоді воно й на кнопці
-function ogShopCalls(v) {
-  return ogClean(v).split(/[,;\n]/).map(part => {
+function ogShopCalls(v, max) {
+  const all = [].concat(...ogClean(v).split(/[,;\n]/).map(part => {
     const p = ogPhones(part), who = p.rest.replace(/[()]/g, '').trim();
-    return p.calls.map(c => `<a class="og-call" href="tel:${escapeHTML(c.tel)}">${ogIcon('phone')}<span>${escapeHTML(c.show)}${who ? `<small>${escapeHTML(who)}</small>` : ''}</span></a>`).join('');
-  }).join('');
+    return p.calls.map(c => `<a class="og-call" href="tel:${escapeHTML(c.tel)}">${ogIcon('phone')}<span>${escapeHTML(c.show)}${who ? `<small>${escapeHTML(who)}</small>` : ''}</span></a>`);
+  }));
+  return all.slice(0, max || all.length).join('');
 }
 function ogShopView(shop) {
   const cat = ogClean(shop.category), ad = ogShopAd(shop);
   const addr = ogAddress(shop.address), hours = ogHoursHtml(shop.schedule), link = safeHttpUrl(shop.instagram, true);
-  const card = shop.contactless === true || shop.contactless === 'true' || shop.contactless === '✅';
+  const yes = v => v === true || v === 'true' || v === '✅';
   const tg = ad && ogClean(shop.name).match(/@([a-z]\w{4,31})/i);
-  const facts = (hours ? ogTile('Графік роботи', 'time', `<span class="og-hours">${hours}</span>`, true) : '') + (ad ? '' : ogTile('Термінал', 'card', card ? 'Є' : 'Немає', true, 'og-line'));
+  const facts = (hours ? ogTile('Графік роботи', 'time', `<span class="og-hours">${hours}</span>`, true) : '') + (ad ? '' : ogTile('Термінал', 'card', yes(shop.contactless) ? 'Є' : 'Немає', true, 'og-line')) + (yes(shop.wifi) ? ogTile('Wi-Fi', 'signal', 'Є', true, 'og-line') : '');
   return {
     color: 'shop', photos: ogShopPhotos(shop).map(getDriveImageUrl).filter(Boolean), cls: 'og-wf og-ws',
     top: `<span class="og-src">${ogIcon(ad ? 'star' : ogShopIcon(shop))}${escapeHTML(ad ? 'VIP' : cat || 'Магазин')}</span>`,
-    title: ad ? cat : ogClean(shop.name), under: addr ? `${ogIcon('pin')}<span>${escapeHTML(addr)}</span>` : '', price: '', text: ad ? ogPlainHtml(shop.name) : '',
+    title: ad ? cat : ogClean(shop.name), under: addr ? `${ogIcon('pin')}<span>${escapeHTML(addr)}</span>` : '', state: ad ? '' : ogStateHtml(shop, true, getKyivNow()), price: '', text: ad ? ogPlainHtml(shop.name) : '',
     facts: facts ? `<dl class="og-facts">${facts}</dl>` : '', foot: '',
     calls: ogLinkHtml(link, /instagram\.com/i.test(link) ? 'Instagram' : 'Сайт') + (tg ? ogLinkHtml('https://t.me/' + tg[1], 'Telegram @' + tg[1]) : '') + ogShopCalls(shop.phone)
   };
@@ -410,7 +563,7 @@ function ogPromoView(item) {
     color: 'promo', photos: (item.photos || []).map(getDriveImageUrl).filter(Boolean), cls: 'og-wf',
     top: `<span class="og-src">${ogIcon('tag')}Акція</span>`,
     title: ogClean(item.title), under: ogEmpty(item.shop) ? '' : `${ogIcon('bag')}<span>${escapeHTML(ogClean(item.shop))}</span>`, price: ogMoney(item.discount), text: ogPlainHtml(lines.join('\n')),
-    facts: ogFactsHtml([['Діє', ogClean(item.validUntil), 'time']]), foot: '',
+    facts: ogFactsHtml([['Діє', ogPromoTerm(item.validUntil), 'time']]), foot: '',
     calls: ogCallsHtml(item.phone, safeHttpUrl(url) || safeHttpUrl(item.link), 'Перейти на сайт')
   };
 }
@@ -436,7 +589,7 @@ function ogShow(id, data, from) {
       <div class="og-s">${ogPhotosHtml(v.photos, v.title)}
         <div class="og-b">
           <h3 id="og-title">${escapeHTML(v.title)}</h3>
-          ${v.under ? `<p class="og-under">${v.under}</p>` : ''}${v.price ? `<p class="og-price">${v.price}</p>` : ''}
+          ${v.under ? `<p class="og-under">${v.under}</p>` : ''}${v.state || ''}${v.price ? `<p class="og-price">${v.price}</p>` : ''}
           ${v.text ? `<div class="og-text">${v.text}</div>` : ''}${v.facts}${v.foot ? `<p class="og-foot">${v.foot}</p>` : ''}
         </div></div>
       ${v.calls ? `<div class="og-f">${v.calls}</div>` : ''}
@@ -503,7 +656,8 @@ function ogClick(e) {
 
 document.addEventListener('click', e => {
   const card = e.target.closest && e.target.closest('.og-c[data-og]');
-  if (card) ogOpen(card.dataset.og, card);
+  if (!card || e.target.closest('a')) return; // телефон на VIP-картці — дзвінок, а не вікно
+  ogOpen(card.dataset.og, card.tagName === 'BUTTON' ? card : card.querySelector('button') || card);
 });
 document.addEventListener('keydown', e => {
   if (!ogWin) return;
