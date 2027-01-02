@@ -347,13 +347,6 @@ async function donateShare() {
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(data.url).then(done).catch(() => fallbackCopyText(data.url, done));
   else fallbackCopyText(data.url, done);
 }
-// «Ідея для сайту»: кнопку прибрано 02.01.2027 (така тема є в техпідтримці); ще кілька хвилин її може кликати сторінка з кешу — далі прибрати
-function donateIdea() {
-  closeModalForm(null, 'donate-modal');
-  openModalForm('custom-feedback-form', 'feedback-modal');
-  const r = document.querySelector('#custom-feedback-form input[name="topic"][value="idea"]'); if (r) r.checked = true;
-  const t = document.getElementById('beta-feedback-text'); if (t) t.focus();
-}
 
 // Розділ не завантажився — показуємо чесне повідомлення з кнопкою повтору.
 // Раніше при недоступному CDN розділ просто лишався порожнім назавжди:
@@ -6687,7 +6680,7 @@ function supportReplyRender(strict) {
   if (el) el.hidden = mode !== 'telegram';
   if (login) login.hidden = !(mode === 'cabinet' && !cabUser && !wait);
   if (cap) cap.hidden = !!cabUser || wait; // хто увійшов — без прикладу: скільки повідомлень з акаунта, рахує скрипт
-  if (hint) { hint.textContent = txt; hint.classList.remove('sup-hint-ok'); hint.classList.toggle('sup-hint-bad', bad); }
+  if (hint) { hint.textContent = txt; hint.classList.toggle('sup-hint-bad', bad); }
   return ok;
 }
 // Не надіслалось — кажемо про це у формі, над кнопкою (спливне повідомлення зникало за 3 с); текст і фото лишаються на місці

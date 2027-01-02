@@ -15,7 +15,7 @@ html.neon .tile-home .th-ico3.nx{display:inline-flex!important;gap:4px}
 html.neon .tile-home .th-ico4.nx{display:grid!important;grid-template-columns:repeat(2,18px);gap:3px;margin:0 -4.5px}
 html.neon .th-ico3.nx svg{width:24px;height:24px}
 html.neon .th-ico4.nx svg{width:18px;height:18px}
-html.neon .th-tile svg,html.neon .th-mini-b svg,html.neon .cab-tiles .th-tile::before{filter:drop-shadow(0 0 3px rgba(var(--rgb),0.8)) drop-shadow(0 0 9px rgba(var(--rgb),0.55))}
+html.neon .th-tile svg,html.neon .cab-tiles .th-tile::before{filter:drop-shadow(0 0 3px rgba(var(--rgb),0.8)) drop-shadow(0 0 9px rgba(var(--rgb),0.55))}
 html.neon .th-tile .th-pill svg{filter:none}
 
 /* Плитка (на головній і в кабінеті) */
@@ -77,16 +77,6 @@ html.neon .ticker-item{text-shadow:none}
 html.neon .th-alarm.al-strip{background:var(--nt);border:1.5px solid rgba(var(--rgb),0.85);box-shadow:0 0 0 2px rgba(var(--rgb),0.13),0 0 16px rgba(var(--rgb),0.38)}
 html.neon .th-alarm.al-board{background:radial-gradient(240px 150px at 60px 50%,var(--nl)),var(--nt);border:1.5px solid var(--c)}
 
-/* Кнопки під плитками й соцмережі */
-html.neon .th-mini{gap:11px;margin-top:13px}
-html.neon .th-mini-b{background:var(--nt);border:1.5px solid rgba(var(--rgb),0.85);box-shadow:0 0 0 2px rgba(var(--rgb),0.13),0 0 16px rgba(var(--rgb),0.36)}
-html.neon .connect-card{padding-top:16px;background:var(--nt);border-color:rgba(255,255,255,0.22);box-shadow:none}
-html.neon .connect-divider{margin-top:0;color:rgba(255,255,255,0.72)}
-html.neon .connect-card .social-link{--rgb:42,171,238;background:none;border:1.5px solid rgba(var(--rgb),0.95);color:rgb(var(--rgb));box-shadow:0 0 0 2px rgba(var(--rgb),0.15),0 0 16px rgba(var(--rgb),0.45)}
-html.neon .connect-card .social-link.fb{--rgb:90,155,255}
-html.neon .connect-card .social-link.ig{--rgb:255,96,158}
-html.neon .connect-card .social-link svg{filter:drop-shadow(0 0 6px rgba(var(--rgb),0.6))}
-
 /* Плитки кабінету: ті самі тонкі значки (у «Моїх зверненнях» такий уже є) */
 html.neon .cab-tiles [data-act="view-push"]{--ci:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFCC00' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 21a2 2 0 0 0 3.4 0'/%3E%3Cpath d='M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.4 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33'/%3E%3C/svg%3E")}
 html.neon .cab-tiles [data-act="view-ads"]{--ci:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300FF9C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z'/%3E%3Cpath d='M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14'/%3E%3Cpath d='M8 6v8'/%3E%3C/svg%3E")}
@@ -108,8 +98,6 @@ html.neon .tile-home [data-tab="alert-volunteers"]{--c:#5B8DFF!important;--rgb:9
 html.neon .tile-home [data-merge="shop"]{--c:#A6F230!important;--rgb:166,242,48!important}
 html.neon .tile-home [data-merge="afisha"]{--c:#FF4FA8!important;--rgb:255,79,168!important}
 html.neon .tile-home [data-merge="guide"]{--c:#E9DDB0!important;--rgb:233,221,176!important}
-html.neon .tile-home .th-mini-b:first-child{--c:#C9BEFF!important;--rgb:201,190,255!important}
-html.neon .tile-home .th-mini-b:last-child{--c:#FFB0D0!important;--rgb:255,176,208!important}
 html.neon .tile-home [data-merge="ads"] .th-ico3.nx svg:nth-child(1){color:#FFD98F!important;--rgb:255,217,143!important}
 html.neon .tile-home [data-merge="ads"] .th-ico3.nx svg:nth-child(2){color:#00FFEA!important;--rgb:0,255,234!important}
 html.neon .tile-home [data-merge="ads"] .th-ico3.nx svg:nth-child(3){color:#F0A5FF!important;--rgb:240,165,255!important}
@@ -125,7 +113,7 @@ html.neon .tile-home [data-merge="ads"] .th-ico3.nx svg:nth-child(3){color:#F0A5
   html.neon .tile-home .th-pr>svg{margin:0 -3px}
 }
 @media (max-width:374px){
-  html.neon .th-grid,html.neon .th-mini{gap:10px}
+  html.neon .th-grid{gap:10px}
   html.neon .tile-home .th-w2,html.neon .tile-home .th-w4{padding-left:10px;padding-right:7px;gap:8px}
   html.neon .th-alarm.al-strip{gap:7px;padding-left:12px;padding-right:12px}
   html.neon .tile-home .th-l>.th-badges{top:4px}
@@ -134,7 +122,6 @@ html.neon .tile-home [data-merge="ads"] .th-ico3.nx svg:nth-child(3){color:#F0A5
 @media (max-width:349px){
   html.neon .tile-home [data-tab="alert-volunteers"]:has(.th-pill) .th-txt{padding-top:14px} /* назва тут у два рядки — під числом */
   html.neon .th-acc{flex-shrink:0}
-  html.neon .th-mini-b{gap:5px;padding:0 6px;font-size:11.5px}
   html.neon .th-tile.th-board{padding-left:8px;padding-right:6px}
 }
 @media (min-width:480px) and (max-width:599px){html.neon .tile-home [data-merge="news"] .th-l{padding-top:4px} html.neon .tile-home [data-merge="news"] .th-l>.th-badges{top:3px}}
