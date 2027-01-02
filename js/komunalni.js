@@ -121,35 +121,40 @@ function kuBring(box, block, smooth) {
 function kuSum(rows) {
   return rows.reduce((n, r) => n + Number(r.price.replace(',', '.')), 0).toFixed(Math.max(...rows.map(r => (r.price.split(',')[1] || '').length))).replace('.', ',');
 }
-function kuRow(name, price, unit, cls = '') { return `<div class="ku-r${cls}"><span>${escapeHTML(name)}</span><b>${escapeHTML(price)}</b>${unit ? `<small>${escapeHTML(unit)}</small>` : ''}</div>`; }
-// Нові ціни з певного дня: до кінця того місяця видно обидві — у січні ще платять за грудень, за старими, — далі самі нові
-function kuBoth(t, day) { const p = kuParts(t.newFrom); return t.newFrom > 0 && day < kuNo(p.y, p.m + 1, 1); }
+// «грн» — біля самої ціни (02.01.2027: «добавь рядом грн а то не поймут»)
+function kuPrice(price) { return escapeHTML(price) + '<i class="ku-g">\u00a0грн</i>'; }
+function kuPer(unit) { return unit.replace(/^грн\s+/, ''); } // «грн за 1 м³» → «за 1 м³»
+function kuRow(name, price, cls = '') { return `<div class="ku-r${cls}"><span>${escapeHTML(name)}</span><b>${kuPrice(price)}</b></div>`; }
+// Нові ціни з певного дня: до нього видно обидві, стару та нову, з нього — лише нові (02.01.2027: «убери старую цену на воду»).
+// Ярличок «Нові тарифи…» лишається до кінця того місяця
+function kuBoth(t, day) { return day < t.newFrom; }
+function kuNews(t, day) { const p = kuParts(t.newFrom); return !!t.newName && t.newFrom > 0 && day < kuNo(p.y, p.m + 1, 1); }
 function kuTable(t) {
-  const line = (name, was, now, cls = '') => `<tr${cls}><th scope="row">${escapeHTML(name)}</th><td>${escapeHTML(was)}</td><td>${escapeHTML(now)}</td></tr>`, lines = (list) => list.map(r => line(r.name, r.price, r.next)).join('');
+  const line = (name, was, now, cls = '') => `<tr${cls}><th scope="row">${escapeHTML(name)}</th><td>${kuPrice(was)}</td><td>${kuPrice(now)}</td></tr>`, lines = (list) => list.map(r => line(r.name, r.price, r.next)).join('');
   return `<div class="ku-tb"><table><thead><tr><td>${escapeHTML(t.rows[0].unit)}</td><th scope="col">до\u00a0${kuDate(t.newFrom - 1).replace('\u00a0', '<br>')}</th><th scope="col">з\u00a0${kuDate(t.newFrom)}<br>${kuParts(t.newFrom).y}</th></tr></thead><tbody>`
     + lines(t.rows) + (t.total ? line(t.total, kuSum(t.rows), kuSum(t.rows.map(r => ({ price: r.next }))), ' class="ku-tt"') : '') + '</tbody>'
-    + (t.extraNew ? `<tbody class="ku-te"><tr><th scope="rowgroup" colspan="2">${kuExtraName(t)}</th><td></td></tr>${lines(t.extra)}</tbody>` : '') + '</table></div>';
+    + (t.extraNew ? `<tbody class="ku-te"><tr><th scope="rowgroup" colspan="2">${kuExtraName(t, t.extraUnit)}</th><td></td></tr>${lines(t.extra)}</tbody>` : '') + '</table></div>';
 }
-// «Абонплата окремо, грн на місяць»: одиниця одна на всі рядки, тож стоїть у підписі
-function kuExtraName(t) { return escapeHTML(t.extraName) + (t.extraUnit ? `, <small>${escapeHTML(t.extraUnit)}</small>` : ''); }
+// «Абонплата окремо, на місяць»: одиниця одна на всі рядки, тож стоїть у підписі
+function kuExtraName(t, unit) { return escapeHTML(t.extraName) + (unit ? `, <small>${escapeHTML(unit)}</small>` : ''); }
 // Картка тарифу: одна ціна — пів ширини, день/ніч чи кілька рядків — на всю
 function kuTariff(t, i, day, alone) {
   const both = kuBoth(t, day), fresh = (list) => t.newFrom && !both ? list.map(r => ({ ...r, price: r.next })) : list, now = fresh(t.rows);
-  const rows = (list) => list.map(r => kuRow(r.name, r.price, r.unit)).join('');
-  const zones = t.zones.map(z => `<div style="--rgb:${KU_ICONS[z.icon][0]}" class="ku-z ku-${z.icon}">${kuNeon(z.icon)}<p><b>${escapeHTML(z.name)}</b><small>${escapeHTML(z.hours)}</small></p><strong>${escapeHTML(z.price)}</strong></div>`).join('');
-  const long = t.zones.some(z => z.price.length > 5) ? ' ku-zl' : '', one = t.one ? `<div class="ku-one"><p><b>${escapeHTML(t.one.name)}</b><small>${escapeHTML(t.one.hours)}</small></p><strong>${escapeHTML(t.one.price)}</strong></div>` : '';
+  const rows = (list) => list.map(r => kuRow(r.name, r.price)).join('');
+  const zones = t.zones.map(z => `<div style="--rgb:${KU_ICONS[z.icon][0]}" class="ku-z ku-${z.icon}">${kuNeon(z.icon)}<p><b>${escapeHTML(z.name)}</b><small>${escapeHTML(z.hours)}</small></p><strong>${kuPrice(z.price)}</strong></div>`).join('');
+  const long = t.zones.some(z => z.price.length > 5) ? ' ku-zl' : '', one = t.one ? `<div class="ku-one"><p><b>${escapeHTML(t.one.name)}</b><small>${escapeHTML(t.one.hours)}</small></p><strong>${kuPrice(t.one.price)}</strong></div>` : '';
   return `<div class="ku-p${zones || t.rows.length ? ' ku-wide' : alone ? ' ku-line' : ''}" style="--rgb:${KU_ICONS[t.icon][0]};--i:${i}"><div class="ku-ph">${kuNeon(t.icon)}<b>${escapeHTML(t.name)}</b></div>`
     + one + (t.zonesName ? `<p class="ku-zn">${escapeHTML(t.zonesName)}</p>` : '')
-    + (zones ? `<div class="ku-zs${long}">${zones}</div>` : both ? kuTable(t) : t.rows.length ? rows(now) + (t.total ? kuRow(t.total, kuSum(now), 'грн', ' ku-sum') : '') : alone ? `<div class="ku-lz"><strong>${escapeHTML(t.price)}</strong></div>` : `<strong>${escapeHTML(t.price)}</strong>`)
-    + (t.extra.length && !(both && t.extraNew) ? `<div class="ku-ex"><p>${kuExtraName(t)}</p>${rows(fresh(t.extra))}</div>` : '')
-    + (t.unit ? `<div class="ku-u">${escapeHTML(t.unit)}</div>` : '') + (t.note ? `<small class="ku-pn">${escapeHTML(t.note)}</small>` : '') + '</div>';
+    + (zones ? `<div class="ku-zs${long}">${zones}</div>` : both ? kuTable(t) : t.rows.length ? rows(now) + (t.total ? kuRow(t.total, kuSum(now), ' ku-sum') : '') : alone ? `<div class="ku-lz"><strong>${kuPrice(t.price)}</strong></div>` : `<strong>${kuPrice(t.price)}</strong>`)
+    + (t.extra.length && !(both && t.extraNew) ? `<div class="ku-ex"><p>${kuExtraName(t, kuPer(t.extraUnit))}</p>${rows(fresh(t.extra))}</div>` : '')
+    + (t.unit ? `<div class="ku-u">${escapeHTML(kuPer(t.unit))}</div>` : '') + (t.note ? `<small class="ku-pn">${escapeHTML(t.note)}</small>` : '') + '</div>';
 }
 // «Скільки коштує»: згорнуто — помітна картка, де по черзі спалахують послуги (kuStep у komunalni.css); натиснули — усі тарифи
 function kuCost(list, day) {
   // Вузькі картки (одна ціна) стоять по дві; лишилась без пари — розтягуємо її рядком на всю ширину
   let pair = 0;
   const alone = list.map((t, i) => { const slim = (x) => !!x && !x.zones.length && !x.rows.length; pair = slim(t) ? pair + 1 : 0; return pair % 2 === 1 && !slim(list[i + 1]); });
-  const news = list.find(t => t.newName && kuBoth(t, day));
+  const news = list.find(t => kuNews(t, day));
   const roll = (cls, html) => `<span class="ku-roll ${cls}" aria-hidden="true"><span>${list.map(t => `<i style="--rgb:${KU_ICONS[t.icon][0]}">${html(t)}</i>`).join('')}</span></span>`;
   return `<div class="ku-cost${kuCostOpen ? ' ku-open' : ''}" style="--n:${list.length}">${news ? `<span class="ku-new" style="--rgb:${KU_ICONS[news.icon][0]}">${escapeHTML(news.newName)} з\u00a0${kuDate(news.newFrom)}</span>` : ''}<button type="button" class="ku-cb" aria-expanded="${kuCostOpen}" onclick="kuCostToggle(!kuCostOpen)"><span class="ku-ci">`
     + roll('ku-ri', t => kuNeon(t.icon)) + '<span class="ku-ct"><b>Скільки коштує</b>' + roll('ku-rw', t => escapeHTML(t.name.charAt(0).toLowerCase() + t.name.slice(1)) + '?') + '<small>що і за що платити</small></span>'
@@ -229,7 +234,7 @@ function kuParse(raw) {
   })).filter(s => s.name && (s.site || s.meter));
   const changes = (v) => v.some(r => r.next !== r.price);
   const tariffs = list(raw && raw.tariffs).map(t => {
-    const own = rows(t.rows), more = t.extra || {}, extraUnit = str(more.unit), extra = rows(more.rows).map(r => extraUnit ? { ...r, unit: '' } : r), from = parseScheduleDate(t.new_from);
+    const own = rows(t.rows), more = t.extra || {}, extraUnit = str(more.unit), extra = rows(more.rows), from = parseScheduleDate(t.new_from);
     return {
       name: str(t.name), icon: icon(t.icon), price: price(t.price), unit: str(t.unit), note: str(t.note), zones: rows(t.zones), zonesName: str(t.zones_name), one: rows([t.one])[0] || null, rows: own, total: str(t.total),
       newFrom: from && own.length && changes([...own, ...extra]) ? Date.parse(from.iso) / 864e5 : 0, newName: str(t.new_name),

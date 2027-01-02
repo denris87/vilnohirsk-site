@@ -1105,7 +1105,7 @@ function switchAppTab(tabId, btn, group) {
 function siteStat(name, group) {
   try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'tab_view', tab_name: name, tab_group: group }); } catch (e) {}
 }
-// Об'єднана плитка сама відкриває першу частину («Оголошення» — «Нерухомість»). Зараховуємо її, коли людина справді там
+// Об'єднана плитка сама відкриває першу частину («Оголошення» — «Барахолка»). Зараховуємо її, коли людина справді там
 // лишилась: пробула 5 секунд, закрила розділ чи пішла із сайту. Одразу перемкнула на іншу частину — дивилась не першу
 const STAT_FIRST_MS = 5000;
 let statByTile = false; // розділ відкриває об'єднана плитка, а не людина саме цю частину
@@ -1153,7 +1153,7 @@ const TILE_TITLES = {
 const TILE_MERGES = {
   transport: { title: 'Транспорт', parts: [['long-trains', 'schedule', 'Потяги', '#A18CD1'], ['buses', 'schedule', 'Автобуси', '#FFCC00']] },
   news: { title: 'Новини та комунальний інформер', parts: [['alert-feed', 'alert', 'Новини', '#FFD54A'], ['garbage-tab', 'market', 'Вивіз сміття', '#FFCC00']] },
-  ads: { title: 'Оголошення', parts: [['estate-tab', 'market', 'Нерухомість', '#FF3366'], ['flea-market-tab', 'market', 'Барахолка', '#38BDF8'], ['lost-found-tab', 'market', 'Знахідки', '#00FFEA']] },
+  ads: { title: 'Оголошення', parts: [['flea-market-tab', 'market', 'Барахолка', '#38BDF8'], ['estate-tab', 'market', 'Нерухомість', '#FF3366'], ['lost-found-tab', 'market', 'Знахідки', '#00FFEA']] },
   shop: { title: 'Шопінг', parts: [['shopping-tab', 'market', 'Магазини', '#00FF9C'], ['alert-promos', 'alert', 'Акції', '#FF9F43']] },
   afisha: { title: 'Афіша', parts: [['alert-events', 'alert', 'Афіші', '#FF3366'], ['alert-gallery', 'alert', 'Фото міста', '#A18CD1']] },
   guide: { title: 'Довідник', parts: [['city-guide-tab', 'market', 'Довідник', '#FF9F43'], ['map-tab', 'schedule', 'Карта міста', '#78DC78']] }
